@@ -6,12 +6,12 @@ import {
   corDaCapa,
   fichaDaFrente,
   marcaDaCapa,
+  outrasCapas,
   podeMudarACor,
   ROTULO_DA_ORDEM,
   ROTULO_DO_ESTADO,
   rodapeDaEstante,
   rotuloDaCapa,
-  trocaDeCapa,
 } from '../src/estante';
 
 describe('Estante · a marca no pé de cada capa', () => {
@@ -99,42 +99,58 @@ describe('Estante · rodapé de um recorte', () => {
 
 describe('Capa · a leitora escolhe entre a do arquivo e a desenhada pelo app', () => {
   it('escolhida a do arquivo, e ela existe, mostra a imagem do arquivo', () => {
-    expect(capaParaMostrar({ capa: 'file:///obras/x-capa.jpg', capaEscolhida: 'arquivo' })).toBe(
-      'file:///obras/x-capa.jpg'
-    );
+    expect(
+      capaParaMostrar({
+        capa: 'file:///obras/x-capa.jpg',
+        capaPropria: null,
+        capaEscolhida: 'arquivo',
+      })
+    ).toBe('file:///obras/x-capa.jpg');
   });
 
   it('escolhida a desenhada, mostra a desenhada mesmo com a do arquivo guardada', () => {
     expect(
-      capaParaMostrar({ capa: 'file:///obras/x-capa.jpg', capaEscolhida: 'gerada' })
+      capaParaMostrar({
+        capa: 'file:///obras/x-capa.jpg',
+        capaPropria: null,
+        capaEscolhida: 'gerada',
+      })
     ).toBeNull();
   });
 
   it('sem capa no arquivo, fica sempre a desenhada', () => {
-    expect(capaParaMostrar({ capa: null, capaEscolhida: 'arquivo' })).toBeNull();
+    expect(capaParaMostrar({ capa: null, capaPropria: null, capaEscolhida: 'arquivo' })).toBeNull();
   });
 });
 
-describe('Capa · segurar o livro na estante alterna entre as duas', () => {
+describe('Capa · segurar o livro na estante oferece as outras capas', () => {
   const capa = 'file:///obras/x-capa.jpg';
+  const capaPropria = 'file:///obras/x-capa-propria-1.jpg';
+  const rotulos = (o: Parameters<typeof outrasCapas>[0]) => outrasCapas(o).map((c) => c.rotulo);
 
-  it('mostrando a do arquivo, oferece a do BookWorm', () => {
-    expect(trocaDeCapa({ capa, capaEscolhida: 'arquivo' })).toEqual({
-      para: 'gerada',
-      rotulo: 'Usar a capa do BookWorm',
-    });
+  it('só as que existem e não estão à mostra', () => {
+    expect(rotulos({ capa, capaPropria, capaEscolhida: 'arquivo' })).toEqual([
+      'Usar a capa do BookWorm',
+      'Usar a sua imagem',
+    ]);
+    expect(rotulos({ capa, capaPropria, capaEscolhida: 'gerada' })).toEqual([
+      'Usar a capa do arquivo',
+      'Usar a sua imagem',
+    ]);
+    expect(outrasCapas({ capa, capaPropria, capaEscolhida: 'propria' })).toEqual([
+      { para: 'arquivo', rotulo: 'Usar a capa do arquivo' },
+      { para: 'gerada', rotulo: 'Usar a capa do BookWorm' },
+    ]);
   });
 
-  it('mostrando a do BookWorm, oferece a do arquivo', () => {
-    expect(trocaDeCapa({ capa, capaEscolhida: 'gerada' })).toEqual({
-      para: 'arquivo',
-      rotulo: 'Usar a capa do arquivo',
-    });
+  it('sem capa no arquivo nem imagem própria, não há outra para usar', () => {
+    expect(rotulos({ capa: null, capaPropria: null, capaEscolhida: 'gerada' })).toEqual([]);
   });
 
-  it('sem capa no arquivo, não há o que alternar', () => {
-    expect(trocaDeCapa({ capa: null, capaEscolhida: 'gerada' })).toBeNull();
-    expect(trocaDeCapa({ capa: null, capaEscolhida: 'arquivo' })).toBeNull();
+  it('a imagem própria aparece quando escolhida; se faltar, fica a do BookWorm', () => {
+    expect(capaParaMostrar({ capa, capaPropria, capaEscolhida: 'propria' })).toBe(capaPropria);
+    expect(capaParaMostrar({ capa, capaPropria: null, capaEscolhida: 'propria' })).toBeNull();
+    expect(podeMudarACor({ capa, capaPropria, capaEscolhida: 'propria' })).toBe(false);
   });
 });
 
@@ -159,8 +175,8 @@ describe('Capa · a leitora escolhe a cor da capa do BookWorm', () => {
 
   it('só há cor para mudar quando a capa à mostra é a do BookWorm', () => {
     const capa = 'file:///obras/x-capa.jpg';
-    expect(podeMudarACor({ capa, capaEscolhida: 'arquivo' })).toBe(false);
-    expect(podeMudarACor({ capa, capaEscolhida: 'gerada' })).toBe(true);
-    expect(podeMudarACor({ capa: null, capaEscolhida: 'gerada' })).toBe(true);
+    expect(podeMudarACor({ capa, capaPropria: null, capaEscolhida: 'arquivo' })).toBe(false);
+    expect(podeMudarACor({ capa, capaPropria: null, capaEscolhida: 'gerada' })).toBe(true);
+    expect(podeMudarACor({ capa: null, capaPropria: null, capaEscolhida: 'gerada' })).toBe(true);
   });
 });

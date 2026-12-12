@@ -65,6 +65,16 @@ export const MIGRACOES: readonly string[] = [
   `
   ALTER TABLE obra ADD COLUMN cor_capa TEXT;
   `,
+  // O CHECK de uma coluna não muda no SQLite: a escolha passa para uma coluna nova, que aceita a
+  // imagem da leitora, e a antiga sai.
+  `
+  ALTER TABLE obra ADD COLUMN capa_propria TEXT;
+  ALTER TABLE obra ADD COLUMN capa_nova TEXT NOT NULL DEFAULT 'gerada'
+    CHECK (capa_nova IN ('arquivo', 'gerada', 'propria'));
+  UPDATE obra SET capa_nova = capa_escolhida;
+  ALTER TABLE obra DROP COLUMN capa_escolhida;
+  ALTER TABLE obra RENAME COLUMN capa_nova TO capa_escolhida;
+  `,
 ];
 
 export function migrar(banco: SQLiteDatabase): void {

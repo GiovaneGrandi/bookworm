@@ -10,6 +10,7 @@ import { BwMiniaturaDeCapa } from '../src/componentes/estante/BwPrateleiras';
 import { escolherCapa, marcarAberta, pintarCapa, useObra } from '../src/dados/obras';
 import { type EscolhaDeCapa, podeMudarACor } from '../src/estante';
 import { formatarTamanho } from '../src/formatar';
+import { IMAGEM_RECUSADA, subirCapa } from '../src/importacao/capaPropria';
 import { importarDoAparelho, type Resultado } from '../src/importacao/importar';
 import { ALVO_MINIMO, espelhar, giro, raio } from '../src/tema/geometria';
 import { tipo } from '../src/tema/tipografia';
@@ -155,14 +156,12 @@ function Envelope({
           </View>
         </>
       ) : (
-        <>
-          <Text style={estilos.texto}>
-            <Text style={estilos.negrito}>Chega como livro.</Text> O texto se reorganiza na sua
-            letra e conta páginas canônicas.
-          </Text>
-        </>
+        <Text style={estilos.texto}>
+          <Text style={estilos.negrito}>Chega como livro.</Text> O texto se reorganiza na sua letra
+          e conta páginas canônicas.
+        </Text>
       )}
-      <EscolhaDaCapa obraId={resultado.obraId} capa={resultado.capa} />
+      <EscolhaDaCapa obraId={resultado.obraId} />
       <BwBotao
         variante="primario"
         superficie={pdf ? 'papelFundo' : 'papel'}
@@ -179,56 +178,82 @@ function Envelope({
 }
 
 /**
- * A capa do livro que chegou. Se o arquivo trouxe uma, a leitora escolhe entre ela, que vem
- * marcada, e a desenhada pelo app; se não trouxe, fica a do app. Na do app, escolhe também a
- * cor. Tudo vale na hora e aparece na estante.
+ * A capa do livro que chegou: a do arquivo, se ele trouxe uma, que vem marcada; a desenhada pelo
+ * app, em que se escolhe também a cor; ou uma imagem que a leitora sobe. Tudo vale na hora e
+ * aparece na estante.
  */
-function EscolhaDaCapa({ obraId, capa }: { obraId: string; capa: string | null }) {
+function EscolhaDaCapa({ obraId }: { obraId: string }) {
   const obra = useObra(obraId);
-  const [escolha, setEscolha] = useState<EscolhaDeCapa>(capa ? 'arquivo' : 'gerada');
+  const [recusada, setRecusada] = useState(false);
   if (!obra) return null;
   const opcoes: { valor: EscolhaDeCapa; rotulo: string; imagem: string | null }[] = [
-    { valor: 'arquivo', rotulo: 'Do arquivo', imagem: capa },
+    ...(obra.capa ? [{ valor: 'arquivo' as const, rotulo: 'Do arquivo', imagem: obra.capa }] : []),
     { valor: 'gerada', rotulo: 'Do BookWorm', imagem: null },
+    { valor: 'propria', rotulo: 'Sua imagem', imagem: obra.capaPropria },
   ];
+
+  /** Sem imagem ainda, ou tocando de novo na que está marcada, abre o seletor. */
+  async function escolher(valor: EscolhaDeCapa) {
+    setRecusada(false);
+    if (valor === 'propria' && (!obra?.capaPropria || obra.capaEscolhida === 'propria')) {
+      setRecusada((await subirCapa(obraId)) === 'recusada');
+    } else {
+      escolherCapa(obraId, valor);
+    }
+  }
+
   return (
     <View style={estilos.capas}>
       <Text style={estilos.capasTitulo}>Capa</Text>
-      {capa ? (
-        <View style={estilos.capasFileira} accessibilityRole="radiogroup" accessibilityLabel="Capa">
-          {opcoes.map((o, i) => {
-            const escolhida = escolha === o.valor;
-            return (
-              <Pressable
-                key={o.valor}
-                onPress={() => {
-                  setEscolha(o.valor);
-                  escolherCapa(obraId, o.valor);
-                }}
-                accessibilityRole="radio"
-                accessibilityState={{ selected: escolhida }}
-                accessibilityLabel={`Capa ${o.rotulo.toLowerCase()}`}
-                style={[
-                  estilos.capaOpcao,
-                  escolhida
-                    ? estilos.capaEscolhida
-                    : { transform: [{ rotate: i % 2 ? espelhar(giro.plaqueta) : giro.rotulo }] },
-                ]}
-              >
+      <View style={estilos.capasFileira} accessibilityRole="radiogroup" accessibilityLabel="Capa">
+        {opcoes.map((o, i) => {
+          const escolhida = obra.capaEscolhida === o.valor;
+          const porSubir = o.valor === 'propria' && !o.imagem;
+          return (
+            <Pressable
+              key={o.valor}
+              onPress={() => escolher(o.valor)}
+              accessibilityRole="radio"
+              accessibilityState={{ selected: escolhida }}
+              accessibilityLabel={
+                o.valor === 'propria' ? o.rotulo : `Capa ${o.rotulo.toLowerCase()}`
+              }
+              accessibilityHint={
+                porSubir
+                  ? 'Abre as imagens do aparelho'
+                  : o.valor === 'propria' && escolhida
+                    ? 'Toque para trocar a imagem'
+                    : undefined
+              }
+              style={[
+                estilos.capaOpcao,
+                escolhida
+                  ? estilos.capaEscolhida
+                  : { transform: [{ rotate: i % 2 ? espelhar(giro.plaqueta) : giro.rotulo }] },
+              ]}
+            >
+              {porSubir ? (
+                <View style={estilos.capaPorSubir}>
+                  <Text style={estilos.mais}>+</Text>
+                </View>
+              ) : (
                 <BwMiniaturaDeCapa obra={obra} imagem={o.imagem} />
-                <Text style={[estilos.capaRotulo, escolhida && estilos.capaRotuloEscolhido]}>
-                  {o.rotulo}
-                </Text>
-              </Pressable>
-            );
-          })}
-        </View>
+              )}
+              <Text style={[estilos.capaRotulo, escolhida && estilos.capaRotuloEscolhido]}>
+                {o.rotulo}
+              </Text>
+            </Pressable>
+          );
+        })}
+      </View>
+      {recusada ? (
+        <Text style={estilos.lapis}>{IMAGEM_RECUSADA}</Text>
       ) : (
-        <View style={estilos.capaSozinha}>
-          <BwMiniaturaDeCapa obra={obra} imagem={null} />
-        </View>
+        obra.capaEscolhida === 'propria' && (
+          <Text style={estilos.lapis}>toque nela de novo para trocar a imagem</Text>
+        )
       )}
-      {podeMudarACor({ capa, capaEscolhida: escolha }) && (
+      {podeMudarACor(obra) && (
         <BwCoresDaCapa escolhida={obra.corCapa} onEscolher={(nome) => pintarCapa(obraId, nome)} />
       )}
     </View>
@@ -247,12 +272,19 @@ const estilos = StyleSheet.create((theme) => ({
   },
   capasFileira: {
     flexDirection: 'row',
-    gap: theme.esp[5],
+    gap: theme.esp[3],
   },
-  capaSozinha: {
-    width: '50%',
-    alignSelf: 'center',
-    padding: theme.esp[3],
+  capaPorSubir: {
+    aspectRatio: 2 / 3,
+    alignItems: 'center',
+    justifyContent: 'center',
+    borderWidth: 1.5,
+    borderStyle: 'dashed',
+    borderColor: theme.sup.papelFundo.tintaFraca,
+  },
+  mais: {
+    ...tipo.tituloCapitulo,
+    color: theme.sup.papelFundo.tintaFraca,
   },
   capaOpcao: {
     flex: 1,

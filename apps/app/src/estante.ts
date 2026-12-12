@@ -127,34 +127,38 @@ export function fichaDaFrente({
   return [...partes, ROTULO_DA_ORDEM[ordem]].join(' · ');
 }
 
-export type EscolhaDeCapa = 'arquivo' | 'gerada';
+export type EscolhaDeCapa = 'arquivo' | 'gerada' | 'propria';
+
+type CapasDaObra = {
+  capa: string | null;
+  capaPropria: string | null;
+  capaEscolhida: EscolhaDeCapa;
+};
 
 /**
- * A capa a mostrar: a imagem do arquivo, quando a leitora a escolheu e ela existe; senão null, e
- * quem desenha a capa usa a do app (cor, título e autor).
+ * A imagem de capa a mostrar: a do arquivo ou a que a leitora subiu, quando escolhida e existente;
+ * senão null, e quem desenha a capa usa a do app (cor, título e autor).
  */
-export function capaParaMostrar(o: {
-  capa: string | null;
-  capaEscolhida: EscolhaDeCapa;
-}): string | null {
-  return o.capaEscolhida === 'arquivo' && o.capa ? o.capa : null;
+export function capaParaMostrar(o: CapasDaObra): string | null {
+  if (o.capaEscolhida === 'arquivo') return o.capa;
+  if (o.capaEscolhida === 'propria') return o.capaPropria;
+  return null;
 }
 
-/**
- * A troca de capa que o menu da estante oferece: sempre a outra, a que não está à mostra. Null
- * quando o arquivo não trouxe capa, porque aí só existe a desenhada pelo app.
- */
-export function trocaDeCapa(o: {
-  capa: string | null;
-  capaEscolhida: EscolhaDeCapa;
-}): { para: EscolhaDeCapa; rotulo: string } | null {
-  if (!o.capa) return null;
-  return capaParaMostrar(o)
-    ? { para: 'gerada', rotulo: 'Usar a capa do BookWorm' }
-    : { para: 'arquivo', rotulo: 'Usar a capa do arquivo' };
+/** As outras capas que o livro já tem: as que existem e não estão à mostra. */
+export function outrasCapas(o: CapasDaObra): { para: EscolhaDeCapa; rotulo: string }[] {
+  const aMostra = capaParaMostrar(o) ? o.capaEscolhida : 'gerada';
+  const todas: { para: EscolhaDeCapa; rotulo: string; existe: boolean }[] = [
+    { para: 'arquivo', rotulo: 'Usar a capa do arquivo', existe: o.capa !== null },
+    { para: 'gerada', rotulo: 'Usar a capa do BookWorm', existe: true },
+    { para: 'propria', rotulo: 'Usar a sua imagem', existe: o.capaPropria !== null },
+  ];
+  return todas
+    .filter((c) => c.existe && c.para !== aMostra)
+    .map(({ para, rotulo }) => ({ para, rotulo }));
 }
 
-/** A cor só aparece na capa desenhada pelo app: com a do arquivo à mostra, não há o que pintar. */
-export function podeMudarACor(o: { capa: string | null; capaEscolhida: EscolhaDeCapa }): boolean {
+/** A cor só aparece na capa desenhada pelo app: com uma imagem à mostra, não há o que pintar. */
+export function podeMudarACor(o: CapasDaObra): boolean {
   return capaParaMostrar(o) === null;
 }

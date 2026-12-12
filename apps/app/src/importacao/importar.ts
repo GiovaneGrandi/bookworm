@@ -9,9 +9,10 @@ import {
   tituloCurto,
 } from '@bookworm/core';
 import { getDocumentAsync } from 'expo-document-picker';
-import { Directory, File, Paths } from 'expo-file-system';
+import { File } from 'expo-file-system';
 import { inserirObra, obraComArquivo } from '../dados/obras';
 import type { Obra } from '../dados/schema';
+import { pastaDeObras } from './pasta';
 
 export type MotivoRecusa = 'drm' | 'formato' | 'ilegivel';
 
@@ -23,8 +24,6 @@ export type Resultado =
       formato: Formato;
       nomeArquivo: string;
       tamanho: number;
-      /** A capa que veio no arquivo, já copiada; null se não veio. */
-      capa: string | null;
     }
   | {
       tipo: 'ja_na_gaveta';
@@ -38,12 +37,6 @@ export type Resultado =
 
 /** Deixa a interface desenhar o estado "carregando" antes do trabalho síncrono do índice. */
 const umQuadro = () => new Promise((fim) => setTimeout(fim, 32));
-
-function pastaDeObras(): Directory {
-  const pasta = new Directory(Paths.document, 'obras');
-  if (!pasta.exists) pasta.create({ intermediates: true });
-  return pasta;
-}
 
 function jaNaGaveta(existente: Obra, nomeArquivo: string): Resultado {
   return {
@@ -126,7 +119,6 @@ async function importarBytes(
     formato,
     nomeArquivo,
     tamanho: bytes.byteLength,
-    capa,
   };
 }
 

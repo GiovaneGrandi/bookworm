@@ -239,12 +239,26 @@ describe('Importação · a cor da capa do BookWorm se escolhe já ao importar',
   it('a escolha da capa aparece em EPUB e PDF, com ou sem capa no arquivo', () => {
     expect(bandeja()).not.toMatch(/resultado\.capa && <EscolhaDaCapa/);
     expect(bandeja().match(/<EscolhaDaCapa/g)).toHaveLength(1);
-    expect(bandeja()).toMatch(/\n {6}<EscolhaDaCapa obraId=\{resultado\.obraId\}/);
+    expect(bandeja()).toMatch(/\n {6}<EscolhaDaCapa obraId=\{resultado\.obraId\} \/>/);
   });
 
   it('a cartela é a mesma da estante, e só com a capa do BookWorm marcada', () => {
-    expect(bandeja()).toMatch(/podeMudarACor\(\{ capa, capaEscolhida: escolha \}\) && \(/);
+    expect(bandeja()).toMatch(/podeMudarACor\(obra\) && \(/);
     expect(bandeja()).toMatch(/<BwCoresDaCapa/);
     expect(bandeja()).toMatch(/pintarCapa\(obraId, nome\)/);
+  });
+});
+
+describe('Capa própria · a leitora sobe uma imagem dela', () => {
+  it('a importação e a estante oferecem, pela mesma função', () => {
+    for (const arquivo of ['app/bandeja.tsx', 'app/gaveta.tsx']) {
+      const fonte = readFileSync(join(__dirname, '..', arquivo), 'utf-8');
+      expect(fonte).toMatch(/subirCapa\(/);
+    }
+  });
+
+  it('tirar o livro da estante apaga também a imagem dela', () => {
+    const fonte = readFileSync(join(__dirname, '..', 'src/dados/obras.ts'), 'utf-8');
+    expect(fonte).toMatch(/\[o\.caminho, o\.capa, o\.capaPropria\]/);
   });
 });

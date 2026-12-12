@@ -46,10 +46,11 @@ import type { Obra } from '../src/dados/schema';
 import {
   fichaDaFrente,
   marcaDaCapa,
+  outrasCapas,
   podeMudarACor,
   rodapeDaEstante,
-  trocaDeCapa,
 } from '../src/estante';
+import { IMAGEM_RECUSADA, subirCapa } from '../src/importacao/capaPropria';
 import { espelhar, giro } from '../src/tema/geometria';
 import { tipo } from '../src/tema/tipografia';
 
@@ -60,6 +61,9 @@ type Segurada = {
   confirmando: boolean;
   escolhendoParede: boolean;
   escolhendoCor: boolean;
+  escolhendoCapa: boolean;
+  /** A imagem que a leitora tentou subir não serviu. */
+  imagemRecusada: boolean;
 };
 
 /**
@@ -131,7 +135,14 @@ export default function Gaveta() {
       confirmando: false,
       escolhendoParede: false,
       escolhendoCor: false,
+      escolhendoCapa: false,
+      imagemRecusada: false,
     });
+
+  /** Com a imagem recusada, o menu volta ao mesmo lugar, dizendo por quê. */
+  async function subirImagem(s: Segurada) {
+    if ((await subirCapa(s.obra.id)) === 'recusada') setSegurada({ ...s, imagemRecusada: true });
+  }
 
   const itensDe = (s: Segurada): ItemDoMenu[] => {
     const outras = paredes.filter((p) => !p.obras.includes(s.obra.id));
@@ -146,7 +157,18 @@ export default function Gaveta() {
         ? [{ rotulo: 'Voltar à cor original', aoTocar: () => pintarCapa(s.obra.id, null) }]
         : [];
     }
-    const troca = trocaDeCapa(s.obra);
+    if (s.escolhendoCapa) {
+      return [
+        ...outrasCapas(s.obra).map((c) => ({
+          rotulo: c.rotulo,
+          aoTocar: () => escolherCapa(s.obra.id, c.para),
+        })),
+        {
+          rotulo: s.obra.capaPropria ? 'Subir outra imagem' : 'Subir uma imagem',
+          aoTocar: () => subirImagem(s),
+        },
+      ];
+    }
     return [
       { rotulo: 'Abrir no leitor', primario: true, aoTocar: () => abrir(s.obra) },
       ...(acoesDaGaveta(s.obra.estado).includes('pausar')
@@ -160,9 +182,11 @@ export default function Gaveta() {
             },
           ]
         : []),
-      ...(troca
-        ? [{ rotulo: troca.rotulo, aoTocar: () => escolherCapa(s.obra.id, troca.para) }]
-        : []),
+      {
+        rotulo: 'Trocar a capa',
+        manterAberto: true,
+        aoTocar: () => setSegurada({ ...s, escolhendoCapa: true }),
+      },
       ...(podeMudarACor(s.obra)
         ? [
             {
@@ -200,7 +224,9 @@ export default function Gaveta() {
       ? 'Pôr numa parede'
       : segurada.escolhendoCor
         ? 'Cor da capa'
-        : marcaDaCapa(segurada.obra),
+        : segurada.escolhendoCapa
+          ? 'Trocar a capa'
+          : marcaDaCapa(segurada.obra),
     peca: segurada.escolhendoCor
       ? {
           altura: ALTURA_DAS_CORES,
@@ -218,9 +244,14 @@ export default function Gaveta() {
     itens: itensDe(segurada),
     aviso: segurada.confirmando
       ? 'O arquivo sai do aparelho junto. Toque de novo para confirmar.'
-      : parede && !segurada.escolhendoParede && !segurada.escolhendoCor
-        ? 'Tirar desta parede não tira da estante.'
-        : undefined,
+      : segurada.imagemRecusada
+        ? IMAGEM_RECUSADA
+        : parede &&
+            !segurada.escolhendoParede &&
+            !segurada.escolhendoCor &&
+            !segurada.escolhendoCapa
+          ? 'Tirar desta parede não tira da estante.'
+          : undefined,
     x: segurada.x,
     y: segurada.y,
   };

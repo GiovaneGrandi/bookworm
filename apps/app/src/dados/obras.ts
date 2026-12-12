@@ -8,7 +8,7 @@ import {
 import { desc, eq } from 'drizzle-orm';
 import { useLiveQuery } from 'drizzle-orm/expo-sqlite';
 import { File } from 'expo-file-system';
-import type { NomeDeCorDeCapa } from '../estante';
+import type { EscolhaDeCapa, NomeDeCorDeCapa } from '../estante';
 import { db } from './banco';
 import { indiceCaracteres, type NovaObra, type Obra, obra } from './schema';
 
@@ -68,9 +68,16 @@ export function removerDasLeiturasAtuais(id: string): void {
   salvar(removerDasLeituras(buscar(id)));
 }
 
-/** A capa que a leitora escolheu, na bandeja ou na estante: a do arquivo ou a desenhada pelo app. */
-export function escolherCapa(id: string, capaEscolhida: 'arquivo' | 'gerada'): void {
+/** A capa que a leitora escolheu, na bandeja ou na estante, entre as que o livro já tem. */
+export function escolherCapa(id: string, capaEscolhida: EscolhaDeCapa): void {
   db.update(obra).set({ capaEscolhida }).where(eq(obra.id, id)).run();
+}
+
+/** Põe à mostra a imagem que a leitora subiu e apaga a que ela tinha subido antes. */
+export function usarCapaPropria(id: string, uri: string): void {
+  const anterior = buscar(id).capaPropria;
+  db.update(obra).set({ capaPropria: uri, capaEscolhida: 'propria' }).where(eq(obra.id, id)).run();
+  apagarArquivos([anterior]);
 }
 
 /** A cor da capa desenhada pelo app; null devolve a sorteada. */
@@ -82,13 +89,17 @@ export function pintarCapa(id: string, corCapa: NomeDeCorDeCapa | null): void {
 export function tirarDaGaveta(id: string): void {
   const o = buscar(id);
   db.delete(obra).where(eq(obra.id, id)).run();
+  apagarArquivos([o.caminho, o.capa, o.capaPropria]);
+}
+
+function apagarArquivos(uris: (string | null)[]) {
   try {
-    for (const uri of [o.caminho, o.capa]) {
+    for (const uri of uris) {
       if (!uri) continue;
       const arquivo = new File(uri);
       if (arquivo.exists) arquivo.delete();
     }
   } catch {
-    // O registro já saiu; um arquivo órfão não impede a remoção.
+    // O registro já mudou; um arquivo órfão não impede a operação.
   }
 }
