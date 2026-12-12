@@ -117,7 +117,6 @@ export const arte = {
     envelopeBolso: '#cdb488',
     lacre: pigmento.verdeTinta,
     lacreBorda: '#284f32',
-    pauta: comAlfa(pigmento.verdeTinta, 0.28),
   },
   /** A estante expositora da v2: madeira clara, ripas e as capas de frente. */
   estante: {

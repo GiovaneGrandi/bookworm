@@ -9,12 +9,11 @@ import { ALVO_MINIMO } from '../../tema/geometria';
 import { tipo } from '../../tema/tipografia';
 import { BwBotao } from '../BwBotao';
 
-/** Papel pautado: o passo da pauta é a entrelinha do texto (RN-DS.5). */
-const PASSO_DA_PAUTA = esp[6];
-const LINHAS_MINIMAS = 8;
+/** A folha do rascunho já nasce com lugar para oito linhas de texto. */
+const ALTURA_MINIMA = 8 * esp[6];
 
 /**
- * A resenha, só da leitora: uma folha dobrada até ela querer escrever, um rascunho pautado que se
+ * A resenha, só da leitora: uma folha dobrada até ela querer escrever, um rascunho que se
  * guarda sozinho e, quando ela quiser, o texto passado a limpo.
  */
 export function BwResenha({
@@ -31,8 +30,6 @@ export function BwResenha({
   const rascunho = ficha.resenha ?? '';
   const limpaEm = ficha.resenhaLimpaEm;
   const [desdobrada, setDesdobrada] = useState(false);
-  const [altura, setAltura] = useState(0);
-  const linhas = Math.max(LINHAS_MINIMAS, Math.round(altura / PASSO_DA_PAUTA));
 
   return (
     <View>
@@ -73,18 +70,12 @@ export function BwResenha({
       ) : (
         <>
           <Text style={estilos.recado}>Sem prazo e sem tamanho. Guarda sozinha.</Text>
-          <View style={[estilos.folha, estilos.pautada]}>
-            <View importantForAccessibility="no-hide-descendants" style={estilos.pautas}>
-              {Array.from({ length: linhas }, (_, i) => i).map((i) => (
-                <View key={i} style={estilos.pauta} />
-              ))}
-            </View>
+          <View style={[estilos.folha, estilos.rascunho]}>
             <TextInput
               value={rascunho}
               onChangeText={(t) => onMudar({ resenha: t || null })}
               // Apagar tudo não pode dobrar a folha debaixo de quem escreve.
               onFocus={() => setDesdobrada(true)}
-              onLayout={(e) => setAltura(e.nativeEvent.layout.height)}
               multiline
               scrollEnabled={false}
               placeholder="comece de qualquer lugar"
@@ -155,22 +146,10 @@ const estilos = StyleSheet.create((theme) => {
       borderTopColor: sup.borda,
       color: sup.acento,
     },
-    pautada: { padding: theme.esp[4] },
-    // A pauta sobe para o traço cair na linha de base, não no pé da entrelinha.
-    pautas: {
-      position: 'absolute',
-      left: 12,
-      right: 12,
-      top: 4,
-    },
-    pauta: {
-      height: PASSO_DA_PAUTA,
-      borderBottomWidth: 1,
-      borderBottomColor: theme.arte.ficha.pauta,
-    },
+    rascunho: { padding: theme.esp[5] },
     campo: {
       ...tipo.corpo,
-      minHeight: LINHAS_MINIMAS * PASSO_DA_PAUTA,
+      minHeight: ALTURA_MINIMA,
       padding: 0,
       textAlignVertical: 'top',
       color: sup.tinta,
