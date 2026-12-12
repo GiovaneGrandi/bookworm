@@ -70,7 +70,7 @@ Ver [`02-biblioteca-e-leitor.md`](02-biblioteca-e-leitor.md).
 
 | | |
 |---|---|
-| **Entra** | **Leitor aberto** `RN-02.1`, `RN-02.1a` (EPUB 3 e PDF), `RN-02.1d`, `RN-02.1e`, `RN-02.1f` — com **duas** das três origens: EPUB ou PDF importado pelo usuário e acervo curado de domínio público<br>Leitor imersivo `RN-02.13`–`RN-02.15`, com a âncora de posição `RN-02.13a`–`RN-02.13c`<br>Locator e página canônica `RN-02.9`–`RN-02.12`<br>Preferências e temas de leitura `RN-02.16`, `RN-02.17`<br>Iluminação e conforto `RN-02.16a`, `RN-02.16b`, `RN-02.16d`–`RN-02.16g`<br>Destaques e anotações `RN-02.18`, `RN-02.19`, `RN-02.21`, `RN-02.22`<br>Dicionário `RN-02.20`<br>Biblioteca e estados `RN-02.6`–`RN-02.8`, com a separação Biblioteca/Estante `RN-02.6a`, `RN-02.6b`<br>Offline `RN-02.27`, `RN-02.28`<br>Resposta ao gesto `RN-02.17a`–`RN-02.17d`, `RN-02.17f`<br>Estante `RN-02.22a`, `RN-02.22b`, `RN-02.22f`<br>Stories: `LEI-05`–`LEI-14`, `LEI-16`, `LEI-18`, `LEI-21`–`LEI-24` |
+| **Entra** | **Leitor aberto** `RN-02.1`, `RN-02.1a` (EPUB 3 e PDF), `RN-02.1d`, `RN-02.1e`, `RN-02.1f` — com **uma** das três origens: EPUB ou PDF importado pelo usuário. O acervo de domínio público saiu da importação por decisão do usuário em 12/12/2026 (ver `acervo-inicial.md`)<br>Leitor imersivo `RN-02.13`–`RN-02.15`, com a âncora de posição `RN-02.13a`–`RN-02.13c`<br>Locator e página canônica `RN-02.9`–`RN-02.12`<br>Preferências e temas de leitura `RN-02.16`, `RN-02.17`<br>Iluminação e conforto `RN-02.16a`, `RN-02.16b`, `RN-02.16d`–`RN-02.16g`<br>Destaques e anotações `RN-02.18`, `RN-02.19`, `RN-02.21`, `RN-02.22`<br>Dicionário `RN-02.20`<br>Biblioteca e estados `RN-02.6`–`RN-02.8`, com a separação Biblioteca/Estante `RN-02.6a`, `RN-02.6b`<br>Offline `RN-02.27`, `RN-02.28`<br>Resposta ao gesto `RN-02.17a`–`RN-02.17d`, `RN-02.17f`<br>Estante `RN-02.22a`, `RN-02.22b`, `RN-02.22f`<br>Stories: `LEI-05`–`LEI-14`, `LEI-16`, `LEI-18`, `LEI-21`–`LEI-24` |
 | **Sai** | Catálogo e busca `LEI-01`<br>Página da obra e amostra `LEI-02`, `LEI-03`, `RN-02.2`<br>Aquisição `LEI-04`, `RN-02.3`–`RN-02.5`<br>Resenhas `LEI-15`, `RN-02.23`–`RN-02.26`<br>Gorjeta `LEI-17`<br>Citações colecionáveis e conjuntos `LEI-19`, `LEI-20`, `RN-02.22c`–`RN-02.22e`<br>DRM (`Q-02.2` segue adiada)<br>`RN-02.17e` — é regra declaradamente condicional e reversível; não se constrói o que a própria spec prevê derrubar no teste<br>`RN-02.16c` — ajuste automático de temperatura por hora local; a faixa manual já entrega o valor |
 
 **Nota sobre o painel de leitura.** `RN-02.16d` torna obrigatórios dez controles, e o MVP entrega todos — nenhum deles é recurso de plano pago (`RN-10.2`), e o público-alvo declarado em `P7` é o que mais depende de conforto de leitura. Mas `Q-02.8` registra o risco oposto: um painel de dez controles é um cockpit para quem tem pouca paciência com configuração. O MVP é a primeira oportunidade de medir isso, e a medição faz parte do escopo — não se corta controle antes dela.
@@ -161,7 +161,7 @@ Cinco pontos em que o MVP **altera** uma regra vigente. Registrados aqui, com a 
 | A-1 | `RN-04.16`, `GAM-08` | Congelamento é comprado por `CUSTO_STREAK_FREEZE` (200 Sementes) | **Concedido automaticamente: 1 por mês, estoque máximo 2.** `RN-04.17`–`RN-04.19` seguem intactos | Não há moeda no MVP, mas o congelamento é o amortecedor de P2. Uma ofensiva sem ele é cruel, e `RN-04.21` já proíbe vender a reversão |
 | A-2 | `RN-04.28` | Cosméticos vêm de moeda **ou** de marco | **Só de marco** (`RN-04.13`): 4 itens, um por marco | Mesma razão. A via da moeda reabre na fase 1 sem alterar a regra |
 | A-3 | `RN-04.35`–`RN-04.38` | Toda semana tem desafio sorteado de um catálogo | **Só o fechamento semanal** (`RN-04.39`) | O sorteio exige catálogo server-side e avaliação por tipo de critério. O fechamento é cálculo sobre agregados existentes |
-| A-4 | `RN-01.5` passo 5 | "Primeira obra", com recomendação derivada dos interesses e da meta | **"Escolha do acervo de domínio público ou importe um EPUB/PDF"** | Não há catálogo nem motor de recomendação. A intenção do passo — sair do onboarding com uma obra na biblioteca — é preservada |
+| A-4 | `RN-01.5` passo 5 | "Primeira obra", com recomendação derivada dos interesses e da meta | **"Importe um EPUB/PDF"** | Não há catálogo nem motor de recomendação, e o acervo de domínio público saiu da importação em 12/12/2026. A intenção do passo — sair do onboarding com uma obra na biblioteca — é preservada |
 | A-5 | `RN-03.23`, `RN-03.24`, `RN-03.27`, `RN-03.28` | Antifraude valida a sessão no servidor antes de creditar | **Suspensos.** Permanecem `RN-03.15` e `RN-03.26` | Sem economia não há o que proteger. Ver §4.2 |
 
 **Nenhuma dessas adaptações altera um ID.** As regras continuam existindo nas specs de módulo, com a redação vigente; o MVP declara que não as implementa ainda, ou que as implementa por outra via. Quando a fase 1 chegar, `RN-04.16` volta como está escrita.
@@ -292,7 +292,7 @@ O corte dissolve a maior parte dos bloqueios listados hoje no `README.md`, porqu
 
 | Questão | Estado no MVP |
 |---|---|
-| `Q-02.1` — catálogo | Já resolvida pelo leitor aberto. **Resta curar o acervo inicial de domínio público** — trabalho do MVP, não bloqueio |
+| `Q-02.1` — catálogo | Já resolvida pelo leitor aberto. O acervo de domínio público não é oferecido no MVP (decisão de 12/12/2026) |
 | `Q-07.1` — compliance da economia | Não se aplica: não há moeda |
 | `Q-10.2` — comissão das lojas | Não se aplica: nada é vendido |
 | `Q-09.1` — responsabilidade fiscal do repasse | Não se aplica: não há repasse |
@@ -311,7 +311,7 @@ O corte dissolve a maior parte dos bloqueios listados hoje no `README.md`, porqu
 | `Q-02.4` | Qual dicionário embarcar — licença, idiomas e impacto no tamanho do app |
 | `Q-02.5` | PDF sem camada de texto (digitalizado por imagem) não tem como gerar o índice de caracteres que sustenta locator e progresso (`RN-02.1f`). Recusar na importação ou degradar a métrica? |
 
-Mais um item que não é questão em aberto, e sim trabalho: **a curadoria do acervo inicial de domínio público.** Sem ele o app não tem o que oferecer a quem não traz EPUB ou PDF próprio, e o passo 5 do onboarding (A-4) fica vazio.
+**O acervo de domínio público saiu da importação** por decisão do usuário em 12/12/2026: a bandeja só recebe o arquivo da própria leitora. Fica a consequência: o app não tem o que oferecer a quem não traz EPUB ou PDF próprio, e o passo 5 do onboarding (A-4) depende de a pessoa ter um arquivo.
 
 ---
 

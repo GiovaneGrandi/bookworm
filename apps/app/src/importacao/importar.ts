@@ -7,12 +7,10 @@ import {
   montarIndiceEpub,
   tituloCurto,
 } from '@bookworm/core';
-import { Asset } from 'expo-asset';
 import { getDocumentAsync } from 'expo-document-picker';
 import { Directory, File, Paths } from 'expo-file-system';
-import { inserirObra, obraComArquivo, obraDoAcervo } from '../dados/obras';
+import { inserirObra, obraComArquivo } from '../dados/obras';
 import type { Obra } from '../dados/schema';
-import type { ItemAcervo } from './acervo';
 
 export type MotivoRecusa = 'drm' | 'formato' | 'ilegivel';
 
@@ -131,14 +129,4 @@ export async function importarDoAparelho(): Promise<Resultado | null> {
   } finally {
     if (temporario.exists) temporario.delete();
   }
-}
-
-export async function importarDoAcervo(item: ItemAcervo): Promise<Resultado> {
-  const existente = obraDoAcervo(item.chave) ?? obraComArquivo(item.arquivo);
-  if (existente) return jaNaGaveta(existente, item.arquivo);
-  const asset = Asset.fromModule(item.modulo);
-  await asset.downloadAsync();
-  if (!asset.localUri) throw new Error(`Acervo sem arquivo local: ${item.arquivo}`);
-  const bytes = await new File(asset.localUri).bytes();
-  return importarBytes(bytes, item.arquivo, 'dominio_publico', item.chave);
 }

@@ -165,10 +165,7 @@ export default function Mesa() {
     bandeja: {
       titulo: 'Bandeja de entrada',
       sub: 'EPUB ou PDF sem DRM',
-      itens: [
-        { rotulo: 'Escolher arquivo', primario: true, aoTocar: () => abrirBandeja(true) },
-        { rotulo: 'Acervo de domínio público', aoTocar: () => abrirBandeja() },
-      ],
+      itens: [{ rotulo: 'Escolher arquivo', primario: true, aoTocar: () => abrirBandeja(true) }],
     },
     luminaria: {
       titulo: 'Luminária da mesa',

@@ -37,10 +37,6 @@ export function obraComArquivo(nomeArquivo: string): Obra | undefined {
   return obraComMesmoArquivo(db.select().from(obra).all(), nomeArquivo);
 }
 
-export function obraDoAcervo(chave: string): Obra | undefined {
-  return db.select().from(obra).where(eq(obra.chaveAcervo, chave)).get();
-}
-
 function salvar(o: Obra) {
   db.update(obra).set({ estado: o.estado, abertoEm: o.abertoEm }).where(eq(obra.id, o.id)).run();
 }

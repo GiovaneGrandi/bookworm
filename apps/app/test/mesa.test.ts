@@ -1,3 +1,5 @@
+import { readFileSync } from 'node:fs';
+import { join } from 'node:path';
 import { describe, expect, it } from 'vitest';
 import {
   carrosselDaMesa,
@@ -186,5 +188,21 @@ describe('v2 · texto grande: a mesa vira lista', () => {
     expect(mesaEmLista(1.3)).toBe(false);
     expect(mesaEmLista(1.5)).toBe(true);
     expect(mesaEmLista(2)).toBe(true);
+  });
+});
+
+describe('Importação · só o arquivo da leitora, sem acervo de domínio público', () => {
+  it('a bandeja da mesa fala em importar EPUB ou PDF, sem acervo', () => {
+    for (const t of [textosDaBandeja(true), textosDaBandeja(false)]) {
+      expect(t.rotulo).not.toMatch(/acervo/i);
+      expect(t.rotulo).toMatch(/EPUB ou PDF/);
+    }
+  });
+
+  it('a tela de importação e o menu da mesa não oferecem o acervo', () => {
+    for (const arquivo of ['app/bandeja.tsx', 'app/index.tsx']) {
+      const fonte = readFileSync(join(__dirname, '..', arquivo), 'utf-8');
+      expect(fonte).not.toMatch(/dom[ií]nio p[uú]blico|ACERVO|importarDoAcervo/);
+    }
   });
 });

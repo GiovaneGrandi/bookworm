@@ -1,17 +1,15 @@
-import { obraComMesmoArquivo } from '@bookworm/core';
 import { useLocalSearchParams, useRouter } from 'expo-router';
 import { useEffect, useState } from 'react';
-import { Pressable, Text, View } from 'react-native';
+import { Text, View } from 'react-native';
 import { StyleSheet, useUnistyles } from 'react-native-unistyles';
 import { BwBotao } from '../src/componentes/BwBotao';
 import { BwEnvelope } from '../src/componentes/BwEnvelope';
 import { BwFolha } from '../src/componentes/BwFolha';
 import { usePousarNaMesa } from '../src/componentes/usePousarNaMesa';
-import { marcarAberta, useObras } from '../src/dados/obras';
+import { marcarAberta } from '../src/dados/obras';
 import { formatarTamanho } from '../src/formatar';
-import { ACERVO, type ItemAcervo } from '../src/importacao/acervo';
-import { importarDoAcervo, importarDoAparelho, type Resultado } from '../src/importacao/importar';
-import { ALVO_MINIMO, raio } from '../src/tema/geometria';
+import { importarDoAparelho, type Resultado } from '../src/importacao/importar';
+import { raio } from '../src/tema/geometria';
 import { tipo } from '../src/tema/tipografia';
 
 const RECUSA = {
@@ -20,20 +18,15 @@ const RECUSA = {
   ilegivel: 'O EPUB está corrompido ou incompleto, e não deu para ler o texto dele.',
 } as const;
 
-/** A bandeja de entrada: pôr um livro na mesa, do aparelho ou do acervo (RN-02.1a, Q5, Q7). */
+/** A bandeja de entrada: pôr na mesa um arquivo da leitora, EPUB ou PDF (RN-02.1a, Q5). */
 export default function Bandeja() {
   const router = useRouter();
   const { escolher } = useLocalSearchParams<{ escolher?: string }>();
   const { theme } = useUnistyles();
   const pousar = usePousarNaMesa(theme.sup.papel.fundo);
-  const obras = useObras();
   const [carregando, setCarregando] = useState<string | null>(null);
   const [resultado, setResultado] = useState<Resultado | null>(null);
   const [falha, setFalha] = useState<string | null>(null);
-
-  const naGaveta = (item: ItemAcervo) =>
-    obras.some((o) => o.chaveAcervo === item.chave) ||
-    Boolean(obraComMesmoArquivo(obras, item.arquivo));
 
   async function receber(chave: string, importar: () => Promise<Resultado | null>) {
     setCarregando(chave);
@@ -82,21 +75,6 @@ export default function Bandeja() {
           onOutro={() => setResultado(null)}
         />
       )}
-
-      <View style={estilos.regua} />
-      <Text style={estilos.kicker}>Ou do acervo de domínio público</Text>
-      <View>
-        {ACERVO.map((item) => (
-          <ItemDoAcervo
-            key={item.chave}
-            item={item}
-            naGaveta={naGaveta(item)}
-            carregando={carregando === item.chave}
-            desabilitado={carregando !== null}
-            onPegar={() => receber(item.chave, () => importarDoAcervo(item))}
-          />
-        ))}
-      </View>
     </BwFolha>
   );
 }
@@ -192,39 +170,6 @@ function Envelope({
   );
 }
 
-function ItemDoAcervo({
-  item,
-  naGaveta,
-  carregando,
-  desabilitado,
-  onPegar,
-}: {
-  item: ItemAcervo;
-  naGaveta: boolean;
-  carregando: boolean;
-  desabilitado: boolean;
-  onPegar: () => void;
-}) {
-  return (
-    <Pressable
-      onPress={onPegar}
-      disabled={desabilitado}
-      accessibilityRole="button"
-      accessibilityLabel={`${item.titulo}, de ${item.autor}. ${naGaveta ? 'Já está na gaveta' : 'Pegar do acervo'}`}
-      accessibilityState={{ busy: carregando, disabled: desabilitado }}
-      style={({ pressed }) => [estilos.itemAcervo, pressed && estilos.itemPressionado]}
-    >
-      <View style={estilos.itemTexto}>
-        <Text style={estilos.itemTitulo}>{item.titulo}</Text>
-        <Text style={estilos.itemAutor}>{item.autor}</Text>
-      </View>
-      <Text style={estilos.itemAcao}>
-        {carregando ? 'pegando…' : naGaveta ? 'na gaveta' : 'pegar'}
-      </Text>
-    </Pressable>
-  );
-}
-
 const estilos = StyleSheet.create((theme) => ({
   soltar: {
     marginTop: theme.esp[4],
@@ -258,43 +203,5 @@ const estilos = StyleSheet.create((theme) => ({
     ...tipo.marginalia,
     color: theme.sup.papel.tintaFraca,
     transform: [{ rotate: '-1deg' }],
-  },
-  regua: {
-    height: 1,
-    backgroundColor: theme.sup.papel.borda,
-    marginVertical: theme.esp[5],
-  },
-  kicker: {
-    ...tipo.kicker,
-    color: theme.sup.papel.acento,
-  },
-  itemAcervo: {
-    minHeight: ALVO_MINIMO + 6,
-    flexDirection: 'row',
-    alignItems: 'center',
-    justifyContent: 'space-between',
-    gap: theme.esp[4],
-    borderBottomWidth: 1,
-    borderStyle: 'dotted',
-    borderBottomColor: theme.sup.papel.borda,
-  },
-  itemPressionado: {
-    backgroundColor: theme.semantico.papel.selecionadoFundo,
-  },
-  itemTexto: {
-    flex: 1,
-    paddingVertical: theme.esp[2],
-  },
-  itemTitulo: {
-    ...tipo.corpo,
-    color: theme.sup.papel.tinta,
-  },
-  itemAutor: {
-    ...tipo.corpoPequeno,
-    color: theme.sup.papel.tintaFraca,
-  },
-  itemAcao: {
-    ...tipo.kickerMicro,
-    color: theme.sup.papel.tinta,
   },
 }));
