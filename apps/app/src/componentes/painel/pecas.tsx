@@ -235,7 +235,7 @@ export const estilos = StyleSheet.create((theme) => ({
     color: theme.sup.papel.tinta,
   },
   orelhaTexto: {
-    ...tipo.kicker,
+    ...tipo.kickerAbertura,
     color: theme.sup.papel.tinta,
   },
   grupo: { gap: theme.esp[3] },
@@ -245,8 +245,11 @@ export const estilos = StyleSheet.create((theme) => ({
     justifyContent: 'space-between',
     gap: theme.esp[3],
   },
+  // O cabeçalho de cada seção é a primeira coisa lida na tela pequena: fica maior que as
+  // opções, no corpo da microcópia (17/24) e em seminegrito, não no kicker de 8,5px.
   kicker: {
-    ...tipo.kicker,
+    ...tipo.microcopy,
+    fontFamily: 'Spectral_600SemiBold',
     color: theme.sup.papel.tinta,
   },
   fileira: {
