@@ -26,6 +26,7 @@ import { BwParedeNova } from '../src/componentes/estante/BwParedeNova';
 import { BwCapaNaParede, BwPrateleiras } from '../src/componentes/estante/BwPrateleiras';
 import { usePousarNaMesa } from '../src/componentes/usePousarNaMesa';
 import {
+  escolherCapa,
   marcarAberta,
   pausar,
   removerDasLeiturasAtuais,
@@ -40,7 +41,7 @@ import {
   useParedes,
 } from '../src/dados/paredes';
 import type { Obra } from '../src/dados/schema';
-import { fichaDaFrente, marcaDaCapa, rodapeDaEstante } from '../src/estante';
+import { fichaDaFrente, marcaDaCapa, rodapeDaEstante, trocaDeCapa } from '../src/estante';
 import { espelhar, giro } from '../src/tema/geometria';
 import { tipo } from '../src/tema/tipografia';
 
@@ -56,7 +57,7 @@ type Segurada = {
  * A estante como parede (direção B, 26/11/2026): as capas de frente em prateleiras presas na
  * parede, a busca numa tira de papel e, no chão, o fichário (jeito 2) e a jiboia no vaso. O
  * fichário guarda o estado, a ordem e as paredes próprias; a parede escolhida pinta o fundo.
- * Segurar uma capa pausa, põe numa parede, tira da parede ou tira da estante (Q15).
+ * Segurar uma capa pausa, troca a capa, põe numa parede, tira da parede ou tira da estante (Q15).
  */
 export default function Gaveta() {
   const router = useRouter();
@@ -129,6 +130,7 @@ export default function Gaveta() {
         aoTocar: () => porNaParede(p.id, s.obra.id),
       }));
     }
+    const troca = trocaDeCapa(s.obra);
     return [
       { rotulo: 'Abrir no leitor', primario: true, aoTocar: () => abrir(s.obra) },
       ...(acoesDaGaveta(s.obra.estado).includes('pausar')
@@ -141,6 +143,9 @@ export default function Gaveta() {
               aoTocar: () => removerDasLeiturasAtuais(s.obra.id),
             },
           ]
+        : []),
+      ...(troca
+        ? [{ rotulo: troca.rotulo, aoTocar: () => escolherCapa(s.obra.id, troca.para) }]
         : []),
       ...(outras.length > 0
         ? [

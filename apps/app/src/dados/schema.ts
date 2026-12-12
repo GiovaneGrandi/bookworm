@@ -27,7 +27,7 @@ export const obra = sqliteTable('obra', {
   totalCaracteres: integer('total_caracteres'),
   /** URI da imagem de capa que veio no arquivo, copiada para o app; null se não veio. */
   capa: text('capa'),
-  /** Qual capa a leitora escolheu na importação: a do arquivo ou a desenhada pelo app. */
+  /** Qual capa a leitora escolheu, na importação ou na estante: a do arquivo ou a desenhada pelo app. */
   capaEscolhida: text('capa_escolhida').$type<'arquivo' | 'gerada'>().notNull().default('gerada'),
 });
 

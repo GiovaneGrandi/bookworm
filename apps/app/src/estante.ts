@@ -102,3 +102,17 @@ export function capaParaMostrar(o: {
 }): string | null {
   return o.capaEscolhida === 'arquivo' && o.capa ? o.capa : null;
 }
+
+/**
+ * A troca de capa que o menu da estante oferece: sempre a outra, a que não está à mostra. Null
+ * quando o arquivo não trouxe capa, porque aí só existe a desenhada pelo app.
+ */
+export function trocaDeCapa(o: {
+  capa: string | null;
+  capaEscolhida: EscolhaDeCapa;
+}): { para: EscolhaDeCapa; rotulo: string } | null {
+  if (!o.capa) return null;
+  return capaParaMostrar(o)
+    ? { para: 'gerada', rotulo: 'Usar a capa do BookWorm' }
+    : { para: 'arquivo', rotulo: 'Usar a capa do arquivo' };
+}

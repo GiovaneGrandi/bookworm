@@ -9,6 +9,7 @@ import {
   ROTULO_DO_ESTADO,
   rodapeDaEstante,
   rotuloDaCapa,
+  trocaDeCapa,
 } from '../src/estante';
 
 describe('Estante · a marca no pé de cada capa', () => {
@@ -107,5 +108,28 @@ describe('Capa · a leitora escolhe entre a do arquivo e a desenhada pelo app', 
 
   it('sem capa no arquivo, fica sempre a desenhada', () => {
     expect(capaParaMostrar({ capa: null, capaEscolhida: 'arquivo' })).toBeNull();
+  });
+});
+
+describe('Capa · segurar o livro na estante alterna entre as duas', () => {
+  const capa = 'file:///obras/x-capa.jpg';
+
+  it('mostrando a do arquivo, oferece a do BookWorm', () => {
+    expect(trocaDeCapa({ capa, capaEscolhida: 'arquivo' })).toEqual({
+      para: 'gerada',
+      rotulo: 'Usar a capa do BookWorm',
+    });
+  });
+
+  it('mostrando a do BookWorm, oferece a do arquivo', () => {
+    expect(trocaDeCapa({ capa, capaEscolhida: 'gerada' })).toEqual({
+      para: 'arquivo',
+      rotulo: 'Usar a capa do arquivo',
+    });
+  });
+
+  it('sem capa no arquivo, não há o que alternar', () => {
+    expect(trocaDeCapa({ capa: null, capaEscolhida: 'gerada' })).toBeNull();
+    expect(trocaDeCapa({ capa: null, capaEscolhida: 'arquivo' })).toBeNull();
   });
 });

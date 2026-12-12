@@ -67,7 +67,7 @@ export function removerDasLeiturasAtuais(id: string): void {
   salvar(removerDasLeituras(buscar(id)));
 }
 
-/** A capa que a leitora escolheu na bandeja: a do arquivo ou a desenhada pelo app. */
+/** A capa que a leitora escolheu, na bandeja ou na estante: a do arquivo ou a desenhada pelo app. */
 export function escolherCapa(id: string, capaEscolhida: 'arquivo' | 'gerada'): void {
   db.update(obra).set({ capaEscolhida }).where(eq(obra.id, id)).run();
 }
