@@ -222,3 +222,13 @@ describe('Importação · depois de chegar, abrir agora ou deixar para depois', 
     );
   });
 });
+
+describe('Leituras atuais · o livro aberto sem querer sai sem fingir uma pausa', () => {
+  it('a estante e a mesa oferecem "Remover das leituras atuais" ao lado de "Pôr em pausa"', () => {
+    for (const arquivo of ['app/gaveta.tsx', 'app/index.tsx']) {
+      const fonte = readFileSync(join(__dirname, '..', arquivo), 'utf-8');
+      expect(fonte).toMatch(/rotulo: 'Remover das leituras atuais'/);
+      expect(fonte).toMatch(/removerDasLeiturasAtuais\(/);
+    }
+  });
+});

@@ -1,4 +1,10 @@
-import { abrirParaLer, type IndiceEpub, obraComMesmoArquivo, porEmPausa } from '@bookworm/core';
+import {
+  abrirParaLer,
+  type IndiceEpub,
+  obraComMesmoArquivo,
+  porEmPausa,
+  removerDasLeituras,
+} from '@bookworm/core';
 import { desc, eq } from 'drizzle-orm';
 import { useLiveQuery } from 'drizzle-orm/expo-sqlite';
 import { File } from 'expo-file-system';
@@ -54,6 +60,11 @@ export function marcarAberta(id: string): void {
 
 export function pausar(id: string): void {
   salvar(porEmPausa(buscar(id)));
+}
+
+/** Aberto sem querer: volta a "Quero ler" e sai da mesa, guardando onde parou. */
+export function removerDasLeiturasAtuais(id: string): void {
+  salvar(removerDasLeituras(buscar(id)));
 }
 
 /** A capa que a leitora escolheu na bandeja: a do arquivo ou a desenhada pelo app. */
