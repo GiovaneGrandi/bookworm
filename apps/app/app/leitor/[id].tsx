@@ -361,6 +361,7 @@ function LeitorDaObra({ obra }: { obra: Obra }) {
               <BwPainelLeitura
                 key={painel}
                 aba={painel}
+                onTrocarAba={(aba) => setPainel((aberta) => tocarIcone(aberta, aba))}
                 preferencias={p}
                 onMudar={mudarPreferencias}
                 temperaturaAgora={temperaturaAgora}

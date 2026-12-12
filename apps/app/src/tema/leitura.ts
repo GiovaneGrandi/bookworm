@@ -27,6 +27,18 @@ function pick(s: { fundo: string; tinta: string; tintaFraca: string; acento: str
   return { fundo: s.fundo, tinta: s.tinta, tintaFraca: s.tintaFraca, acento: s.acento };
 }
 
+/**
+ * Uma amostra da cartela de luz: o papel claro tingido pela temperatura, como a camada em
+ * "multiply" o tinge sobre a página. No neutro (4.200 K) é o próprio papel.
+ */
+export function amostraDeLuzSobrePapel(kelvin: number): string {
+  const n = Number.parseInt(superficies.papel.fundo.slice(1), 16);
+  const papel = [(n >> 16) & 255, (n >> 8) & 255, n & 255];
+  const { r, g, b } = corDaTemperatura(kelvin);
+  const luz = [r, g, b];
+  return `rgb(${papel.map((v, i) => Math.round((v * (luz[i] ?? 255)) / 255)).join(',')})`;
+}
+
 /** A camada de temperatura sobre a página, composta em "multiply" (RN-02.16a). */
 export function corDaCamadaDeLuz({ r, g, b }: { r: number; g: number; b: number }): string {
   return `rgb(${r},${g},${b})`;

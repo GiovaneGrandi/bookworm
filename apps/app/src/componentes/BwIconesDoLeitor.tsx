@@ -7,7 +7,7 @@ import { iconeEmImagem } from './iconeEmImagem';
 
 // Traços na grade de 24, no mesmo estilo dos ícones da barra de navegação. O "Aa" é letra de
 // verdade, na face do texto: é ele mesmo o que o grupo ajusta.
-const TRACOS: Record<Exclude<Aba, 'letra'>, string> = {
+export const TRACOS: Record<Exclude<Aba, 'letra'>, string> = {
   luz: 'M16.2 12a4.2 4.2 0 1 1-8.4 0a4.2 4.2 0 1 1 8.4 0z M12 2.8v2.4 M12 18.8v2.4 M2.8 12h2.4 M18.8 12h2.4 M5.5 5.5l1.7 1.7 M16.8 16.8l1.7 1.7 M5.5 18.5l1.7-1.7 M16.8 7.2l1.7-1.7',
   pagina: 'M6 3.5h8.5l3.5 3.5v13.5H6z M14.5 3.5V7H18 M8.8 11h6.4 M8.8 14h6.4 M8.8 17h4.2',
 };
