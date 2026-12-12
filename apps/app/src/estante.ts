@@ -7,7 +7,33 @@ import { arte } from './tema/arte';
 type NaCapa = { estado: EstadoObra; progresso: number };
 
 export const CAPAS = arte.estante.capas;
-export type CorDeCapa = (typeof CAPAS)[number];
+export type CorDeCapa = { fundo: string; tinta: string };
+
+const ESCOLHIVEIS = arte.estante.capasEscolhiveis;
+/** O nome guardado no banco; a cor em si fica no tema. */
+export type NomeDeCorDeCapa = keyof typeof ESCOLHIVEIS;
+
+const ROTULO_DA_COR: Record<NomeDeCorDeCapa, string> = {
+  verde: 'Verde-tinta',
+  petroleo: 'Petróleo',
+  ceu: 'Azul-céu',
+  ameixa: 'Ameixa',
+  vinho: 'Vinho',
+  ferrugem: 'Ferrugem',
+  mostarda: 'Mostarda',
+  ambar: 'Âmbar',
+  areia: 'Areia',
+  marfim: 'Marfim',
+  cafe: 'Café',
+  grafite: 'Grafite',
+};
+
+/** As cores que a leitora pode escolher, na ordem em que aparecem no menu. */
+export const CORES_DE_CAPA = (Object.keys(ESCOLHIVEIS) as NomeDeCorDeCapa[]).map((nome) => ({
+  nome,
+  rotulo: ROTULO_DA_COR[nome],
+  cor: ESCOLHIVEIS[nome] as CorDeCapa,
+}));
 
 const pct = (progresso: number) => Math.round(progresso * 100);
 
@@ -34,8 +60,19 @@ export function marcaDaCapa({ estado, progresso }: NaCapa): string {
   return comPercentual(estado) ? `${MARCA[estado]} · ${pct(progresso)}%` : MARCA[estado];
 }
 
-/** FNV-1a: a mesma obra cai sempre no mesmo par de cores. */
-export function corDaCapa(id: string): CorDeCapa {
+/**
+ * A cor que a leitora escolheu; sem escolha, uma sorteada pelo id (FNV-1a), para a mesma obra
+ * cair sempre no mesmo par de cores.
+ */
+export function corDaCapa({
+  id,
+  corCapa,
+}: {
+  id: string;
+  corCapa: NomeDeCorDeCapa | null;
+}): CorDeCapa {
+  const escolhida = corCapa && ESCOLHIVEIS[corCapa];
+  if (escolhida) return escolhida;
   let h = 0x811c9dc5;
   for (let i = 0; i < id.length; i++) {
     h ^= id.charCodeAt(i);
@@ -88,4 +125,40 @@ export function fichaDaFrente({
     ? [parede, ...(estado === 'todos' ? [] : [ROTULO_DO_ESTADO[estado]])]
     : [ROTULO_DO_ESTADO[estado]];
   return [...partes, ROTULO_DA_ORDEM[ordem]].join(' · ');
+}
+
+export type EscolhaDeCapa = 'arquivo' | 'gerada' | 'propria';
+
+type CapasDaObra = {
+  capa: string | null;
+  capaPropria: string | null;
+  capaEscolhida: EscolhaDeCapa;
+};
+
+/**
+ * A imagem de capa a mostrar: a do arquivo ou a que a leitora subiu, quando escolhida e existente;
+ * senão null, e quem desenha a capa usa a do app (cor, título e autor).
+ */
+export function capaParaMostrar(o: CapasDaObra): string | null {
+  if (o.capaEscolhida === 'arquivo') return o.capa;
+  if (o.capaEscolhida === 'propria') return o.capaPropria;
+  return null;
+}
+
+/** As outras capas que o livro já tem: as que existem e não estão à mostra. */
+export function outrasCapas(o: CapasDaObra): { para: EscolhaDeCapa; rotulo: string }[] {
+  const aMostra = capaParaMostrar(o) ? o.capaEscolhida : 'gerada';
+  const todas: { para: EscolhaDeCapa; rotulo: string; existe: boolean }[] = [
+    { para: 'arquivo', rotulo: 'Usar a capa do arquivo', existe: o.capa !== null },
+    { para: 'gerada', rotulo: 'Usar a capa do BookWorm', existe: true },
+    { para: 'propria', rotulo: 'Usar a sua imagem', existe: o.capaPropria !== null },
+  ];
+  return todas
+    .filter((c) => c.existe && c.para !== aMostra)
+    .map(({ para, rotulo }) => ({ para, rotulo }));
+}
+
+/** A cor só aparece na capa desenhada pelo app: com uma imagem à mostra, não há o que pintar. */
+export function podeMudarACor(o: CapasDaObra): boolean {
+  return capaParaMostrar(o) === null;
 }

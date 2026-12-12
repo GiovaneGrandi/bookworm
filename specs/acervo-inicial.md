@@ -1,5 +1,10 @@
 # Acervo inicial de domínio público
 
+> **Fora da importação desde 12/12/2026**, por decisão do usuário: a bandeja de entrada só recebe
+> o arquivo da própria leitora (EPUB ou PDF), e o menu da mesa não oferece mais o acervo. Os três
+> EPUBs continuam no repositório como material de teste do índice de caracteres
+> (`packages/core/test/indice.test.ts`), e obras já trazidas do acervo continuam na gaveta.
+
 > Etapa E2 do plano `planos/2026-11-17-primeiras-telas.md` (decisão `Q7`). Três obras brasileiras
 > embarcadas no app (`apps/app/assets/acervo/`), de domínio público no Brasil e nos EUA (autores
 > falecidos há mais de 70 anos), baixadas do Project Gutenberg em 18/11/2026 no formato EPUB 3

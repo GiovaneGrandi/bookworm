@@ -22,7 +22,7 @@ import { BwTresLombadas, LOMBADAS } from '../src/componentes/mesa/BwTresLombadas
 import { BwVizinhoNaBorda, PONTA_NA_BORDA } from '../src/componentes/mesa/BwVizinhoNaBorda';
 import { type Direcao, useDeslizarOLivro } from '../src/componentes/mesa/useDeslizarOLivro';
 import { carregarIndice, usePreferencias } from '../src/dados/leitura';
-import { marcarAberta, pausar, useObras } from '../src/dados/obras';
+import { marcarAberta, pausar, removerDasLeiturasAtuais, useObras } from '../src/dados/obras';
 import type { Obra } from '../src/dados/schema';
 import {
   COMPOSICAO,
@@ -143,6 +143,7 @@ export default function Mesa() {
         aoTocar: () => deslizar.passar(v.direcao),
       })),
       { rotulo: 'Pôr em pausa', aoTocar: () => pausar(o.id) },
+      { rotulo: 'Remover das leituras atuais', aoTocar: () => removerDasLeiturasAtuais(o.id) },
       { rotulo: 'Ver na estante', aoTocar: () => abrirEstante() },
     ],
   });
@@ -165,10 +166,7 @@ export default function Mesa() {
     bandeja: {
       titulo: 'Bandeja de entrada',
       sub: 'EPUB ou PDF sem DRM',
-      itens: [
-        { rotulo: 'Escolher arquivo', primario: true, aoTocar: () => abrirBandeja(true) },
-        { rotulo: 'Acervo de domínio público', aoTocar: () => abrirBandeja() },
-      ],
+      itens: [{ rotulo: 'Escolher arquivo', primario: true, aoTocar: () => abrirBandeja(true) }],
     },
     luminaria: {
       titulo: 'Luminária da mesa',
