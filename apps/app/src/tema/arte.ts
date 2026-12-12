@@ -106,6 +106,19 @@ export const arte = {
     latao: '#c9a650',
     fichas: ['#e6d9c3', '#efe3ce'] as [string, string],
   },
+  /** A ficha do livro (Info): as abas do fichário, o envelope da carta e a folha da resenha. */
+  ficha: {
+    abaApagada: '#b8a988',
+    clipe: '#8d8674',
+    furo: pigmento.mesa,
+    campo: '#fbf5e8',
+    envelope: '#d8c39a',
+    envelopeAba: '#c7ae7f',
+    envelopeBolso: '#cdb488',
+    lacre: pigmento.verdeTinta,
+    lacreBorda: '#284f32',
+    pauta: comAlfa(pigmento.verdeTinta, 0.28),
+  },
   /** A estante expositora da v2: madeira clara, ripas e as capas de frente. */
   estante: {
     fundo: { claro: '#cbb89b', escuro: '#b9a382' },

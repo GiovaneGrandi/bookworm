@@ -34,6 +34,8 @@ export type OpcoesFixture = {
   }[];
   /** O `<meta name="cover" content="…">` do EPUB 2. */
   metaCover?: string;
+  /** Mais XML dentro de `<metadata>`, para os testes da ficha. */
+  maisMetadados?: string;
 };
 
 export function xhtml(corpo: string, atributosBody = ''): string {
@@ -52,6 +54,7 @@ export function criarEpub(op: OpcoesFixture): Uint8Array {
     ...(op.autores ?? []).map((a) => `<dc:creator>${a}</dc:creator>`),
     op.idioma ? `<dc:language>${op.idioma}</dc:language>` : '',
     op.metaCover ? `<meta name="cover" content="${op.metaCover}"/>` : '',
+    op.maisMetadados ?? '',
   ].join('\n');
   const manifesto = op.recursos
     .map(
@@ -75,7 +78,7 @@ export function criarEpub(op: OpcoesFixture): Uint8Array {
     .join('\n');
   const opf = `<?xml version="1.0" encoding="utf-8"?>
 <package xmlns="http://www.idpf.org/2007/opf" version="3.0" unique-identifier="id">
-<metadata xmlns:dc="http://purl.org/dc/elements/1.1/">${metadados}</metadata>
+<metadata xmlns:dc="http://purl.org/dc/elements/1.1/" xmlns:opf="http://www.idpf.org/2007/opf">${metadados}</metadata>
 <manifest>${manifesto}</manifest>
 <spine>${espinha}</spine>
 ${op.guide ?? ''}
