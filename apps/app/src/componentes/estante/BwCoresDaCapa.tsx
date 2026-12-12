@@ -12,7 +12,7 @@ const MARGEM = 12;
 export const ALTURA_DAS_CORES =
   Math.ceil(CORES_DE_CAPA.length / POR_FILEIRA) * (ALVO_MINIMO + FOLGA) - FOLGA + MARGEM * 2;
 
-/** A cartela de cores da capa desenhada pelo app, dentro do menu de segurar o livro. */
+/** A cartela de cores da capa desenhada pelo app: no menu de segurar o livro e na importação. */
 export function BwCoresDaCapa({
   escolhida,
   onEscolher,
@@ -49,8 +49,9 @@ const estilos = StyleSheet.create((theme) => ({
     justifyContent: 'center',
     gap: FOLGA,
     paddingVertical: MARGEM,
-    borderBottomWidth: 1,
-    borderBottomColor: theme.sup.papel.borda,
+    // Sempre quatro por fileira, também no envelope da importação, que é mais largo.
+    width: POR_FILEIRA * (ALVO_MINIMO + FOLGA) - FOLGA,
+    alignSelf: 'center',
   },
   amostra: {
     width: ALVO_MINIMO,

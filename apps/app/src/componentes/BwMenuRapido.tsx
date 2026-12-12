@@ -73,7 +73,7 @@ export function BwMenuRapido({
             {menu.titulo}
           </Text>
         </View>
-        {menu.peca?.no}
+        {menu.peca && <View style={estilos.peca}>{menu.peca.no}</View>}
         {menu.itens.map((item, i) => (
           <Pressable
             key={item.rotulo}
@@ -130,6 +130,10 @@ const estilos = StyleSheet.create((theme) => ({
   titulo: {
     ...tipo.microcopy,
     color: theme.sup.papel.tinta,
+  },
+  peca: {
+    borderBottomWidth: 1,
+    borderBottomColor: theme.sup.papel.borda,
   },
   item: {
     minHeight: ALVO_MINIMO,
