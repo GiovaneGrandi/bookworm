@@ -1,5 +1,5 @@
 import { type Alinhamento, aplicar, type Margem, type PreferenciasLeitura } from '@bookworm/core';
-import { Text, View } from 'react-native';
+import { View } from 'react-native';
 import { StyleSheet } from 'react-native-unistyles';
 import { Chave, Opcoes } from './pecas';
 
@@ -36,7 +36,7 @@ export function FichaPagina({ preferencias: p, onMudar }: Props) {
   return (
     <>
       <Opcoes
-        rotulo="Margens · folhas de prova"
+        rotulo="Margens"
         alto={72}
         valor={p.margem}
         onMudar={(margem) => mudar({ margem })}
@@ -64,7 +64,7 @@ export function FichaPagina({ preferencias: p, onMudar }: Props) {
         ]}
       />
       <Opcoes
-        rotulo="Âncora de posição · no pé da página"
+        rotulo="Posição no pé da página"
         valor={p.ancora}
         onMudar={(ancora) => mudar({ ancora })}
         opcoes={[
@@ -74,9 +74,8 @@ export function FichaPagina({ preferencias: p, onMudar }: Props) {
         ]}
       />
       <Chave
-        rotulo="Retorno sensorial · vibração"
+        rotulo="Vibração"
         ligado={p.retornoSensorial}
-        rotulos={['Ligado', 'Silêncio']}
         onMudar={(retornoSensorial) => mudar({ retornoSensorial })}
       />
     </>
@@ -109,7 +108,7 @@ export function FichaPaginaMais({ preferencias: p, onMudar }: Props) {
         ]}
       />
       <Opcoes
-        rotulo="A folha"
+        rotulo="Passar o texto"
         valor={p.rolagem ? 'rolar' : 'paginas'}
         onMudar={(v) => mudar({ rolagem: v === 'rolar' })}
         opcoes={[
@@ -118,9 +117,7 @@ export function FichaPaginaMais({ preferencias: p, onMudar }: Props) {
         ]}
       />
       {/* Rolando não há página a virar: o jeito e as bordas somem até voltar às páginas. */}
-      {p.rolagem ? (
-        <Text style={estilos.nota}>rolando, não há página a virar</Text>
-      ) : (
+      {p.rolagem ? null : (
         <>
           <Opcoes
             rotulo="Jeito de virar"
@@ -176,11 +173,5 @@ const estilos = StyleSheet.create((theme) => ({
   linhaDaProva: {
     height: 2,
     backgroundColor: theme.sup.papel.tintaFraca,
-  },
-  nota: {
-    fontFamily: 'Caveat_400Regular',
-    fontSize: 16,
-    lineHeight: 18,
-    color: theme.sup.vegetal.acento,
   },
 }));

@@ -1,12 +1,4 @@
-import {
-  type Aba,
-  corpoEfetivo,
-  entrelinhaEfetiva,
-  FACES,
-  type PreferenciasLeitura,
-  restaurarAba,
-  restaurarTudo,
-} from '@bookworm/core';
+import { type Aba, type PreferenciasLeitura, restaurarAba, restaurarTudo } from '@bookworm/core';
 import { Pressable, ScrollView, Text, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { StyleSheet } from 'react-native-unistyles';
@@ -48,8 +40,6 @@ export function BwPainelLeitura({
   temperaturaAgora,
 }: Props) {
   const { top, bottom } = useSafeAreaInsets();
-  const corpo = corpoEfetivo(p);
-  const entrelinha = entrelinhaEfetiva(p);
   const props = { preferencias: p, onMudar, temperaturaAgora };
 
   return (
@@ -65,7 +55,7 @@ export function BwPainelLeitura({
           accessibilityLabel="Voltar ao texto"
           style={({ pressed }) => [estilos.fechar, pressed && estilos.pressionado]}
         >
-          <Text style={estilos.fecharTexto}>voltar ao texto ×</Text>
+          <Text style={estilos.fecharTexto}>×</Text>
         </Pressable>
       </View>
       <Orelhas aba={aba} onTocar={onTrocarAba} />
@@ -91,10 +81,6 @@ export function BwPainelLeitura({
               <BwBotao rotulo="↺ tudo ao padrão" onPress={() => onMudar(restaurarTudo())} />
             </View>
           </View>
-          <Text style={estilos.colofao}>
-            Composta em {FACES[p.face].familia}, corpo {corpo.toLocaleString('pt-BR')} sobre{' '}
-            {entrelinha}.
-          </Text>
         </View>
       </View>
     </View>
@@ -130,8 +116,8 @@ const estilos = StyleSheet.create((theme) => ({
   },
   fecharTexto: {
     ...tipo.marginalia,
-    fontSize: 20,
-    lineHeight: 24,
+    fontSize: 36,
+    lineHeight: 36,
     color: theme.sup.mesa.acento,
   },
   monte: {
@@ -179,13 +165,5 @@ const estilos = StyleSheet.create((theme) => ({
   },
   botao: {
     flex: 1,
-  },
-  colofao: {
-    fontFamily: 'EBGaramond_400Regular_Italic',
-    fontSize: 14,
-    lineHeight: 20,
-    textAlign: 'center',
-    color: theme.sup.papel.tintaFraca,
-    paddingTop: theme.esp[2],
   },
 }));

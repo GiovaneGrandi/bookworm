@@ -56,18 +56,12 @@ export function Orelhas({ aba, onTocar }: { aba: Aba; onTocar: (aba: Aba) => voi
   );
 }
 
-export function Kicker({ texto, nota }: { texto: string; nota?: string }) {
+export function Kicker({ texto }: { texto: string }) {
   return (
     <View style={estilos.kickerLinha}>
       <Text style={estilos.kicker}>{texto}</Text>
-      {nota ? <Text style={estilos.nota}>{nota}</Text> : null}
     </View>
   );
-}
-
-/** Nota a lápis, na voz manuscrita. */
-export function Nota({ texto }: { texto: string }) {
-  return <Text style={estilos.nota}>{texto}</Text>;
 }
 
 /** Um cartão pousado na ficha: escolhido, endireita, sobe e ganha a borda verde. */
@@ -112,14 +106,12 @@ export type Opcao<T extends string> = { valor: T; rotulo: string; amostra?: Reac
 /** Uma fileira de cartões, um só escolhido. */
 export function Opcoes<T extends string>({
   rotulo,
-  nota,
   opcoes,
   valor,
   onMudar,
   alto,
 }: {
   rotulo: string;
-  nota?: string;
   opcoes: readonly Opcao<T>[];
   valor: T;
   onMudar: (v: T) => void;
@@ -127,7 +119,7 @@ export function Opcoes<T extends string>({
 }) {
   return (
     <View style={estilos.grupo} accessibilityRole="radiogroup" accessibilityLabel={rotulo}>
-      <Kicker nota={nota} texto={rotulo} />
+      <Kicker texto={rotulo} />
       <View style={estilos.fileira}>
         {opcoes.map((o, i) => (
           <Cartao
@@ -153,16 +145,12 @@ export function Opcoes<T extends string>({
 /** A chave riscada: um quadrado na ficha que recebe um × a lápis quando ligado. */
 export function Chave({
   rotulo,
-  nota,
   ligado,
   onMudar,
-  rotulos = ['Ligado', 'Desligado'],
 }: {
   rotulo: string;
-  nota?: string;
   ligado: boolean;
   onMudar: (ligado: boolean) => void;
-  rotulos?: readonly [string, string];
 }) {
   return (
     <Pressable
@@ -175,13 +163,7 @@ export function Chave({
       <View style={estilos.chaveCaixa}>
         {ligado ? <Text style={estilos.chaveX}>×</Text> : null}
       </View>
-      <View style={estilos.chaveTextos}>
-        <Text style={estilos.chaveRotulo}>{rotulo}</Text>
-        {nota ? <Text style={estilos.nota}>{nota}</Text> : null}
-      </View>
-      <Text style={[estilos.chaveEstado, ligado && estilos.cartaoTextoEscolhido]}>
-        {ligado ? rotulos[0] : rotulos[1]}
-      </Text>
+      <Text style={estilos.chaveRotulo}>{rotulo}</Text>
     </Pressable>
   );
 }
@@ -267,10 +249,6 @@ export const estilos = StyleSheet.create((theme) => ({
     ...tipo.kicker,
     color: theme.sup.papel.tinta,
   },
-  nota: {
-    ...tipo.marginalia,
-    color: theme.sup.papel.acento,
-  },
   fileira: {
     flexDirection: 'row',
     gap: theme.esp[3],
@@ -325,15 +303,11 @@ export const estilos = StyleSheet.create((theme) => ({
     lineHeight: 30,
     color: theme.sup.papel.acento,
   },
-  chaveTextos: { flex: 1 },
   chaveRotulo: {
+    flex: 1,
     ...tipo.corpoPequeno,
     fontSize: 14,
     color: theme.sup.papel.tinta,
-  },
-  chaveEstado: {
-    ...tipo.kicker,
-    color: theme.sup.papel.tintaFraca,
   },
   passo: {
     width: ALVO_MINIMO,

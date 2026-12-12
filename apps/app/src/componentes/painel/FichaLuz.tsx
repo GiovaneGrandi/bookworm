@@ -21,7 +21,7 @@ import { ALVO_MINIMO, espelhar, giro } from '../../tema/geometria';
 import { amostraDeLuzSobrePapel } from '../../tema/leitura';
 import { tipo } from '../../tema/tipografia';
 import { BwBotao } from '../BwBotao';
-import { Chave, giroDe, Kicker, Nota, Passo } from './pecas';
+import { Chave, giroDe, Kicker, Passo } from './pecas';
 
 type Props = {
   preferencias: PreferenciasLeitura;
@@ -57,7 +57,7 @@ export function FichaLuz({ preferencias: p, onMudar, temperaturaAgora }: Props) 
       <Etiquetas preferencias={p} onMudar={onMudar} />
 
       <View style={estilos.grupo}>
-        <Kicker nota={nota} texto="Temperatura da luz" />
+        <Kicker texto="Temperatura" />
         <View style={estilos.linhaDoNumero}>
           <Passo
             simbolo="−"
@@ -102,17 +102,12 @@ export function FichaLuz({ preferencias: p, onMudar, temperaturaAgora }: Props) 
             );
           })}
         </View>
-        <View style={estilos.escala}>
-          <Text style={estilos.escalaTexto}>2.700 K · vela</Text>
-          <Text style={estilos.escalaTexto}>neutra</Text>
-          <Text style={estilos.escalaTexto}>céu · 6.500 K</Text>
-        </View>
       </View>
 
       <View style={estilos.grupo} accessibilityRole="adjustable" accessibilityLabel="Brilho">
-        <Kicker nota={`${Math.round(p.brilho * 100)}%`} texto="Brilho · só escurece" />
+        <Kicker texto="Brilho" />
         <View style={estilos.regua}>
-          {MARCAS_DE_BRILHO.map((b, i) => {
+          {MARCAS_DE_BRILHO.map((b) => {
             const escolhida = b === marcaPerto;
             return (
               <Pressable
@@ -130,9 +125,6 @@ export function FichaLuz({ preferencias: p, onMudar, temperaturaAgora }: Props) 
                     escolhida && estilos.marcaEscolhida,
                   ]}
                 />
-                <Text style={estilos.marcaTexto}>
-                  {i % 4 === 0 ? `${Math.round(b * 100)}%` : ' '}
-                </Text>
               </Pressable>
             );
           })}
@@ -140,7 +132,7 @@ export function FichaLuz({ preferencias: p, onMudar, temperaturaAgora }: Props) 
       </View>
 
       <View style={estilos.grupo} accessibilityRole="radiogroup" accessibilityLabel="Tema">
-        <Kicker texto="Tema · retalhos de papel" />
+        <Kicker texto="Tema" />
         <View style={estilos.retalhos}>
           {TEMAS.map(({ valor, rotulo }, i) => {
             const escolhido = p.tema === valor;
@@ -181,11 +173,10 @@ export function FichaLuzMais({ preferencias: p, onMudar }: Props) {
   const mudar = (m: Partial<PreferenciasLeitura>) => onMudar(aplicar(p, m));
   return (
     <>
-      <Kicker texto="O que a luz faz sozinha" />
+      <Kicker texto="Automático" />
       <View>
         <Chave
           rotulo="Temperatura acompanha o horário"
-          nota="de dia 5.000 K, à noite 2.900 K"
           ligado={p.temperaturaPeloHorario}
           onMudar={(v) => mudar({ temperaturaPeloHorario: v })}
         />
@@ -324,9 +315,6 @@ function Etiquetas({
           </View>
         </View>
       )}
-      {!nomeando && !cabeMaisUmaPredefinicao(guardadas.length) ? (
-        <Nota texto="a ficha cabe três suas: tire uma para guardar outra" />
-      ) : null}
     </View>
   );
 }
@@ -368,14 +356,6 @@ const estilos = StyleSheet.create((theme) => ({
     boxShadow: theme.sup.papel.sombra.erguido,
     transform: [{ translateY: -6 }],
   },
-  escala: {
-    flexDirection: 'row',
-    justifyContent: 'space-between',
-  },
-  escalaTexto: {
-    ...tipo.kickerMicro,
-    color: theme.sup.papel.tintaFraca,
-  },
   regua: {
     flexDirection: 'row',
     alignItems: 'flex-end',
@@ -401,10 +381,6 @@ const estilos = StyleSheet.create((theme) => ({
     width: 3,
     height: 21,
     backgroundColor: theme.sup.papel.acento,
-  },
-  marcaTexto: {
-    ...tipo.kickerMicro,
-    color: theme.sup.papel.tintaFraca,
   },
   retalhos: {
     flexDirection: 'row',

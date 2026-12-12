@@ -12,7 +12,6 @@ import {
 import { Pressable, Text, View } from 'react-native';
 import { StyleSheet } from 'react-native-unistyles';
 import { ALVO_MINIMO } from '../../tema/geometria';
-import { tipo } from '../../tema/tipografia';
 import { giroDe, Kicker, Opcoes, Passo } from './pecas';
 
 type Props = {
@@ -37,7 +36,6 @@ const PAPEL_DA_FACE: Record<string, string> = {
   monoespaco: 'máquina de escrever',
 };
 
-const ROMANOS = ['I', 'II', 'III', 'IV', 'V'];
 const TRECHO =
   'Uma noite destas, vindo da cidade para o Engenho Novo, encontrei no trem da Central um rapaz aqui do bairro.';
 
@@ -53,7 +51,7 @@ export function FichaLetra({ preferencias: p, onMudar }: Props) {
   return (
     <>
       <View style={estilos.grupo} accessibilityRole="radiogroup" accessibilityLabel="Face">
-        <Kicker texto="Face · fichas de espécime" />
+        <Kicker texto="Fonte" />
         <View style={estilos.especimes}>
           {faces.map((f, i) => {
             const escolhida = p.face === f;
@@ -72,7 +70,6 @@ export function FichaLetra({ preferencias: p, onMudar }: Props) {
                 ]}
               >
                 <View style={estilos.especimeTopo}>
-                  <Text style={estilos.especimeNumero}>Nº {ROMANOS[i]}</Text>
                   <Text
                     style={[
                       estilos.especimeNome,
@@ -83,11 +80,6 @@ export function FichaLetra({ preferencias: p, onMudar }: Props) {
                   >
                     {face.familia}
                   </Text>
-                  {escolhida ? (
-                    <Text style={estilos.especimeMedida}>
-                      {PAPEL_DA_FACE[face.papel]} · {px(corpo)}/{entrelinha}
-                    </Text>
-                  ) : null}
                 </View>
                 {escolhida ? (
                   <Text
@@ -99,11 +91,7 @@ export function FichaLetra({ preferencias: p, onMudar }: Props) {
                   >
                     {TRECHO}
                   </Text>
-                ) : (
-                  <Text style={[estilos.trechoCurto, { fontFamily: AMOSTRA[f] }]} numberOfLines={1}>
-                    Uma noite destas, vindo da cidade…
-                  </Text>
-                )}
+                ) : null}
               </Pressable>
             );
           })}
@@ -244,28 +232,13 @@ const estilos = StyleSheet.create((theme) => ({
     alignItems: 'baseline',
     gap: theme.esp[3],
   },
-  especimeNumero: {
-    ...tipo.kicker,
-    color: theme.sup.papel.tintaFraca,
-  },
   especimeNome: {
     fontSize: 17,
     lineHeight: 24,
     color: theme.sup.papel.tinta,
   },
-  especimeMedida: {
-    ...tipo.kickerMicro,
-    flex: 1,
-    textAlign: 'right',
-    color: theme.sup.papel.tintaFraca,
-  },
   trecho: {
     color: theme.sup.papel.tinta,
-  },
-  trechoCurto: {
-    fontSize: 13,
-    lineHeight: 18,
-    color: theme.sup.papel.tintaFraca,
   },
   medidas: {
     flexDirection: 'row',
