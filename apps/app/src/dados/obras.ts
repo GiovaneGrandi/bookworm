@@ -8,6 +8,7 @@ import {
 import { desc, eq } from 'drizzle-orm';
 import { useLiveQuery } from 'drizzle-orm/expo-sqlite';
 import { File } from 'expo-file-system';
+import type { NomeDeCorDeCapa } from '../estante';
 import { db } from './banco';
 import { indiceCaracteres, type NovaObra, type Obra, obra } from './schema';
 
@@ -70,6 +71,11 @@ export function removerDasLeiturasAtuais(id: string): void {
 /** A capa que a leitora escolheu, na bandeja ou na estante: a do arquivo ou a desenhada pelo app. */
 export function escolherCapa(id: string, capaEscolhida: 'arquivo' | 'gerada'): void {
   db.update(obra).set({ capaEscolhida }).where(eq(obra.id, id)).run();
+}
+
+/** A cor da capa desenhada pelo app; null devolve a sorteada. */
+export function pintarCapa(id: string, corCapa: NomeDeCorDeCapa | null): void {
+  db.update(obra).set({ corCapa }).where(eq(obra.id, id)).run();
 }
 
 /** Tirar da gaveta: some a obra, o índice (em cascata), o arquivo copiado e a capa. */

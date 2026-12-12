@@ -62,6 +62,9 @@ export const MIGRACOES: readonly string[] = [
   ALTER TABLE obra ADD COLUMN capa_escolhida TEXT NOT NULL DEFAULT 'gerada'
     CHECK (capa_escolhida IN ('arquivo', 'gerada'));
   `,
+  `
+  ALTER TABLE obra ADD COLUMN cor_capa TEXT;
+  `,
 ];
 
 export function migrar(banco: SQLiteDatabase): void {

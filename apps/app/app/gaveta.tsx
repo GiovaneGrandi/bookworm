@@ -20,6 +20,7 @@ import { BwBotao } from '../src/componentes/BwBotao';
 import { BwMenuRapido, type ItemDoMenu, type MenuRapido } from '../src/componentes/BwMenuRapido';
 import { useParedeDaCamera, useTransicaoDaMesa } from '../src/componentes/BwTransicaoDaMesa';
 import { BwChegada } from '../src/componentes/estante/BwChegada';
+import { ALTURA_DAS_CORES, BwCoresDaCapa } from '../src/componentes/estante/BwCoresDaCapa';
 import { BwFichario, BwGavetaDoFichario } from '../src/componentes/estante/BwFichario';
 import { ALTURA_DA_JIBOIA, BwJiboia, LARGURA_DA_JIBOIA } from '../src/componentes/estante/BwJiboia';
 import { BwParedeNova } from '../src/componentes/estante/BwParedeNova';
@@ -29,6 +30,7 @@ import {
   escolherCapa,
   marcarAberta,
   pausar,
+  pintarCapa,
   removerDasLeiturasAtuais,
   tirarDaGaveta,
   useObras,
@@ -41,7 +43,13 @@ import {
   useParedes,
 } from '../src/dados/paredes';
 import type { Obra } from '../src/dados/schema';
-import { fichaDaFrente, marcaDaCapa, rodapeDaEstante, trocaDeCapa } from '../src/estante';
+import {
+  fichaDaFrente,
+  marcaDaCapa,
+  podeMudarACor,
+  rodapeDaEstante,
+  trocaDeCapa,
+} from '../src/estante';
 import { espelhar, giro } from '../src/tema/geometria';
 import { tipo } from '../src/tema/tipografia';
 
@@ -51,13 +59,15 @@ type Segurada = {
   y: number;
   confirmando: boolean;
   escolhendoParede: boolean;
+  escolhendoCor: boolean;
 };
 
 /**
  * A estante como parede (direção B, 26/11/2026): as capas de frente em prateleiras presas na
  * parede, a busca numa tira de papel e, no chão, o fichário (jeito 2) e a jiboia no vaso. O
  * fichário guarda o estado, a ordem e as paredes próprias; a parede escolhida pinta o fundo.
- * Segurar uma capa pausa, troca a capa, põe numa parede, tira da parede ou tira da estante (Q15).
+ * Segurar uma capa pausa, troca a capa ou a cor dela, põe numa parede, tira da parede ou tira da
+ * estante (Q15).
  */
 export default function Gaveta() {
   const router = useRouter();
@@ -120,6 +130,7 @@ export default function Gaveta() {
       y: e.nativeEvent.pageY,
       confirmando: false,
       escolhendoParede: false,
+      escolhendoCor: false,
     });
 
   const itensDe = (s: Segurada): ItemDoMenu[] => {
@@ -129,6 +140,11 @@ export default function Gaveta() {
         rotulo: `Pôr em “${p.nome}”`,
         aoTocar: () => porNaParede(p.id, s.obra.id),
       }));
+    }
+    if (s.escolhendoCor) {
+      return s.obra.corCapa
+        ? [{ rotulo: 'Voltar à cor original', aoTocar: () => pintarCapa(s.obra.id, null) }]
+        : [];
     }
     const troca = trocaDeCapa(s.obra);
     return [
@@ -146,6 +162,15 @@ export default function Gaveta() {
         : []),
       ...(troca
         ? [{ rotulo: troca.rotulo, aoTocar: () => escolherCapa(s.obra.id, troca.para) }]
+        : []),
+      ...(podeMudarACor(s.obra)
+        ? [
+            {
+              rotulo: 'Mudar a cor da capa',
+              manterAberto: true,
+              aoTocar: () => setSegurada({ ...s, escolhendoCor: true }),
+            },
+          ]
         : []),
       ...(outras.length > 0
         ? [
@@ -171,11 +196,29 @@ export default function Gaveta() {
 
   const menu: MenuRapido | null = segurada && {
     titulo: segurada.obra.titulo.replace(/\s+/g, ' ').trim(),
-    sub: segurada.escolhendoParede ? 'Pôr numa parede' : marcaDaCapa(segurada.obra),
+    sub: segurada.escolhendoParede
+      ? 'Pôr numa parede'
+      : segurada.escolhendoCor
+        ? 'Cor da capa'
+        : marcaDaCapa(segurada.obra),
+    peca: segurada.escolhendoCor
+      ? {
+          altura: ALTURA_DAS_CORES,
+          no: (
+            <BwCoresDaCapa
+              escolhida={segurada.obra.corCapa}
+              onEscolher={(nome) => {
+                pintarCapa(segurada.obra.id, nome);
+                setSegurada(null);
+              }}
+            />
+          ),
+        }
+      : undefined,
     itens: itensDe(segurada),
     aviso: segurada.confirmando
       ? 'O arquivo sai do aparelho junto. Toque de novo para confirmar.'
-      : parede && !segurada.escolhendoParede
+      : parede && !segurada.escolhendoParede && !segurada.escolhendoCor
         ? 'Tirar desta parede não tira da estante.'
         : undefined,
     x: segurada.x,

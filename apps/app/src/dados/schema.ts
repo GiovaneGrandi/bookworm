@@ -1,5 +1,6 @@
 import type { CorDeParede, EstadoObra, Formato } from '@bookworm/core';
 import { integer, primaryKey, real, sqliteTable, text } from 'drizzle-orm/sqlite-core';
+import type { NomeDeCorDeCapa } from '../estante';
 
 // Tudo local, em SQLite (Q8). A forma das tabelas acompanha `migracoes.ts`; mudar uma exige
 // uma migração nova, nunca editar uma antiga.
@@ -29,6 +30,8 @@ export const obra = sqliteTable('obra', {
   capa: text('capa'),
   /** Qual capa a leitora escolheu, na importação ou na estante: a do arquivo ou a desenhada pelo app. */
   capaEscolhida: text('capa_escolhida').$type<'arquivo' | 'gerada'>().notNull().default('gerada'),
+  /** A cor que a leitora deu à capa desenhada pelo app; null fica com a sorteada pelo id. */
+  corCapa: text('cor_capa').$type<NomeDeCorDeCapa>(),
 });
 
 /** Índice de caracteres por recurso da espinha, gerado uma vez na importação (RN-ST.8). */

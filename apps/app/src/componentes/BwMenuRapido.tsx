@@ -1,3 +1,4 @@
+import type { ReactNode } from 'react';
 import { Modal, Pressable, Text, useWindowDimensions, View } from 'react-native';
 import Animated, { FadeIn } from 'react-native-reanimated';
 import { StyleSheet } from 'react-native-unistyles';
@@ -16,6 +17,8 @@ export type MenuRapido = {
   titulo: string;
   sub: string;
   itens: ItemDoMenu[];
+  /** Uma peça entre a cabeça e os itens (as cores da capa), com a altura que ela ocupa. */
+  peca?: { altura: number; no: ReactNode };
   /** Uma linha a lápis embaixo dos itens, para avisar do que vem a seguir. */
   aviso?: string;
   /** Onde o dedo segurou, em coordenadas da janela. */
@@ -40,7 +43,8 @@ export function BwMenuRapido({
   const { width, height } = useWindowDimensions();
   if (!menu) return null;
 
-  const alturaEstimada = 60 + menu.itens.length * ALVO_MINIMO + (menu.aviso ? 48 : 0);
+  const alturaEstimada =
+    60 + (menu.peca?.altura ?? 0) + menu.itens.length * ALVO_MINIMO + (menu.aviso ? 48 : 0);
   const left = Math.max(MARGEM, Math.min(width - LARGURA - MARGEM, menu.x + MARGEM));
   const top = Math.max(60, Math.min(height - alturaEstimada - 27, menu.y + MARGEM));
 
@@ -69,6 +73,7 @@ export function BwMenuRapido({
             {menu.titulo}
           </Text>
         </View>
+        {menu.peca?.no}
         {menu.itens.map((item, i) => (
           <Pressable
             key={item.rotulo}

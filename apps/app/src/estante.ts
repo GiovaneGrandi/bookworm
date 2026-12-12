@@ -7,7 +7,33 @@ import { arte } from './tema/arte';
 type NaCapa = { estado: EstadoObra; progresso: number };
 
 export const CAPAS = arte.estante.capas;
-export type CorDeCapa = (typeof CAPAS)[number];
+export type CorDeCapa = { fundo: string; tinta: string };
+
+const ESCOLHIVEIS = arte.estante.capasEscolhiveis;
+/** O nome guardado no banco; a cor em si fica no tema. */
+export type NomeDeCorDeCapa = keyof typeof ESCOLHIVEIS;
+
+const ROTULO_DA_COR: Record<NomeDeCorDeCapa, string> = {
+  verde: 'Verde-tinta',
+  petroleo: 'Petróleo',
+  ceu: 'Azul-céu',
+  ameixa: 'Ameixa',
+  vinho: 'Vinho',
+  ferrugem: 'Ferrugem',
+  mostarda: 'Mostarda',
+  ambar: 'Âmbar',
+  areia: 'Areia',
+  marfim: 'Marfim',
+  cafe: 'Café',
+  grafite: 'Grafite',
+};
+
+/** As cores que a leitora pode escolher, na ordem em que aparecem no menu. */
+export const CORES_DE_CAPA = (Object.keys(ESCOLHIVEIS) as NomeDeCorDeCapa[]).map((nome) => ({
+  nome,
+  rotulo: ROTULO_DA_COR[nome],
+  cor: ESCOLHIVEIS[nome] as CorDeCapa,
+}));
 
 const pct = (progresso: number) => Math.round(progresso * 100);
 
@@ -34,8 +60,19 @@ export function marcaDaCapa({ estado, progresso }: NaCapa): string {
   return comPercentual(estado) ? `${MARCA[estado]} · ${pct(progresso)}%` : MARCA[estado];
 }
 
-/** FNV-1a: a mesma obra cai sempre no mesmo par de cores. */
-export function corDaCapa(id: string): CorDeCapa {
+/**
+ * A cor que a leitora escolheu; sem escolha, uma sorteada pelo id (FNV-1a), para a mesma obra
+ * cair sempre no mesmo par de cores.
+ */
+export function corDaCapa({
+  id,
+  corCapa,
+}: {
+  id: string;
+  corCapa: NomeDeCorDeCapa | null;
+}): CorDeCapa {
+  const escolhida = corCapa && ESCOLHIVEIS[corCapa];
+  if (escolhida) return escolhida;
   let h = 0x811c9dc5;
   for (let i = 0; i < id.length; i++) {
     h ^= id.charCodeAt(i);
@@ -115,4 +152,9 @@ export function trocaDeCapa(o: {
   return capaParaMostrar(o)
     ? { para: 'gerada', rotulo: 'Usar a capa do BookWorm' }
     : { para: 'arquivo', rotulo: 'Usar a capa do arquivo' };
+}
+
+/** A cor só aparece na capa desenhada pelo app: com a do arquivo à mostra, não há o que pintar. */
+export function podeMudarACor(o: { capa: string | null; capaEscolhida: EscolhaDeCapa }): boolean {
+  return capaParaMostrar(o) === null;
 }

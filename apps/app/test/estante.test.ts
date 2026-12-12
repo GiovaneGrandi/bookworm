@@ -1,10 +1,12 @@
 import { describe, expect, it } from 'vitest';
 import {
   CAPAS,
+  CORES_DE_CAPA,
   capaParaMostrar,
   corDaCapa,
   fichaDaFrente,
   marcaDaCapa,
+  podeMudarACor,
   ROTULO_DA_ORDEM,
   ROTULO_DO_ESTADO,
   rodapeDaEstante,
@@ -23,14 +25,16 @@ describe('Estante · a marca no pé de cada capa', () => {
 
 describe('Estante · a cor da capa', () => {
   it('sai da paleta do mockup e é sempre a mesma para a mesma obra', () => {
-    const cor = corDaCapa('01JD3K8Z');
+    const cor = corDaCapa({ id: '01JD3K8Z', corCapa: null });
     expect(CAPAS).toContainEqual(cor);
-    expect(corDaCapa('01JD3K8Z')).toEqual(cor);
+    expect(corDaCapa({ id: '01JD3K8Z', corCapa: null })).toEqual(cor);
   });
 
   it('obras diferentes se espalham pela paleta', () => {
     const ids = Array.from({ length: 40 }, (_, i) => `obra-${i}`);
-    expect(new Set(ids.map((id) => corDaCapa(id).fundo)).size).toBeGreaterThan(6);
+    expect(new Set(ids.map((id) => corDaCapa({ id, corCapa: null }).fundo)).size).toBeGreaterThan(
+      6
+    );
   });
 });
 
@@ -131,5 +135,32 @@ describe('Capa · segurar o livro na estante alterna entre as duas', () => {
   it('sem capa no arquivo, não há o que alternar', () => {
     expect(trocaDeCapa({ capa: null, capaEscolhida: 'gerada' })).toBeNull();
     expect(trocaDeCapa({ capa: null, capaEscolhida: 'arquivo' })).toBeNull();
+  });
+});
+
+describe('Capa · a leitora escolhe a cor da capa do BookWorm', () => {
+  it('a cor escolhida vale no lugar da sorteada', () => {
+    for (const { nome, cor } of CORES_DE_CAPA) {
+      expect(corDaCapa({ id: '01JD3K8Z', corCapa: nome })).toEqual(cor);
+    }
+  });
+
+  it('uma cor que não existe mais na paleta cai na sorteada, sem quebrar a estante', () => {
+    expect(corDaCapa({ id: '01JD3K8Z', corCapa: 'sumida' as never })).toEqual(
+      corDaCapa({ id: '01JD3K8Z', corCapa: null })
+    );
+  });
+
+  it('as cores oferecidas são todas diferentes e têm nome para o leitor de tela', () => {
+    expect(CORES_DE_CAPA).toHaveLength(12);
+    expect(new Set(CORES_DE_CAPA.map((c) => c.cor.fundo)).size).toBe(12);
+    expect(new Set(CORES_DE_CAPA.map((c) => c.rotulo)).size).toBe(12);
+  });
+
+  it('só há cor para mudar quando a capa à mostra é a do BookWorm', () => {
+    const capa = 'file:///obras/x-capa.jpg';
+    expect(podeMudarACor({ capa, capaEscolhida: 'arquivo' })).toBe(false);
+    expect(podeMudarACor({ capa, capaEscolhida: 'gerada' })).toBe(true);
+    expect(podeMudarACor({ capa: null, capaEscolhida: 'gerada' })).toBe(true);
   });
 });

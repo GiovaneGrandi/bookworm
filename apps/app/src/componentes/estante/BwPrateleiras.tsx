@@ -79,7 +79,7 @@ export function BwCapaNaParede({
   /** Só na escolha de livros: undefined fora dela. */
   marcada?: boolean;
 }) {
-  const cor = corDaCapa(obra.id);
+  const cor = corDaCapa(obra);
   const autor = obra.autor ?? (obra.formato === 'pdf' ? 'PDF' : '');
   const escolhendo = marcada !== undefined;
   const imagem = capaParaMostrar(obra);
@@ -132,7 +132,7 @@ export function BwCapaNaParede({
 
 /** A capa desenhada pelo app: a cor da obra, o título, o autor e a marca do estado. */
 function FaceDesenhada({ obra }: { obra: Obra }) {
-  const cor = corDaCapa(obra.id);
+  const cor = corDaCapa(obra);
   const autor = obra.autor ?? (obra.formato === 'pdf' ? 'PDF' : '');
   return (
     <>
@@ -155,7 +155,7 @@ function FaceDesenhada({ obra }: { obra: Obra }) {
  */
 export function BwMiniaturaDeCapa({ obra, imagem }: { obra: Obra; imagem: string | null }) {
   return (
-    <View style={[estilos.capa, { backgroundColor: corDaCapa(obra.id).fundo }]}>
+    <View style={[estilos.capa, { backgroundColor: corDaCapa(obra).fundo }]}>
       {imagem ? (
         <Image
           source={{ uri: imagem }}
