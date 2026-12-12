@@ -39,6 +39,16 @@ export function amostraDeLuzSobrePapel(kelvin: number): string {
   return `rgb(${papel.map((v, i) => Math.round((v * (luz[i] ?? 255)) / 255)).join(',')})`;
 }
 
+/**
+ * Uma amostra da cartela de brilho: o papel claro sob a camada preta de brilho, que deixa passar
+ * só a fração escolhida de cada canal. A 100% é o próprio papel.
+ */
+export function amostraDeBrilhoSobrePapel(brilho: number): string {
+  const n = Number.parseInt(superficies.papel.fundo.slice(1), 16);
+  const papel = [(n >> 16) & 255, (n >> 8) & 255, n & 255];
+  return `rgb(${papel.map((v) => Math.round(v * brilho)).join(',')})`;
+}
+
 /** A camada de temperatura sobre a página, composta em "multiply" (RN-02.16a). */
 export function corDaCamadaDeLuz({ r, g, b }: { r: number; g: number; b: number }): string {
   return `rgb(${r},${g},${b})`;

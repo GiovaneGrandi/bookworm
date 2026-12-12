@@ -18,7 +18,7 @@ import { Pressable, Text, TextInput, View } from 'react-native';
 import { StyleSheet, useUnistyles } from 'react-native-unistyles';
 import { guardarPredefinicao, tirarPredefinicao, usePredefinicoes } from '../../dados/leitura';
 import { ALVO_MINIMO, espelhar, giro } from '../../tema/geometria';
-import { amostraDeLuzSobrePapel } from '../../tema/leitura';
+import { amostraDeBrilhoSobrePapel, amostraDeLuzSobrePapel } from '../../tema/leitura';
 import { tipo } from '../../tema/tipografia';
 import { BwBotao } from '../BwBotao';
 import { Chave, giroDe, Kicker, Passo } from './pecas';
@@ -30,6 +30,7 @@ type Props = {
 };
 
 const kelvin = (k: number) => `${k.toLocaleString('pt-BR')} K`;
+const porcento = (b: number) => `${Math.round(b * 100)}%`;
 const maisPerto = (lista: readonly number[], v: number) =>
   lista.reduce((a, b) => (Math.abs(b - v) < Math.abs(a - v) ? b : a));
 
@@ -104,9 +105,30 @@ export function FichaLuz({ preferencias: p, onMudar, temperaturaAgora }: Props) 
         </View>
       </View>
 
-      <View style={estilos.grupo} accessibilityRole="adjustable" accessibilityLabel="Brilho">
+      <View style={estilos.grupo}>
         <Kicker texto="Brilho" />
-        <View style={estilos.regua}>
+        <View style={estilos.linhaDoNumero}>
+          <Passo
+            simbolo="−"
+            rotulo="Menos brilho"
+            desabilitado={p.brilho <= (MARCAS_DE_BRILHO[0] ?? 0)}
+            onPress={() => mudar({ brilho: p.brilho - 0.1 })}
+          />
+          <Text
+            style={estilos.numero}
+            accessibilityLiveRegion="polite"
+            accessibilityLabel={`Brilho ${porcento(p.brilho)}`}
+          >
+            {porcento(p.brilho)}
+          </Text>
+          <Passo
+            simbolo="+"
+            rotulo="Mais brilho"
+            desabilitado={p.brilho >= 1}
+            onPress={() => mudar({ brilho: p.brilho + 0.1 })}
+          />
+        </View>
+        <View style={estilos.cartela}>
           {MARCAS_DE_BRILHO.map((b) => {
             const escolhida = b === marcaPerto;
             return (
@@ -115,14 +137,14 @@ export function FichaLuz({ preferencias: p, onMudar, temperaturaAgora }: Props) 
                 onPress={() => mudar({ brilho: b })}
                 accessibilityRole="radio"
                 accessibilityState={{ selected: escolhida }}
-                accessibilityLabel={`Brilho ${Math.round(b * 100)}%`}
-                style={estilos.marcaAlvo}
+                accessibilityLabel={`Brilho ${porcento(b)}`}
+                style={estilos.amostraAlvo}
               >
                 <View
                   style={[
-                    estilos.marca,
-                    b <= p.brilho && estilos.marcaAcesa,
-                    escolhida && estilos.marcaEscolhida,
+                    estilos.amostra,
+                    { backgroundColor: amostraDeBrilhoSobrePapel(b) },
+                    escolhida && estilos.amostraEscolhida,
                   ]}
                 />
               </Pressable>
@@ -355,32 +377,6 @@ const estilos = StyleSheet.create((theme) => ({
     borderColor: theme.semantico.papel.selecionadoBorda,
     boxShadow: theme.sup.papel.sombra.erguido,
     transform: [{ translateY: -6 }],
-  },
-  regua: {
-    flexDirection: 'row',
-    alignItems: 'flex-end',
-    borderBottomWidth: 1,
-    borderBottomColor: theme.sup.papel.borda,
-  },
-  marcaAlvo: {
-    flex: 1,
-    minHeight: ALVO_MINIMO,
-    alignItems: 'center',
-    justifyContent: 'flex-end',
-    gap: theme.esp[1],
-  },
-  marca: {
-    width: 1.5,
-    height: 12,
-    backgroundColor: theme.sup.papel.borda,
-  },
-  marcaAcesa: {
-    backgroundColor: theme.sup.papel.tintaFraca,
-  },
-  marcaEscolhida: {
-    width: 3,
-    height: 21,
-    backgroundColor: theme.sup.papel.acento,
   },
   retalhos: {
     flexDirection: 'row',
