@@ -67,6 +67,7 @@ export default function Raiz() {
                   : entrada('slide_from_bottom')({ route })
               }
             />
+            <Stack.Screen name="info/[id]" options={{ animation: 'slide_from_bottom' }} />
             <Stack.Screen name="leitor/[id]" options={entrada('fade')} />
           </Stack>
         </BwTransicaoDaMesa>
