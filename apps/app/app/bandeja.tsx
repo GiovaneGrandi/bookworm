@@ -1,15 +1,17 @@
 import { useLocalSearchParams, useRouter } from 'expo-router';
 import { useEffect, useState } from 'react';
-import { Text, View } from 'react-native';
+import { Pressable, Text, View } from 'react-native';
 import { StyleSheet, useUnistyles } from 'react-native-unistyles';
 import { BwBotao } from '../src/componentes/BwBotao';
 import { BwEnvelope } from '../src/componentes/BwEnvelope';
 import { BwFolha } from '../src/componentes/BwFolha';
+import { BwMiniaturaDeCapa } from '../src/componentes/estante/BwPrateleiras';
 import { usePousarNaMesa } from '../src/componentes/usePousarNaMesa';
-import { marcarAberta } from '../src/dados/obras';
+import { escolherCapa, marcarAberta, useObra } from '../src/dados/obras';
+import type { EscolhaDeCapa } from '../src/estante';
 import { formatarTamanho } from '../src/formatar';
 import { importarDoAparelho, type Resultado } from '../src/importacao/importar';
-import { raio } from '../src/tema/geometria';
+import { ALVO_MINIMO, espelhar, giro, raio } from '../src/tema/geometria';
 import { tipo } from '../src/tema/tipografia';
 
 const RECUSA = {
@@ -150,10 +152,13 @@ function Envelope({
           </View>
         </>
       ) : (
-        <Text style={estilos.texto}>
-          <Text style={estilos.negrito}>Chega como livro.</Text> O texto se reorganiza na sua letra
-          e conta páginas canônicas.
-        </Text>
+        <>
+          <Text style={estilos.texto}>
+            <Text style={estilos.negrito}>Chega como livro.</Text> O texto se reorganiza na sua
+            letra e conta páginas canônicas.
+          </Text>
+          {resultado.capa && <EscolhaDaCapa obraId={resultado.obraId} capa={resultado.capa} />}
+        </>
       )}
       <BwBotao
         variante="primario"
@@ -170,7 +175,92 @@ function Envelope({
   );
 }
 
+/**
+ * O arquivo trouxe capa: a leitora escolhe entre ela e a capa desenhada pelo app. A do arquivo
+ * vem marcada; a escolha vale na hora e aparece na estante.
+ */
+function EscolhaDaCapa({ obraId, capa }: { obraId: string; capa: string }) {
+  const obra = useObra(obraId);
+  const [escolha, setEscolha] = useState<EscolhaDeCapa>('arquivo');
+  if (!obra) return null;
+  const opcoes: { valor: EscolhaDeCapa; rotulo: string; imagem: string | null }[] = [
+    { valor: 'arquivo', rotulo: 'Do arquivo', imagem: capa },
+    { valor: 'gerada', rotulo: 'Do BookWorm', imagem: null },
+  ];
+  return (
+    <View style={estilos.capas} accessibilityRole="radiogroup" accessibilityLabel="Capa">
+      <Text style={estilos.capasTitulo}>Capa</Text>
+      <View style={estilos.capasFileira}>
+        {opcoes.map((o, i) => {
+          const escolhida = escolha === o.valor;
+          return (
+            <Pressable
+              key={o.valor}
+              onPress={() => {
+                setEscolha(o.valor);
+                escolherCapa(obraId, o.valor);
+              }}
+              accessibilityRole="radio"
+              accessibilityState={{ selected: escolhida }}
+              accessibilityLabel={`Capa ${o.rotulo.toLowerCase()}`}
+              style={[
+                estilos.capaOpcao,
+                escolhida
+                  ? estilos.capaEscolhida
+                  : { transform: [{ rotate: i % 2 ? espelhar(giro.plaqueta) : giro.rotulo }] },
+              ]}
+            >
+              <BwMiniaturaDeCapa obra={obra} imagem={o.imagem} />
+              <Text style={[estilos.capaRotulo, escolhida && estilos.capaRotuloEscolhido]}>
+                {o.rotulo}
+              </Text>
+            </Pressable>
+          );
+        })}
+      </View>
+    </View>
+  );
+}
+
 const estilos = StyleSheet.create((theme) => ({
+  capas: {
+    gap: theme.esp[3],
+  },
+  capasTitulo: {
+    fontFamily: 'Spectral_600SemiBold',
+    fontSize: 17,
+    lineHeight: 24,
+    color: theme.sup.papel.tinta,
+  },
+  capasFileira: {
+    flexDirection: 'row',
+    gap: theme.esp[5],
+  },
+  capaOpcao: {
+    flex: 1,
+    minHeight: ALVO_MINIMO,
+    gap: theme.esp[2],
+    padding: theme.esp[3],
+    backgroundColor: theme.sup.papelFundo.fundo,
+    borderWidth: 1,
+    borderColor: theme.sup.papel.borda,
+    boxShadow: theme.sup.papel.sombra.pousado,
+  },
+  capaEscolhida: {
+    backgroundColor: theme.sup.papel.fundo,
+    borderWidth: 1.5,
+    borderColor: theme.semantico.papel.selecionadoBorda,
+    boxShadow: theme.sup.papel.sombra.erguido,
+    transform: [{ translateY: -6 }],
+  },
+  capaRotulo: {
+    ...tipo.corpoPequeno,
+    textAlign: 'center',
+    color: theme.sup.papel.tintaFraca,
+  },
+  capaRotuloEscolhido: {
+    color: theme.sup.papel.acento,
+  },
   soltar: {
     marginTop: theme.esp[4],
     padding: theme.esp[5],

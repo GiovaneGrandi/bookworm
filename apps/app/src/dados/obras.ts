@@ -56,13 +56,21 @@ export function pausar(id: string): void {
   salvar(porEmPausa(buscar(id)));
 }
 
-/** Tirar da gaveta: some a obra, o índice (em cascata) e o arquivo copiado. */
+/** A capa que a leitora escolheu na bandeja: a do arquivo ou a desenhada pelo app. */
+export function escolherCapa(id: string, capaEscolhida: 'arquivo' | 'gerada'): void {
+  db.update(obra).set({ capaEscolhida }).where(eq(obra.id, id)).run();
+}
+
+/** Tirar da gaveta: some a obra, o índice (em cascata), o arquivo copiado e a capa. */
 export function tirarDaGaveta(id: string): void {
   const o = buscar(id);
   db.delete(obra).where(eq(obra.id, id)).run();
   try {
-    const arquivo = new File(o.caminho);
-    if (arquivo.exists) arquivo.delete();
+    for (const uri of [o.caminho, o.capa]) {
+      if (!uri) continue;
+      const arquivo = new File(uri);
+      if (arquivo.exists) arquivo.delete();
+    }
   } catch {
     // O registro já saiu; um arquivo órfão não impede a remoção.
   }

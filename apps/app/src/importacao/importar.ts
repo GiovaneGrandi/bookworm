@@ -1,6 +1,7 @@
 import {
   detectarFormato,
   ErroEpub,
+  extrairCapaEpub,
   type Formato,
   gerarUlid,
   type IndiceEpub,
@@ -22,6 +23,8 @@ export type Resultado =
       formato: Formato;
       nomeArquivo: string;
       tamanho: number;
+      /** A capa que veio no arquivo, já copiada; null se não veio. */
+      capa: string | null;
     }
   | {
       tipo: 'ja_na_gaveta';
@@ -86,6 +89,15 @@ async function importarBytes(
   const destino = new File(pastaDeObras(), `${id}.${formato}`);
   destino.write(bytes);
 
+  // A capa do arquivo, se houver, fica guardada ao lado; a leitora escolhe na bandeja se a usa.
+  const imagem = formato === 'epub' ? extrairCapaEpub(bytes) : null;
+  let capa: string | null = null;
+  if (imagem) {
+    const arquivoCapa = new File(pastaDeObras(), `${id}-capa.${imagem.extensao}`);
+    arquivoCapa.write(imagem.bytes);
+    capa = arquivoCapa.uri;
+  }
+
   const titulo = tituloCurto(indice?.metadados.titulo ?? semExtensao(nomeArquivo));
   inserirObra(
     {
@@ -102,10 +114,20 @@ async function importarBytes(
       estado: 'quero_ler',
       importadoEm: agora,
       totalCaracteres: indice?.total ?? null,
+      capa,
+      capaEscolhida: capa ? 'arquivo' : 'gerada',
     },
     indice
   );
-  return { tipo: 'importada', obraId: id, titulo, formato, nomeArquivo, tamanho: bytes.byteLength };
+  return {
+    tipo: 'importada',
+    obraId: id,
+    titulo,
+    formato,
+    nomeArquivo,
+    tamanho: bytes.byteLength,
+    capa,
+  };
 }
 
 /** Seletor de arquivos do aparelho. Devolve null se a pessoa desistir. */

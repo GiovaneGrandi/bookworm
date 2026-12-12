@@ -57,6 +57,11 @@ export const MIGRACOES: readonly string[] = [
   `
   ALTER TABLE parede ADD COLUMN favorita INTEGER NOT NULL DEFAULT 0;
   `,
+  `
+  ALTER TABLE obra ADD COLUMN capa TEXT;
+  ALTER TABLE obra ADD COLUMN capa_escolhida TEXT NOT NULL DEFAULT 'gerada'
+    CHECK (capa_escolhida IN ('arquivo', 'gerada'));
+  `,
 ];
 
 export function migrar(banco: SQLiteDatabase): void {

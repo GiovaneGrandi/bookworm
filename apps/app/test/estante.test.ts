@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import {
   CAPAS,
+  capaParaMostrar,
   corDaCapa,
   fichaDaFrente,
   marcaDaCapa,
@@ -88,5 +89,23 @@ describe('Estante · rodapé de um recorte', () => {
     expect(rodapeDaEstante(1, true)).toBe('1 livro nesta parede');
     expect(rodapeDaEstante(3, true)).toBe('3 livros nesta parede');
     expect(rodapeDaEstante(3)).toBe('3 livros na estante');
+  });
+});
+
+describe('Capa · a leitora escolhe entre a do arquivo e a desenhada pelo app', () => {
+  it('escolhida a do arquivo, e ela existe, mostra a imagem do arquivo', () => {
+    expect(capaParaMostrar({ capa: 'file:///obras/x-capa.jpg', capaEscolhida: 'arquivo' })).toBe(
+      'file:///obras/x-capa.jpg'
+    );
+  });
+
+  it('escolhida a desenhada, mostra a desenhada mesmo com a do arquivo guardada', () => {
+    expect(
+      capaParaMostrar({ capa: 'file:///obras/x-capa.jpg', capaEscolhida: 'gerada' })
+    ).toBeNull();
+  });
+
+  it('sem capa no arquivo, fica sempre a desenhada', () => {
+    expect(capaParaMostrar({ capa: null, capaEscolhida: 'arquivo' })).toBeNull();
   });
 });

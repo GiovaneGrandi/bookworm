@@ -25,6 +25,10 @@ export const obra = sqliteTable('obra', {
   progresso: real('progresso').notNull().default(0),
   /** Total de caracteres do conteúdo principal (RN-02.10); null para PDF (Q5). */
   totalCaracteres: integer('total_caracteres'),
+  /** URI da imagem de capa que veio no arquivo, copiada para o app; null se não veio. */
+  capa: text('capa'),
+  /** Qual capa a leitora escolheu na importação: a do arquivo ou a desenhada pelo app. */
+  capaEscolhida: text('capa_escolhida').$type<'arquivo' | 'gerada'>().notNull().default('gerada'),
 });
 
 /** Índice de caracteres por recurso da espinha, gerado uma vez na importação (RN-ST.8). */

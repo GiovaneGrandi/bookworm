@@ -1,8 +1,8 @@
 import { type ReactNode, useState } from 'react';
-import { type GestureResponderEvent, Pressable, Text, View } from 'react-native';
+import { type GestureResponderEvent, Image, Pressable, Text, View } from 'react-native';
 import { StyleSheet } from 'react-native-unistyles';
 import type { Obra } from '../../dados/schema';
-import { corDaCapa, marcaDaCapa, rotuloDaCapa } from '../../estante';
+import { capaParaMostrar, corDaCapa, marcaDaCapa, rotuloDaCapa } from '../../estante';
 import { ALVO_MINIMO, espelhar, giro } from '../../tema/geometria';
 import { tipo, tipoMiniatura } from '../../tema/tipografia';
 
@@ -82,6 +82,7 @@ export function BwCapaNaParede({
   const cor = corDaCapa(obra.id);
   const autor = obra.autor ?? (obra.formato === 'pdf' ? 'PDF' : '');
   const escolhendo = marcada !== undefined;
+  const imagem = capaParaMostrar(obra);
   return (
     <Pressable
       onPress={onAbrir}
@@ -102,15 +103,16 @@ export function BwCapaNaParede({
         escolhendo && !marcada && estilos.desmarcada,
       ]}
     >
-      <Text numberOfLines={3} style={[estilos.titulo, { color: cor.tinta }]}>
-        {obra.titulo}
-      </Text>
-      <View style={estilos.pe}>
-        <Text numberOfLines={1} style={[estilos.autor, { color: cor.tinta }]}>
-          {autor}
-        </Text>
-        <Text style={[estilos.marca, { color: cor.tinta }]}>{marcaDaCapa(obra)}</Text>
-      </View>
+      {imagem ? (
+        <Image
+          source={{ uri: imagem }}
+          style={estilos.imagem}
+          resizeMode="cover"
+          fadeDuration={0}
+        />
+      ) : (
+        <FaceDesenhada obra={obra} />
+      )}
 
       {!escolhendo && obra.estado === 'lendo' && <View style={estilos.fita} />}
       {!escolhendo && obra.estado === 'em_pausa' && (
@@ -128,7 +130,56 @@ export function BwCapaNaParede({
   );
 }
 
+/** A capa desenhada pelo app: a cor da obra, o título, o autor e a marca do estado. */
+function FaceDesenhada({ obra }: { obra: Obra }) {
+  const cor = corDaCapa(obra.id);
+  const autor = obra.autor ?? (obra.formato === 'pdf' ? 'PDF' : '');
+  return (
+    <>
+      <Text numberOfLines={3} style={[estilos.titulo, { color: cor.tinta }]}>
+        {obra.titulo}
+      </Text>
+      <View style={estilos.pe}>
+        <Text numberOfLines={1} style={[estilos.autor, { color: cor.tinta }]}>
+          {autor}
+        </Text>
+        <Text style={[estilos.marca, { color: cor.tinta }]}>{marcaDaCapa(obra)}</Text>
+      </View>
+    </>
+  );
+}
+
+/**
+ * A capa em miniatura, sem estado nem toque: a da bandeja, onde a leitora escolhe entre a imagem
+ * do arquivo e a desenhada pelo app.
+ */
+export function BwMiniaturaDeCapa({ obra, imagem }: { obra: Obra; imagem: string | null }) {
+  return (
+    <View style={[estilos.capa, { backgroundColor: corDaCapa(obra.id).fundo }]}>
+      {imagem ? (
+        <Image
+          source={{ uri: imagem }}
+          style={estilos.imagem}
+          resizeMode="cover"
+          fadeDuration={0}
+        />
+      ) : (
+        <FaceDesenhada obra={obra} />
+      )}
+    </View>
+  );
+}
+
 const estilos = StyleSheet.create((theme) => ({
+  imagem: {
+    position: 'absolute',
+    left: 0,
+    right: 0,
+    top: 0,
+    bottom: 0,
+    borderTopRightRadius: 2,
+    borderBottomRightRadius: 2,
+  },
   prateleiras: {
     gap: theme.esp[7],
   },

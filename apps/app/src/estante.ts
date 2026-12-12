@@ -89,3 +89,16 @@ export function fichaDaFrente({
     : [ROTULO_DO_ESTADO[estado]];
   return [...partes, ROTULO_DA_ORDEM[ordem]].join(' · ');
 }
+
+export type EscolhaDeCapa = 'arquivo' | 'gerada';
+
+/**
+ * A capa a mostrar: a imagem do arquivo, quando a leitora a escolheu e ela existe; senão null, e
+ * quem desenha a capa usa a do app (cor, título e autor).
+ */
+export function capaParaMostrar(o: {
+  capa: string | null;
+  capaEscolhida: EscolhaDeCapa;
+}): string | null {
+  return o.capaEscolhida === 'arquivo' && o.capa ? o.capa : null;
+}
