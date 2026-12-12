@@ -1,3 +1,5 @@
+import { readFileSync } from 'node:fs';
+import { join } from 'node:path';
 import { describe, expect, it } from 'vitest';
 import {
   carrosselDaMesa,
@@ -186,5 +188,15 @@ describe('v2 · texto grande: a mesa vira lista', () => {
     expect(mesaEmLista(1.3)).toBe(false);
     expect(mesaEmLista(1.5)).toBe(true);
     expect(mesaEmLista(2)).toBe(true);
+  });
+});
+
+describe('Leituras atuais · o livro aberto sem querer sai sem fingir uma pausa', () => {
+  it('a estante e a mesa oferecem "Remover das leituras atuais" ao lado de "Pôr em pausa"', () => {
+    for (const arquivo of ['app/gaveta.tsx', 'app/index.tsx']) {
+      const fonte = readFileSync(join(__dirname, '..', arquivo), 'utf-8');
+      expect(fonte).toMatch(/rotulo: 'Remover das leituras atuais'/);
+      expect(fonte).toMatch(/removerDasLeiturasAtuais\(/);
+    }
   });
 });

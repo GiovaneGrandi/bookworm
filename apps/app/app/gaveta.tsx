@@ -25,7 +25,13 @@ import { ALTURA_DA_JIBOIA, BwJiboia, LARGURA_DA_JIBOIA } from '../src/componente
 import { BwParedeNova } from '../src/componentes/estante/BwParedeNova';
 import { BwCapaNaParede, BwPrateleiras } from '../src/componentes/estante/BwPrateleiras';
 import { usePousarNaMesa } from '../src/componentes/usePousarNaMesa';
-import { marcarAberta, pausar, tirarDaGaveta, useObras } from '../src/dados/obras';
+import {
+  marcarAberta,
+  pausar,
+  removerDasLeiturasAtuais,
+  tirarDaGaveta,
+  useObras,
+} from '../src/dados/obras';
 import {
   favoritarParede,
   porNaParede,
@@ -127,6 +133,14 @@ export default function Gaveta() {
       { rotulo: 'Abrir no leitor', primario: true, aoTocar: () => abrir(s.obra) },
       ...(acoesDaGaveta(s.obra.estado).includes('pausar')
         ? [{ rotulo: 'Pôr em pausa', aoTocar: () => pausar(s.obra.id) }]
+        : []),
+      ...(acoesDaGaveta(s.obra.estado).includes('remover_das_leituras')
+        ? [
+            {
+              rotulo: 'Remover das leituras atuais',
+              aoTocar: () => removerDasLeiturasAtuais(s.obra.id),
+            },
+          ]
         : []),
       ...(outras.length > 0
         ? [
