@@ -22,3 +22,13 @@ describe('Leitor · nenhuma superfície GL por cima da página', () => {
     expect(fonte).not.toMatch(/<Canvas[\s>]/);
   });
 });
+
+// O degradê nativo da View (`experimental_backgroundImage`) também derrubava o emulador: abrir o
+// painel de luz, com o trilho da temperatura em degradê, matava o emulador recém-ligado em toda
+// tentativa (12/12/2026); sem o degradê, nenhuma. No leitor, degradê só como imagem (degradeEmImagem).
+describe('Leitor · nenhum degradê nativo de View', () => {
+  it.each(NO_LEITOR)('%s não usa experimental_backgroundImage', (arquivo) => {
+    const fonte = readFileSync(join(__dirname, '..', arquivo), 'utf-8');
+    expect(fonte).not.toMatch(/experimental_backgroundImage/);
+  });
+});
