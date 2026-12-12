@@ -1,12 +1,11 @@
 import { useLocalSearchParams, useRouter } from 'expo-router';
 import { useEffect, useState } from 'react';
 import { Pressable, Text, View } from 'react-native';
-import { StyleSheet, useUnistyles } from 'react-native-unistyles';
+import { StyleSheet } from 'react-native-unistyles';
 import { BwBotao } from '../src/componentes/BwBotao';
 import { BwEnvelope } from '../src/componentes/BwEnvelope';
 import { BwFolha } from '../src/componentes/BwFolha';
 import { BwMiniaturaDeCapa } from '../src/componentes/estante/BwPrateleiras';
-import { usePousarNaMesa } from '../src/componentes/usePousarNaMesa';
 import { escolherCapa, marcarAberta, useObra } from '../src/dados/obras';
 import type { EscolhaDeCapa } from '../src/estante';
 import { formatarTamanho } from '../src/formatar';
@@ -24,8 +23,6 @@ const RECUSA = {
 export default function Bandeja() {
   const router = useRouter();
   const { escolher } = useLocalSearchParams<{ escolher?: string }>();
-  const { theme } = useUnistyles();
-  const pousar = usePousarNaMesa(theme.sup.papel.fundo);
   const [carregando, setCarregando] = useState<string | null>(null);
   const [resultado, setResultado] = useState<Resultado | null>(null);
   const [falha, setFalha] = useState<string | null>(null);
@@ -54,6 +51,11 @@ export default function Bandeja() {
     router.replace(`/leitor/${obraId}`);
   }
 
+  /** O livro fica na estante, em Quero ler, para abrir quando a leitora quiser. */
+  function adicionarABiblioteca() {
+    router.replace({ pathname: '/gaveta', params: { via: 'bandeja' } });
+  }
+
   return (
     <BwFolha kicker="Bandeja de entrada" titulo="Pôr um livro na mesa" navegacao="importar">
       <View style={estilos.soltar}>
@@ -73,7 +75,7 @@ export default function Bandeja() {
         <Envelope
           resultado={resultado}
           onAbrir={abrirAgora}
-          onGuardar={pousar}
+          onAdicionar={adicionarABiblioteca}
           onOutro={() => setResultado(null)}
         />
       )}
@@ -84,12 +86,12 @@ export default function Bandeja() {
 function Envelope({
   resultado,
   onAbrir,
-  onGuardar,
+  onAdicionar,
   onOutro,
 }: {
   resultado: Resultado;
   onAbrir: (id: string) => void;
-  onGuardar: () => void;
+  onAdicionar: () => void;
   onOutro: () => void;
 }) {
   if (resultado.tipo === 'recusada') {
@@ -168,8 +170,8 @@ function Envelope({
       />
       <BwBotao
         superficie={pdf ? 'papelFundo' : 'papel'}
-        onPress={onGuardar}
-        rotulo="Guardar em Quero ler"
+        onPress={onAdicionar}
+        rotulo="Adicionar à biblioteca"
       />
     </BwEnvelope>
   );

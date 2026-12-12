@@ -206,3 +206,19 @@ describe('Importação · só o arquivo da leitora, sem acervo de domínio públ
     }
   });
 });
+
+describe('Importação · depois de chegar, abrir agora ou deixar para depois', () => {
+  const bandeja = () => readFileSync(join(__dirname, '..', 'app/bandeja.tsx'), 'utf-8');
+
+  it('o envelope oferece "Abrir agora" e "Adicionar à biblioteca"', () => {
+    expect(bandeja()).toMatch(/rotulo="Abrir agora"/);
+    expect(bandeja()).toMatch(/rotulo="Adicionar à biblioteca"/);
+    expect(bandeja()).not.toMatch(/Guardar em Quero ler/);
+  });
+
+  it('adicionar à biblioteca leva à estante, sem abrir o livro', () => {
+    expect(bandeja()).toMatch(
+      /function adicionarABiblioteca\(\)\s*\{\s*router\.replace\(\{ pathname: '\/gaveta'/
+    );
+  });
+});
