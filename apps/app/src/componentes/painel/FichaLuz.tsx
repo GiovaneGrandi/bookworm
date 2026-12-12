@@ -40,8 +40,8 @@ const TEMAS: readonly { valor: TemaLeitura; rotulo: string }[] = [
   { valor: 'preto', rotulo: 'Preto' },
 ];
 
-/** Frente da ficha I: predefinições, temperatura, brilho e tema. */
-export function FichaLuzFrente({ preferencias: p, onMudar, temperaturaAgora }: Props) {
+/** Ficha I, em cima: predefinições, temperatura, brilho e tema. */
+export function FichaLuz({ preferencias: p, onMudar, temperaturaAgora }: Props) {
   const { theme } = useUnistyles();
   const mudar = (m: Partial<PreferenciasLeitura>) => onMudar(aplicar(p, m));
   // Escolher uma temperatura à mão vence o horário: ela passa a valer na hora.
@@ -176,12 +176,12 @@ export function FichaLuzFrente({ preferencias: p, onMudar, temperaturaAgora }: P
   );
 }
 
-/** Verso da ficha I: o que a luz faz sozinha. */
-export function FichaLuzVerso({ preferencias: p, onMudar }: Props) {
+/** Ficha I, embaixo: o que a luz faz sozinha. */
+export function FichaLuzMais({ preferencias: p, onMudar }: Props) {
   const mudar = (m: Partial<PreferenciasLeitura>) => onMudar(aplicar(p, m));
   return (
     <>
-      <Text style={estilos.lema}>O que a luz faz sozinha, sem você pedir.</Text>
+      <Kicker texto="O que a luz faz sozinha" />
       <View>
         <Chave
           rotulo="Temperatura acompanha o horário"
@@ -448,10 +448,6 @@ const estilos = StyleSheet.create((theme) => ({
   retalhoRotulo: {
     ...tipo.kicker,
     color: theme.sup.papel.tinta,
-  },
-  lema: {
-    ...tipo.cartaEditorial,
-    color: theme.sup.vegetal.tinta,
   },
   etiquetas: {
     flexDirection: 'row',

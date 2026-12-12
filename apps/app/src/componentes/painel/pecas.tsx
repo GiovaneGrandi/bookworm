@@ -17,20 +17,11 @@ export function giroDe(i: number): string {
 }
 
 export const NOME_DA_ABA: Record<Aba, string> = { luz: 'Luz', letra: 'Letra', pagina: 'Página' };
-export const NUMERO_DA_ABA: Record<Aba, string> = { luz: 'I', letra: 'II', pagina: 'III' };
 const ORDEM: readonly Aba[] = ['luz', 'letra', 'pagina'];
 const LADO_DO_ICONE = 16;
 
 /** As três orelhas no alto da ficha: cada uma traz a sua para a frente. */
-export function Orelhas({
-  aba,
-  verso,
-  onTocar,
-}: {
-  aba: Aba;
-  verso: boolean;
-  onTocar: (aba: Aba) => void;
-}) {
+export function Orelhas({ aba, onTocar }: { aba: Aba; onTocar: (aba: Aba) => void }) {
   const { theme } = useUnistyles();
   return (
     <View style={estilos.orelhas} accessibilityRole="tablist">
@@ -48,7 +39,7 @@ export function Orelhas({
             hitSlop={{ top: theme.esp[4], bottom: 0, left: 0, right: 0 }}
             style={({ pressed }) => [
               estilos.orelha,
-              aberta ? (verso ? estilos.orelhaVerso : estilos.orelhaAberta) : estilos.orelhaFechada,
+              aberta ? estilos.orelhaAberta : estilos.orelhaFechada,
               pressed && estilos.pressionado,
             ]}
           >
@@ -249,9 +240,6 @@ export const estilos = StyleSheet.create((theme) => ({
   },
   orelhaAberta: {
     backgroundColor: theme.sup.papel.fundo,
-  },
-  orelhaVerso: {
-    backgroundColor: theme.sup.vegetal.fundo,
   },
   orelhaFechada: {
     backgroundColor: theme.sup.sepia.fundo,

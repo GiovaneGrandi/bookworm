@@ -43,8 +43,8 @@ const TRECHO =
 
 const px = (v: number) => v.toLocaleString('pt-BR');
 
-/** Frente da ficha II: as faces como fichas de espécime, e o tamanho e a entrelinha. */
-export function FichaLetraFrente({ preferencias: p, onMudar }: Props) {
+/** Ficha II, em cima: as faces como fichas de espécime, e o tamanho e a entrelinha. */
+export function FichaLetra({ preferencias: p, onMudar }: Props) {
   const mudar = (m: Partial<PreferenciasLeitura>) => onMudar(aplicar(p, m));
   const corpo = corpoEfetivo(p);
   const entrelinha = entrelinhaEfetiva(p);
@@ -169,8 +169,8 @@ const ESPACOS: readonly { valor: Espaco; rotulo: string }[] = [
 const ENTRE_LETRAS: Record<Espaco, number> = { normal: 0, aberto: 1.5, largo: 3 };
 const ENTRE_PALAVRAS = { normal: 3, aberto: 6, largo: 12 } as const;
 
-/** Verso da ficha II: peso e espaços, cada opção mostrando o efeito numa amostra. */
-export function FichaLetraVerso({ preferencias: p, onMudar }: Props) {
+/** Ficha II, embaixo: peso e espaços, cada opção mostrando o efeito numa amostra. */
+export function FichaLetraMais({ preferencias: p, onMudar }: Props) {
   const mudar = (m: Partial<PreferenciasLeitura>) => onMudar(aplicar(p, m));
   return (
     <>
