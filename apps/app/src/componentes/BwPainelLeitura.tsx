@@ -1,10 +1,13 @@
 import { type Aba, type PreferenciasLeitura, restaurarAba, restaurarTudo } from '@bookworm/core';
+import { useCallback, useState } from 'react';
 import { Pressable, ScrollView, Text, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { StyleSheet } from 'react-native-unistyles';
+import { type AlvoDeRestaurar, restaurar } from '../leitor';
 import { ALVO_MINIMO, espelhar, giro } from '../tema/geometria';
 import { tipo } from '../tema/tipografia';
 import { BwBotao } from './BwBotao';
+import { Confirmacao } from './painel/Confirmacao';
 import { FichaLetra, FichaLetraMais } from './painel/FichaLetra';
 import { FichaLuz, FichaLuzMais } from './painel/FichaLuz';
 import { FichaPagina, FichaPaginaMais } from './painel/FichaPagina';
@@ -41,6 +44,9 @@ export function BwPainelLeitura({
 }: Props) {
   const { top, bottom } = useSafeAreaInsets();
   const props = { preferencias: p, onMudar, temperaturaAgora };
+  // A restauração pedida, esperando confirmação; null sem pop-up.
+  const [confirmando, setConfirmando] = useState<AlvoDeRestaurar | null>(null);
+  const cancelar = useCallback(() => setConfirmando(null), []);
 
   return (
     <View
@@ -75,14 +81,26 @@ export function BwPainelLeitura({
 
           <View style={estilos.rodape}>
             <View style={estilos.botao}>
-              <BwBotao rotulo="↺ só esta parte" onPress={() => onMudar(restaurarAba(p, aba))} />
+              <BwBotao rotulo={restaurar(aba).botao} onPress={() => setConfirmando(aba)} />
             </View>
             <View style={estilos.botao}>
-              <BwBotao rotulo="↺ tudo ao padrão" onPress={() => onMudar(restaurarTudo())} />
+              <BwBotao rotulo={restaurar('tudo').botao} onPress={() => setConfirmando('tudo')} />
             </View>
           </View>
         </View>
       </View>
+      {confirmando && (
+        <Confirmacao
+          pergunta={restaurar(confirmando).pergunta}
+          explicacao={restaurar(confirmando).explicacao}
+          confirmar="Restaurar"
+          onCancelar={cancelar}
+          onConfirmar={() => {
+            onMudar(confirmando === 'tudo' ? restaurarTudo() : restaurarAba(p, confirmando));
+            setConfirmando(null);
+          }}
+        />
+      )}
     </View>
   );
 }

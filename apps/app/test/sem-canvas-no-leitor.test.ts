@@ -18,6 +18,7 @@ const NO_LEITOR = [
   'src/componentes/painel/FichaLetra.tsx',
   'src/componentes/painel/FichaPagina.tsx',
   'src/componentes/painel/pecas.tsx',
+  'src/componentes/painel/Confirmacao.tsx',
 ];
 
 describe('Leitor · nenhuma superfície GL por cima da página', () => {

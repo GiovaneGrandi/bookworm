@@ -2,7 +2,7 @@ import { readFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { ABAS_DO_PAINEL } from '@bookworm/core';
 import { describe, expect, it } from 'vitest';
-import { AJUSTES_DO_LEITOR, abrirAjustes } from '../src/leitor';
+import { AJUSTES_DO_LEITOR, abrirAjustes, restaurar } from '../src/leitor';
 
 describe('Leitor · um só ícone de ajustes, em tela cheia', () => {
   it('as três fichas, na ordem: luz, letra, página, cobrindo todos os controles', () => {
@@ -26,6 +26,30 @@ describe('Leitor · um só ícone de ajustes, em tela cheia', () => {
 
   it('o leitor de tela ouve o que o ícone guarda', () => {
     expect(AJUSTES_DO_LEITOR.rotulo.length).toBeGreaterThan(8);
+  });
+});
+
+describe('Leitor · restaurar ao padrão, com confirmação', () => {
+  it('o botão da ficha diz qual ficha ele restaura', () => {
+    expect(restaurar('luz').botao).toBe('↺ Restaurar Luz');
+    expect(restaurar('letra').botao).toBe('↺ Restaurar Letra');
+    expect(restaurar('pagina').botao).toBe('↺ Restaurar Página');
+    expect(restaurar('tudo').botao).toBe('↺ Restaurar tudo');
+  });
+
+  it('a confirmação pergunta pelo alvo e diz o que volta ao padrão', () => {
+    const luz = restaurar('luz');
+    expect(luz.pergunta).toBe('Restaurar a Luz?');
+    expect(luz.explicacao).toMatch(/temperatura, brilho, tema/i);
+    const tudo = restaurar('tudo');
+    expect(tudo.pergunta).toBe('Restaurar tudo?');
+    expect(tudo.explicacao).toMatch(/Luz, Letra e Página/);
+  });
+
+  it('restaurar nunca apaga as predefinições guardadas, e a confirmação diz isso', () => {
+    for (const alvo of ['luz', 'letra', 'pagina', 'tudo'] as const) {
+      expect(restaurar(alvo).explicacao).toMatch(/predefinições/i);
+    }
   });
 });
 
