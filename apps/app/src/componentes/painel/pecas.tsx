@@ -21,7 +21,7 @@ export const NUMERO_DA_ABA: Record<Aba, string> = { luz: 'I', letra: 'II', pagin
 const ORDEM: readonly Aba[] = ['luz', 'letra', 'pagina'];
 const LADO_DO_ICONE = 16;
 
-/** As três orelhas no alto da ficha. Tocar na aberta fecha a gaveta. */
+/** As três orelhas no alto da ficha: cada uma traz a sua para a frente. */
 export function Orelhas({
   aba,
   verso,
@@ -44,7 +44,7 @@ export function Orelhas({
             onPress={() => onTocar(a)}
             accessibilityRole="tab"
             accessibilityState={{ selected: aberta }}
-            accessibilityLabel={aberta ? `${NOME_DA_ABA[a]}, aberta. Tocar fecha` : NOME_DA_ABA[a]}
+            accessibilityLabel={NOME_DA_ABA[a]}
             hitSlop={{ top: theme.esp[4], bottom: 0, left: 0, right: 0 }}
             style={({ pressed }) => [
               estilos.orelha,
