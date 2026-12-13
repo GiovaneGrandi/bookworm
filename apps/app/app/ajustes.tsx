@@ -12,7 +12,7 @@ import { tipo } from '../src/tema/tipografia';
 export default function Ajustes() {
   const ajustes = useAjustesDaMesa();
   return (
-    <BwFolha kicker="Ajustes" titulo="A sessão de leitura">
+    <BwFolha kicker="Ajustes" titulo="A sessão de leitura" navegacao="ajustes">
       <View style={estilos.ficha}>
         <Chave
           rotulo="Iniciar a sessão à mão"
