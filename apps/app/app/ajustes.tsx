@@ -22,7 +22,7 @@ export default function Ajustes() {
         <Text style={estilos.explica}>
           {ajustes.inicioManual
             ? 'O livro abre na página em que você parou, e ela só vira depois de tocar em Iniciar sessão. Antes disso, dá para consultar o sumário, a busca e os grifos sem contar nada.'
-            : 'A sessão começa sozinha assim que você vira a página ou passa alguns segundos lendo.'}
+            : 'A sessão começa sozinha assim que o livro abre.'}
         </Text>
       </View>
       <View style={estilos.ficha}>
