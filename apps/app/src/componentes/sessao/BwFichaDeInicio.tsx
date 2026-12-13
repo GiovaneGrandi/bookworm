@@ -19,12 +19,15 @@ import { BwBotao } from '../BwBotao';
  */
 export function BwFichaDeInicio({
   pagina,
+  consultando,
   base,
   chamado,
   onIniciar,
 }: {
-  /** Onde ela parou, já como rótulo ("p. 47"), ou null se ainda não se sabe. */
+  /** Onde ela está ("p. 47"), ou null se ainda não se sabe. */
   pagina: string | null;
+  /** Depois de um salto (RN-03.5a): começar dali é escolha, não volta ao marcador. */
+  consultando: boolean;
   base: number;
   chamado: number;
   onIniciar: () => void;
@@ -42,7 +45,11 @@ export function BwFichaDeInicio({
       <View style={estilos.ficha} accessibilityRole="summary">
         <Text style={estilos.quando}>{quandoNaFicha(new Date())}</Text>
         <Text style={estilos.titulo}>
-          {pagina ? `Você parou na ${pagina}` : 'Pronto para continuar'}
+          {!pagina
+            ? 'Iniciar a leitura'
+            : consultando
+              ? `Começar daqui, na ${pagina}?`
+              : `Você parou na ${pagina}`}
         </Text>
         <BwBotao
           rotulo="Iniciar sessão"

@@ -956,7 +956,8 @@ function LeitorDaObra({ obra, checar }: { obra: Obra; checar: boolean }) {
         achado === null &&
         !estojo.aberto && (
           <BwFichaDeInicio
-            pagina={consulta ? null : rotuloDaFicha}
+            pagina={rotuloDaFicha}
+            consultando={!!consulta}
             base={bottom + theme.esp[7]}
             chamado={chamado}
             onIniciar={sessao.comecar}

@@ -28,7 +28,11 @@ export function abrirSessao(s: {
 /** O tempo ativo até aqui e onde ela está: regravado nas pausas e ao virar a página. */
 export function gravarAndamento(id: string, tempoAtivoMs: number, paginaFim: number | null): void {
   db.update(sessao)
-    .set({ tempoAtivoMs, curta: tempoAtivoMs < SESSAO_MINIMA_MS, paginaFim })
+    .set({
+      tempoAtivoMs: Math.round(tempoAtivoMs),
+      curta: tempoAtivoMs < SESSAO_MINIMA_MS,
+      paginaFim,
+    })
     .where(eq(sessao.id, id))
     .run();
 }
@@ -37,7 +41,7 @@ export function fecharSessao(s: SessaoEncerrada, paginaFim: number | null): void
   db.update(sessao)
     .set({
       encerradaEm: s.encerradaEm,
-      tempoAtivoMs: s.tempoAtivoMs,
+      tempoAtivoMs: Math.round(s.tempoAtivoMs), // o relógio monotônico tem frações de ms
       curta: s.curta,
       motivo: s.motivo,
       paginaFim,
