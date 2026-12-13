@@ -309,6 +309,7 @@ PT-BR, `snake_case`, no mesmo idioma de toda a documentação. Evento sem entrad
 | `posicao_alterada` | Mudança de locator | locator anterior, novo, se foi navegação explícita | Domínio |
 | `pausa_iniciada` / `pausa_encerrada` | §6 | tipo, carimbos, locator | Domínio |
 | `interacao_qualitativa` | Destaque, nota ou dicionário (`RN-03.18`) | subtipo, locator, carimbo — **nunca conteúdo** (`RN-TEL.19`) | Domínio |
+| `modo_estudo_alterado` | Ligar ou desligar o modo estudo, ou trocar o tutor entre visível e dobrado (`RN-02.34`) | obra, idiomas de origem e destino, estado anterior e novo, locator — **nunca texto traduzido** (`RN-02.37`) | Domínio |
 | `obra_aberta` / `obra_concluida` | Abertura e conclusão | obra, origem da abertura | Domínio |
 | `meta_cumprida` | Instante do cumprimento (`RN-03.12a`) | dia, meta vigente, valores no instante | Domínio |
 | `painel_controle_usado` | Uso de qualquer controle do painel de leitura | controle, valor anterior e novo | Produto |
@@ -328,6 +329,12 @@ promete, sem exigir confirmação por pacote.
 **`RN-TEL.34`** — Esquema de evento é **versionado**, e todo consumidor tolera campo desconhecido.
 Sessão de sete dias atrás (`RN-03.14`) pode chegar de uma versão anterior do app, e recusá-la
 apagaria leitura real de quem ficou offline — o oposto de `P2`.
+
+**`RN-TEL.62`** — `sessao_iniciada` e `sessao_batimento` carregam o **idioma da obra**, e o batimento
+acumula o **tempo ativo com tutor** (modo estudo ligado, visível ou dobrado). É o que deixa `03`
+separar o ritmo com e sem tutor (`RN-03.35`) e começar o histórico antes de as telas existirem
+(`RN-03.36`). O tempo com tutor sai da mesma união de intervalos do tempo ativo, nunca de um
+cronômetro paralelo.
 
 ---
 
@@ -606,6 +613,7 @@ regra de produto e só muda por decisão explícita.
 | `RN-TEL.44`–`RN-TEL.47` | Fuso, divisão do dia, horário de verão, viagem |
 | `RN-TEL.48`–`RN-TEL.52` | Função pura, traços de teste, invariantes, matriz de aparelho, saúde da instrumentação |
 | `RN-TEL.53`–`RN-TEL.61` | Métrica silenciosa, cronotipo, atrito, fantasma, dificuldade, releitura, intervalo, recusas, teste dos princípios |
+| `RN-TEL.62` | Idioma da obra e tempo com tutor |
 
 ### 18.3 Questões em aberto
 
