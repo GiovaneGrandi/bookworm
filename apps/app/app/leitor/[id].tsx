@@ -63,6 +63,7 @@ import {
 } from '../../src/componentes/BwIconesDoLeitor';
 import { BwPainelLeitura } from '../../src/componentes/BwPainelLeitura';
 import { useTransicaoDaMesa } from '../../src/componentes/BwTransicaoDaMesa';
+import { BwBalaoDaNota } from '../../src/componentes/estojo/BwBalaoDaNota';
 import { BwEstojo } from '../../src/componentes/estojo/BwEstojo';
 import { useEstojo } from '../../src/componentes/estojo/useEstojo';
 import { BwEtiquetaEstudo } from '../../src/componentes/estudo/BwEtiquetaEstudo';
@@ -803,6 +804,17 @@ function LeitorDaObra({ obra }: { obra: Obra }) {
           onPress={estojo.aberto.folha === 'guia' ? estojo.entendiGuia : estojo.fechar}
           accessibilityRole="button"
           accessibilityLabel="Voltar ao texto"
+        />
+      )}
+      {estojo.balao && !estojo.aberto && (
+        <BwBalaoDaNota
+          nota={estojo.balao.grifo.nota ?? ''}
+          cor={estojo.balao.grifo.cor}
+          toque={estojo.balao.toque}
+          topo={top + theme.esp[5]}
+          base={height - bottom - theme.esp[5]}
+          onEditar={estojo.editarDoBalao}
+          onFechar={estojo.fecharBalao}
         />
       )}
       {estojo.aberto && (

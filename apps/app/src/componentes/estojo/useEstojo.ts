@@ -50,6 +50,9 @@ export function useEstojo(
   const [aberto, setAberto] = useState<EstojoAberto | null>(null);
   const [viuGuia, setViuGuia] = useState(() => lerEstojo().viuGuia);
   const [fresco, setFresco] = useState<string | null>(null);
+  // O balão da nota: o grifo anotado que ela tocou, e onde tocou.
+  const [balao, setBalao] = useState<{ grifoId: string; toque: Ponto } | null>(null);
+  const grifoDoBalao = balao ? grifos.find((g) => g.id === balao.grifoId) : undefined;
   const grifo = aberto?.grifoId ? grifos.find((g) => g.id === aberto.grifoId) : undefined;
 
   useEffect(() => {
@@ -125,13 +128,14 @@ export function useEstojo(
   const estaAberto = aberto !== null;
   useFocusEffect(
     useCallback(() => {
-      if (!estaAberto) return undefined;
+      if (!estaAberto && !balao) return undefined;
       const assinatura = BackHandler.addEventListener('hardwareBackPress', () => {
         fechar();
+        setBalao(null);
         return true;
       });
       return () => assinatura.remove();
-    }, [estaAberto, fechar])
+    }, [estaAberto, balao, fechar])
   );
 
   // RN-02.20: a consulta guarda a palavra e o lugar dela, uma vez por abertura do dicionário.
@@ -172,6 +176,11 @@ export function useEstojo(
       const id = await grifoNoPonto(ponto);
       const tocado = grifos.find((g) => g.id === id);
       if (!tocado) return false;
+      // Grifo com nota: primeiro a nota, num balão; o estojo abre pelo "Editar" dele.
+      if (tocado.nota?.trim()) {
+        setBalao({ grifoId: tocado.id, toque: ponto });
+        return true;
+      }
       const { trecho, locator } = tocado;
       setAberto({
         folha: 'menu',
@@ -181,6 +190,21 @@ export function useEstojo(
         fundo: ponto.y,
       });
       return true;
+    },
+    /** O balão da nota aberto, com o grifo e onde ela tocou; null sem balão. */
+    balao: balao && grifoDoBalao?.nota ? { grifo: grifoDoBalao, toque: balao.toque } : null,
+    fecharBalao: () => setBalao(null),
+    /** Do balão para o estojo do mesmo grifo: mudar a cor, a nota, apagar. */
+    editarDoBalao() {
+      if (!grifoDoBalao || !balao) return;
+      setBalao(null);
+      setAberto({
+        folha: 'menu',
+        trecho: grifoDoBalao.trecho,
+        locator: lerLocator(grifoDoBalao.locator),
+        grifoId: grifoDoBalao.id,
+        fundo: balao.toque.y,
+      });
     },
     /** O toque duplo: o dicionário direto, na palavra sob o dedo. */
     async procurarPalavra(ponto: Ponto): Promise<void> {

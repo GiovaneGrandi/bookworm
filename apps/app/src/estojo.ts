@@ -63,3 +63,21 @@ export function emLista(nomes: readonly string[]): string {
     ? (nomes[0] ?? '')
     : `${nomes.slice(0, -1).join(', ')} e ${nomes[nomes.length - 1]}`;
 }
+
+/** O vão entre o grifo tocado e o balão da nota: cabe a ponta do balão (a validar). */
+export const VAO_DO_BALAO = 18;
+
+/**
+ * Onde o balão da nota pousa: acima do grifo, como um bilhete preso à linha; perto do alto da
+ * tela, abaixo dele. Nota longa demais para os dois lados fica dentro da tela, entre `topo` e `base`.
+ */
+export function lugarDoBalao(b: { toque: number; altura: number; topo: number; base: number }): {
+  top: number;
+  acima: boolean;
+} {
+  const acima = b.toque - VAO_DO_BALAO - b.altura;
+  if (acima >= b.topo) return { top: acima, acima: true };
+  const abaixo = b.toque + VAO_DO_BALAO;
+  if (abaixo + b.altura <= b.base) return { top: abaixo, acima: false };
+  return { top: Math.max(b.topo, b.base - b.altura), acima: false };
+}

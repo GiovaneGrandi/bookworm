@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { aoSelecionar, emLista, juntarNota, verbeteComoNota } from '../src/estojo';
+import { aoSelecionar, emLista, juntarNota, lugarDoBalao, verbeteComoNota } from '../src/estojo';
 
 const locator = { href: 'a.xhtml', type: 'application/xhtml+xml' };
 const selecao = { trecho: 'casmurro', locator };
@@ -65,5 +65,29 @@ describe('as folhas do estojo soltam o teclado', () => {
     for (const [nome, fonte] of comTeclado) {
       expect(fonte, nome).toMatch(/Keyboard\.dismiss\(\)/);
     }
+  });
+});
+
+describe('o balão da nota, ao tocar num grifo anotado', () => {
+  const tela = { topo: 40, base: 760 };
+
+  it('fica acima do grifo quando cabe, com a ponta apontando para baixo', () => {
+    expect(lugarDoBalao({ toque: 500, altura: 120, ...tela })).toEqual({
+      top: 500 - 18 - 120,
+      acima: true,
+    });
+  });
+
+  it('perto do alto da tela, desce para baixo do grifo', () => {
+    expect(lugarDoBalao({ toque: 100, altura: 120, ...tela })).toEqual({
+      top: 100 + 18,
+      acima: false,
+    });
+  });
+
+  it('nota longa que não cabe em lugar nenhum fica dentro da tela', () => {
+    const lugar = lugarDoBalao({ toque: 120, altura: 700, ...tela });
+    expect(lugar.top).toBeGreaterThanOrEqual(tela.topo);
+    expect(lugar.top + 700).toBeLessThanOrEqual(tela.base);
   });
 });

@@ -109,7 +109,7 @@ Leitor (primária), Autor (como origem do conteúdo).
 - `RN-02.14` Notificações de engajamento da própria plataforma são suprimidas durante uma sessão ativa (P3) e reagendadas para depois do encerramento.
 - `RN-02.14a` A mesma supressão vale para conquistas obtidas durante a leitura, incluindo o cumprimento da meta diária: elas são registradas na hora, ficam pendentes em silêncio e só aparecem na fronteira natural seguinte — fim de capítulo ou encerramento da sessão (`RN-04.10b`, `RN-04.10c`). **O fim de capítulo é a única pausa em que o leitor pode receber uma comemoração**, porque a interrupção do fluxo já foi feita pelo próprio texto, não pelo app.
 - `RN-02.15` Nenhum elemento do leitor exibe velocidade de leitura em tempo real. A comparação com o histórico aparece apenas na abertura e no encerramento da sessão, no formato definido em `06`.
-- `RN-02.16` Preferências de tipografia (fonte, corpo, entrelinha, margem, alinhamento, tema) são por conta e sincronizadas, não por obra.
+- `RN-02.16` Preferências de tipografia (fonte, corpo, entrelinha, margem, alinhamento, tema) são por conta e sincronizadas, não por obra. O alinhamento padrão é à esquerda, sem hifenização. O justificado, com hifenização, fica à escolha no painel: com ele, uma palavra partida no fim da linha faz a alça da seleção do Android saltar para a linha vizinha, porque a seleção avança por palavra inteira.
 - `RN-02.17` O leitor oferece os temas de fundo claro, sépia, escuro e preto puro (OLED). Estes são temas de leitura, distintos dos temas cosméticos de card de compartilhamento (`08`).
 
 **Iluminação e conforto de leitura**
@@ -158,7 +158,7 @@ O produto pede que o leitor grife, anote e consulte (`RN-03.17`), mas nada disso
 **Interações qualitativas**
 
 - `RN-02.18` Destaque: seleção de texto com escolha entre 4 cores (a validar), com nota opcional acoplada. Um destaque com nota conta como **um** destaque e **uma** anotação para fins de métrica.
-- `RN-02.19` Anotação de margem: texto livre de até 2.000 caracteres (a validar), vinculado a uma posição ou a um destaque.
+- `RN-02.19` Anotação de margem: texto livre de até 2.000 caracteres (a validar), vinculado a uma posição ou a um destaque. Tocar num grifo que tem nota mostra a nota num bilhete de papel vegetal preso ao trecho (acima dele; abaixo, perto do alto da tela), com a faixa da cor do grifo; "Editar" abre o estojo do grifo, e tocar fora guarda o bilhete. Grifo sem nota abre o estojo direto.
 - `RN-02.20` Dicionário interno: consulta offline por dicionário embarcado, com queda para consulta online quando o verbete não existir localmente. A consulta nunca navega para fora do leitor — abre em painel sobreposto.
 - `RN-02.21` Destaques, anotações e consultas ao dicionário são registrados com posição, timestamp e id de sessão, porque alimentam a Leitura Consciente (`03`) e o analytics do autor (`09`).
 - `RN-02.22` Destaques e anotações são **privados por padrão**. O leitor pode tornar um destaque público individualmente; destaques públicos alimentam o agregado "frases mais grifadas" visto pelo autor. O agregado exibido ao autor é sempre anônimo e sujeito a k-anonimato (ver `RN-09.14`).
