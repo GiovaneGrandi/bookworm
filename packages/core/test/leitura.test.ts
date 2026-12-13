@@ -552,6 +552,10 @@ describe('rolando, a borda do capítulo passa ao vizinho (RN-02.16h)', () => {
   it('no fim, puxar para baixo é voltar a ler o que passou, não trocar de capítulo', () => {
     expect(passagemNaBorda({ noFim: true, noComeco: false }, 200)).toBeNull();
   });
+  it('se a folha rolou durante o toque, era leitura, não puxão além da borda', () => {
+    expect(passagemNaBorda({ noFim: true, noComeco: false }, -300, true)).toBeNull();
+    expect(passagemNaBorda({ noFim: false, noComeco: true }, 300, true)).toBeNull();
+  });
   it('capítulo que cabe numa tela: a direção decide', () => {
     const curto = { noFim: true, noComeco: true };
     expect(passagemNaBorda(curto, -120)).toBe('avancar');

@@ -419,12 +419,15 @@ export const PUXAO_DA_BORDA_DP = 72;
 /**
  * Rolando, cada capítulo do EPUB é uma folha à parte, e a rolagem para na borda dela. Puxar além
  * do fim avança ao capítulo seguinte; além do começo, volta ao anterior (RN-02.16h). `bordas` é
- * onde a folha estava quando o dedo pousou; `deslocamentoY` é o caminho do dedo (negativo = subiu).
+ * onde a folha estava quando o dedo pousou; `deslocamentoY` é o caminho do dedo (negativo = subiu);
+ * `rolou` diz se a folha se moveu durante o toque: aí era leitura, nunca puxão além da borda.
  */
 export function passagemNaBorda(
   bordas: { noFim: boolean; noComeco: boolean },
-  deslocamentoY: number
+  deslocamentoY: number,
+  rolou = false
 ): 'avancar' | 'voltar' | null {
+  if (rolou) return null;
   if (bordas.noFim && deslocamentoY <= -PUXAO_DA_BORDA_DP) return 'avancar';
   if (bordas.noComeco && deslocamentoY >= PUXAO_DA_BORDA_DP) return 'voltar';
   return null;

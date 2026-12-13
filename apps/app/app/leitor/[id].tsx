@@ -38,10 +38,9 @@ import Animated, { useAnimatedStyle, useReducedMotion, withTiming } from 'react-
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { StyleSheet, useUnistyles } from 'react-native-unistyles';
 import {
-  type BordasDaFolha,
-  bordasDaFolha,
-  caminhoDoToque,
   irAoFimDaFolha,
+  toqueNovo,
+  toquesAnotados,
   vigiarToques,
 } from '../../modules/leitor-nativo/src';
 import { BwAncora } from '../../src/componentes/BwAncora';
@@ -310,11 +309,12 @@ function LeitorDaObra({ obra }: { obra: Obra }) {
     });
 
   // Rolando, cada capítulo é uma folha e a rolagem para na borda dela (RN-02.16h). Este gesto só
-  // observa o pouso do dedo (nunca ativa, para não cancelar a rolagem): se a folha já estava no
-  // fim ou no começo, o app lê o caminho que a própria página anotou ao soltar, e um puxão além
-  // da borda passa ao capítulo vizinho.
+  // observa o pouso do dedo (nunca ativa, para não cancelar a rolagem). A folha tocada mede, no
+  // próprio toque, se estava na borda, quanto o dedo andou e se ela rolou; o app lê essa anotação
+  // e, se foi um puxão parado além da borda, passa ao capítulo vizinho.
   const href = locator?.href;
   const voltouSubindo = useRef(false);
+  const toqueTratado = useRef('');
   useEffect(() => {
     if (!p.rolagem || !href) return;
     vigiarToques();
@@ -323,12 +323,14 @@ function LeitorDaObra({ obra }: { obra: Obra }) {
       irAoFimDaFolha(href);
     }
   }, [p.rolagem, href]);
-  async function esperarPuxao(folha: string, bordas: BordasDaFolha) {
+  async function esperarPuxao(antes: Record<string, number>) {
     for (let i = 0; i < 30; i++) {
       await new Promise((r) => setTimeout(r, 120));
-      const caminho = await caminhoDoToque(folha, bordas.toques);
-      if (caminho === null) continue;
-      const acao = passagemNaBorda(bordas, caminho);
+      const toque = await toqueNovo(antes);
+      if (!toque) continue;
+      if (toque.id === toqueTratado.current) return; // outro toque já agiu sobre esta anotação
+      toqueTratado.current = toque.id;
+      const acao = passagemNaBorda(toque, toque.caminho, toque.rolou);
       if (acao === 'avancar') readium.current?.goForward();
       else if (acao === 'voltar') {
         voltouSubindo.current = true;
@@ -341,10 +343,8 @@ function LeitorDaObra({ obra }: { obra: Obra }) {
     .enabled(p.rolagem && !controles && !painel && !estojo.aberto)
     .runOnJS(true)
     .onTouchesDown((e) => {
-      if (e.numberOfTouches !== 1 || !href) return; // dois dedos é pinça
-      bordasDaFolha(href).then((bordas) => {
-        if (bordas && (bordas.noFim || bordas.noComeco)) esperarPuxao(href, bordas);
-      });
+      if (e.numberOfTouches !== 1) return; // dois dedos é pinça
+      toquesAnotados().then(esperarPuxao);
     });
 
   // Paginado, o gesto nativo deixa o Readium virar a página por arrasto junto do toque no meio.
