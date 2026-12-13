@@ -26,6 +26,7 @@ type LeitorNativo = {
   baixarIdioma(idioma: string): Promise<void>;
   traduzir(texto: string, de: string, para: string): Promise<string>;
   rodarNasPaginas(js: string): Promise<string[]>;
+  travarDeslizeLateral?(ligado: boolean): Promise<void>;
   addListener<K extends keyof Eventos>(evento: K, ouvinte: Eventos[K]): Assinatura;
 };
 
@@ -165,6 +166,14 @@ const VIGIA = `
       };
     }, { capture: true, passive: true });
   }`;
+
+/**
+ * Rolando, o deslize lateral não troca de capítulo: só se passa o texto de cima para baixo
+ * (RN-02.16h). Vale para as folhas montadas agora; repetir é inofensivo.
+ */
+export async function travarDeslizeLateral(ligado: boolean): Promise<void> {
+  await nativo?.travarDeslizeLateral?.(ligado).catch(() => {});
+}
 
 /** Põe o vigia dos toques nas folhas montadas; repetir é inofensivo. */
 export async function vigiarToques(): Promise<void> {

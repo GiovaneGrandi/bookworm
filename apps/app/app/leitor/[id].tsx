@@ -41,6 +41,7 @@ import {
   irAoFimDaFolha,
   toqueNovo,
   toquesAnotados,
+  travarDeslizeLateral,
   vigiarToques,
 } from '../../modules/leitor-nativo/src';
 import { BwAncora } from '../../src/componentes/BwAncora';
@@ -315,6 +316,12 @@ function LeitorDaObra({ obra }: { obra: Obra }) {
   const href = locator?.href;
   const voltouSubindo = useRef(false);
   const toqueTratado = useRef('');
+  useEffect(() => {
+    travarDeslizeLateral(p.rolagem);
+    return () => {
+      travarDeslizeLateral(false);
+    };
+  }, [p.rolagem]);
   useEffect(() => {
     if (!p.rolagem || !href) return;
     vigiarToques();

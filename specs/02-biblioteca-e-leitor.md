@@ -137,6 +137,7 @@ O conforto visual é decisão de design declarada na superfície do leitor, não
 - `RN-02.16h` **Passar o texto: virar páginas ou rolar.** O leitor oferece dois jeitos de avançar no texto: **virar páginas** (o padrão) e **rolar**, descendo o texto de forma contínua. É preferência de leitura como as demais (`RN-02.16`): da conta, não da obra. Rolando:
   - as bordas deixam de virar página, e os ajustes que só existem para a virada (jeito de virar, zonas de toque) saem do painel até a leitora voltar às páginas;
   - o toque na faixa central continua abrindo os controles (`RN-02.13`);
+  - o texto só passa **de cima para baixo e de baixo para cima**: deslizar para o lado não vira página nem troca de capítulo;
   - a rolagem **atravessa os capítulos**: o EPUB guarda cada capítulo numa folha à parte, e a rolagem para na borda dela; puxar além do fim passa ao capítulo seguinte, pelo começo, e puxar além do começo volta ao anterior, pelo fim. Um arrasto curto na borda não troca de capítulo;
   - a posição continua sendo o locator (`RN-02.9`), e tempo ativo, volume em caracteres, meta, ofensiva e Leitura Consciente contam exatamente como nas páginas (`03`), porque nenhum deles depende de virada;
   - **aviso obrigatório:** a métrica de **páginas viradas** (`RN-03.37`) só existe no jeito de virar páginas. Enquanto "Rolar" estiver escolhido, o painel mostra, logo abaixo da opção, que as páginas lidas não são contadas rolando, e que tempo e progresso do livro continuam valendo. O aviso não pede confirmação nem bloqueia a escolha: informa.
@@ -335,6 +336,7 @@ Dado que estou lendo com "Passar o texto: Virar páginas"
 Quando escolho "Rolar" no painel
 Então desço o texto de forma contínua, na mesma posição em que estava
 E as bordas deixam de virar página, mas o toque no centro ainda abre os controles
+E deslizar para o lado não muda nada: nem a página, nem o capítulo
 E ao puxar além do fim de um capítulo, a leitura segue no começo do seguinte
 E logo abaixo da opção aparece o aviso de que as páginas lidas não são contadas rolando
 E o tempo de leitura e o progresso do livro continuam contando
