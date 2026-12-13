@@ -45,6 +45,13 @@ O `build` compila e instala o app (a primeira vez leva de 5 a 15 minutos). O scr
 ### No dia a dia
 
 - **Windows:** `testar-no-emulador.bat` · **macOS:** `./testar-no-emulador.sh`
+- O emulador recebe o projeto como um todo: a `main` com todos os PRs abertos juntos, e não só a branch em uso na sua pasta. O script monta essa versão em `../bw-todos`, uma segunda pasta do mesmo repositório (um `git worktree`), refeita a cada vez. A sua pasta de trabalho não muda, e nada dessa junção vai para o GitHub. A montagem fica em `scripts/integrar.mjs`.
+  - **Ordem:** os PRs entram do mais novo para o mais antigo. Um PR empilhado sobre outro já traz o de baixo.
+  - **O que fica de fora:** PR que conflita com o que já entrou fica de fora, e o script diz qual e em que arquivos. Ficam de fora também os PRs do Dependabot e os vindos de fora do repositório.
+  - **Requisito:** listar os PRs exige o `gh` instalado e logado (`gh auth login`). Sem ele, entra só a `main`.
+  - **A primeira vez é lenta:** a pasta nova instala as dependências e compila o app do zero.
+- `aqui` abre o código da sua pasta, na branch em que ela estiver, como antes: `testar-no-emulador.bat aqui` (ou `aqui build`).
+- Antes de abrir, o script fecha um Metro que já esteja rodando, porque ele poderia estar entregando o código de outra pasta.
 - O script deixa o app na versão do código antes de abrir. Se o `pnpm-lock.yaml` mudou (depois de um `git pull`, por exemplo), ele roda o `pnpm install`. Se mudou alguma peça que só chega ao aparelho compilando (dependências, o `app.json`, um plugin em `apps/app/plugins/` ou um patch), ele recompila e reinstala o app. Para isso, para o Metro antes. A verificação fica em `scripts/estado-do-app.mjs`.
 - Mudança só de JavaScript não precisa disso: chega pelo Metro. Na janela do Metro, `r` recarrega.
 - `build` força a recompilação, para uma mudança nativa que a verificação não vê (como mexer à mão em `apps/app/android/`).
