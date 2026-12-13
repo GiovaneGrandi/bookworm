@@ -1,4 +1,4 @@
-import { CORES_DE_GRIFO } from '@bookworm/core';
+import { CORES_DE_GRIFO, HUMORES } from '@bookworm/core';
 import { getTableConfig } from 'drizzle-orm/sqlite-core';
 import { describe, expect, it } from 'vitest';
 import { MIGRACOES } from '../src/dados/migracoes';
@@ -12,6 +12,7 @@ import {
   parede,
   paredeObra,
   preferenciasLeitura,
+  sessao,
 } from '../src/dados/schema';
 
 /** Colunas de cada CREATE TABLE das migrações, na ordem declarada. */
@@ -54,6 +55,7 @@ describe('o esquema Drizzle e as migrações SQL descrevem o mesmo banco', () =>
     ligacao,
     destaque,
     consultaDicionario,
+    sessao,
   ]) {
     const { name, columns } = getTableConfig(tabela);
     it(`${name}: mesmas colunas`, () => {
@@ -97,5 +99,20 @@ describe('grifos e consultas do leitor (RN-02.18 a RN-02.22)', () => {
       const criacao = sql.split(`CREATE TABLE ${tabela} (`)[1]?.split(');')[0];
       expect(criacao).toMatch(/obra_id TEXT NOT NULL REFERENCES obra\(id\) ON DELETE CASCADE/);
     }
+  });
+});
+
+describe('sessões de leitura e o comentário ao fim (RN-03.33)', () => {
+  const sql = MIGRACOES.join('\n');
+  const criacao = sql.split('CREATE TABLE sessao (')[1]?.split(');')[0] ?? '';
+  it('o humor só aceita as cinco palavras do núcleo, ou nada', () => {
+    const palavras = HUMORES.map((h) => `'${h}'`).join(', ');
+    expect(criacao).toContain(`humor TEXT CHECK (humor IN (${palavras}))`);
+  });
+  it('apagar o livro apaga as sessões dele', () => {
+    expect(criacao).toMatch(/obra_id TEXT NOT NULL REFERENCES obra\(id\) ON DELETE CASCADE/);
+  });
+  it('a sessão em curso não tem fim: é o que marca a órfã ao reabrir o app', () => {
+    expect(criacao).toMatch(/encerrada_em INTEGER,/);
   });
 });

@@ -1,5 +1,6 @@
 import {
-  abrirParaLer,
+  abrirNoLeitor,
+  aoIniciarSessao,
   type IndiceEpub,
   obraComMesmoArquivo,
   porEmPausa,
@@ -54,9 +55,14 @@ function buscar(id: string): Obra {
   return o;
 }
 
-/** Abrir no leitor: a obra vai a "lendo" e pousa na mesa (RN-02.6, RN-DV.4). */
+/** Abrir no leitor não é ler (RN-03.5): só o livro já em leitura sobe para o alto da mesa. */
 export function marcarAberta(id: string): void {
-  salvar(abrirParaLer(buscar(id), Date.now()));
+  salvar(abrirNoLeitor(buscar(id), Date.now()));
+}
+
+/** A sessão começou: a obra vai a "lendo" e pousa na mesa (RN-02.6, RN-DV.4). */
+export function marcarLendo(id: string): void {
+  salvar(aoIniciarSessao(buscar(id), Date.now()));
 }
 
 export function pausar(id: string): void {

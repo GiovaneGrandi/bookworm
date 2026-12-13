@@ -130,6 +130,26 @@ export const MIGRACOES: readonly string[] = [
   DROP TABLE preferencias_leitura;
   ALTER TABLE preferencias_nova RENAME TO preferencias_leitura;
   `,
+  // RN-03.5, RN-TEL.1: a sessão de leitura. Sem fim é a sessão em curso (ou órfã, ao reabrir o
+  // app); o humor e o comentário (RN-03.33) são da leitora e ficam fora de qualquer métrica.
+  `
+  CREATE TABLE sessao (
+    id TEXT PRIMARY KEY NOT NULL,
+    obra_id TEXT NOT NULL REFERENCES obra(id) ON DELETE CASCADE,
+    dia TEXT NOT NULL,
+    iniciada_em INTEGER NOT NULL,
+    encerrada_em INTEGER,
+    tempo_ativo_ms INTEGER NOT NULL DEFAULT 0,
+    curta INTEGER NOT NULL DEFAULT 1,
+    motivo TEXT CHECK (motivo IN ('saida', 'encerrar', 'timeout', 'troca', 'virada', 'orfa')),
+    pagina_inicio INTEGER,
+    pagina_fim INTEGER,
+    humor TEXT CHECK (humor IN ('absorto', 'tranquilo', 'disperso', 'cansado', 'emocionado')),
+    comentario TEXT,
+    comentado_em INTEGER
+  );
+  CREATE INDEX sessao_da_obra ON sessao (obra_id, iniciada_em);
+  `,
 ];
 
 export function migrar(banco: SQLiteDatabase): void {

@@ -1,7 +1,9 @@
 import {
+  type AjustesDaMesa,
   type EstudosPorObra,
   gerarUlid,
   limparNomeDePredefinicao,
+  normalizarAjustesDaMesa,
   normalizarEstojo,
   normalizarEstudos,
   normalizarPredefinicoes,
@@ -46,6 +48,8 @@ const LINHA_DAS_PREDEFINICOES = 2;
 const LINHA_DO_ESTOJO = 3;
 // O modo estudo, por obra (RN-02.29): só a preferência, nunca texto traduzido (RN-02.37).
 const LINHA_DO_ESTUDO = 4;
+// Os ajustes da mesa: início manual da sessão (RN-03.5d) e comentário ao fim (RN-03.33a).
+const LINHA_DA_MESA = 5;
 
 function gravarLinha(id: number, valor: unknown): void {
   const dados = JSON.stringify(valor);
@@ -83,6 +87,29 @@ export function tirarPredefinicao(atuais: Predefinicao[], id: string): void {
     LINHA_DAS_PREDEFINICOES,
     atuais.filter((p) => p.id !== id)
   );
+}
+
+/** Os ajustes da mesa, ao vivo: o leitor e a tela de Ajustes leem o mesmo registro. */
+export function useAjustesDaMesa(): AjustesDaMesa {
+  const { data } = useLiveQuery(
+    db.select().from(preferenciasLeitura).where(eq(preferenciasLeitura.id, LINHA_DA_MESA))
+  );
+  const linha = data?.[0];
+  return normalizarAjustesDaMesa(linha ? lerJson(linha.dados) : null);
+}
+
+/** Lidos uma vez, sem esperar a consulta ao vivo: o leitor decide ao montar se abre travado. */
+export function lerAjustesDaMesa(): AjustesDaMesa {
+  const linha = db
+    .select()
+    .from(preferenciasLeitura)
+    .where(eq(preferenciasLeitura.id, LINHA_DA_MESA))
+    .get();
+  return normalizarAjustesDaMesa(linha ? lerJson(linha.dados) : null);
+}
+
+export function mudarAjustesDaMesa(mudanca: Partial<AjustesDaMesa>): void {
+  gravarLinha(LINHA_DA_MESA, { ...lerAjustesDaMesa(), ...mudanca });
 }
 
 /** O que o estojo lembra: o último idioma da tradução e se o guia já foi visto. */
