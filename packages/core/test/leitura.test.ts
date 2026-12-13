@@ -1,11 +1,13 @@
 import { describe, expect, it } from 'vitest';
 import {
   ABAS_DO_PAINEL,
+  AVISO_DA_ROLAGEM,
   acaoDoToque,
   aplicar,
   assinaturaDoTexto,
   CARTELA_DE_TEMPERATURA,
   cabeMaisUmaPredefinicao,
+  contaPaginasViradas,
   corDaTemperatura,
   corpoEfetivo,
   entrelinhaEfetiva,
@@ -516,5 +518,17 @@ describe('Painel em fichário: a cartela de luz, a régua de brilho e as etiquet
     expect(cabeMaisUmaPredefinicao(0)).toBe(true);
     expect(cabeMaisUmaPredefinicao(2)).toBe(true);
     expect(cabeMaisUmaPredefinicao(3)).toBe(false);
+  });
+});
+
+describe('passar o texto rolando (RN-02.16h, RN-03.37)', () => {
+  it('páginas viradas só contam virando páginas', () => {
+    expect(contaPaginasViradas(PADRAO_LEITURA)).toBe(true);
+    expect(contaPaginasViradas({ ...PADRAO_LEITURA, rolagem: true })).toBe(false);
+  });
+
+  it('o aviso diz o que deixa de contar e o que continua valendo', () => {
+    expect(AVISO_DA_ROLAGEM).toMatch(/páginas lidas não são contadas/);
+    expect(AVISO_DA_ROLAGEM).toMatch(/tempo de leitura e o progresso do livro/);
   });
 });

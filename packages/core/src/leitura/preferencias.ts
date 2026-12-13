@@ -405,6 +405,18 @@ export function acaoDoToque(x: number, zonas: ZonasDeToque, rolando = false): Ac
   return x < FAIXA_CENTRAL[0] ? 'voltar' : 'avancar';
 }
 
+/**
+ * Páginas viradas (RN-03.37, métrica futura) só existem virando páginas: rolando não há página a
+ * virar, e a métrica nunca estima. Tempo, caracteres e páginas canônicas valem nos dois jeitos.
+ */
+export function contaPaginasViradas(p: PreferenciasLeitura): boolean {
+  return !p.rolagem;
+}
+
+/** O aviso sob a opção "Rolar" do painel (RN-02.16h): informa, não pede confirmação. */
+export const AVISO_DA_ROLAGEM =
+  'Rolando, as páginas lidas não são contadas. O tempo de leitura e o progresso do livro continuam valendo.';
+
 /** A virada desliza só se a leitora quer e se o retorno sensorial está ligado (RN-02.17f). */
 export function viradaAnimada(p: PreferenciasLeitura): boolean {
   return p.virada === 'deslizar' && p.retornoSensorial;

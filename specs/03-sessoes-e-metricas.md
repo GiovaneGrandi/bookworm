@@ -136,6 +136,7 @@ Métricas geram moeda com valor real (`07`), então precisam de barreira. Todas 
 - `RN-03.34` Cada idioma ganha uma **trilha própria**: tempo ativo, obras e volume lido. O volume conta **só o texto original**; a tradução do tutor nunca soma volume. A trilha é tipografia (`P-11`), nunca gráfico.
 - `RN-03.35` A trilha tem **dois ritmos: com tutor e sem tutor.** O ritmo sem tutor é o principal, porque é o sinal honesto de progresso no idioma. Conta como "com tutor" todo intervalo com o modo estudo ligado, visível ou dobrado. O ritmo de sessão em outro idioma **não entra** na média de ritmo geral nem na baseline do Ghost Reader (`RN-06.4`): ler com tutor é mais lento por natureza e distorceria os dois.
 - `RN-03.36` **Registrar desde já, mostrar depois.** As telas da trilha chegam junto com as métricas da leitura comum, mas o idioma da obra e o tempo com tutor são registrados desde o primeiro dia do modo estudo (`RN-TEL.62`), para a trilha já nascer com histórico.
+- `RN-03.37` **Páginas viradas (métrica futura).** Além das páginas canônicas (`RN-03.2`), que derivam de caracteres e valem em qualquer jeito de leitura, o produto vai contar **páginas viradas**: as páginas da paginação real do leitor que a leitora de fato virou. Essa métrica **só existe no jeito de virar páginas** (`RN-02.16h`): trechos lidos rolando não geram páginas viradas, e a métrica nunca estima o que teria sido virado. Para isso, cada intervalo de sessão registra, desde já, o jeito em que foi lido (virar ou rolar). A leitora é avisada no próprio ajuste (`RN-02.16h`).
 
 ---
 
@@ -309,4 +310,5 @@ E em nenhum momento sou acusado de fraude
 | `Q-03.3` | ✅ **Resolvida.** Os rótulos de qualidade foram substituídos pelos estilos Focado / Metódico / Equilibrado (`RN-03.22`), que descrevem em vez de julgar. Resta validar os nomes com usuários. |
 | `Q-03.4` | O idle de 90 s é adequado para poesia e textos densos, em que parar longamente é leitura legítima? Considerar timeout maior para obras marcadas como poesia. |
 | `Q-03.5` | Haverá detecção de leitura em voz alta ou leitura acompanhada (mais de uma pessoa)? Fora de escopo nesta versão. |
+| `Q-03.7` | Quando a métrica de páginas viradas (`RN-03.37`) existir, como mostrar quem alterna entre virar páginas e rolar dentro da mesma obra, sem que o número pareça menor do que a leitura foi? |
 | `Q-03.6` | O usuário poderá registrar leitura de livro físico manualmente? Isso ampliaria muito o público-alvo, mas abre um vetor de fraude que nenhuma regra deste módulo consegue fechar. |
