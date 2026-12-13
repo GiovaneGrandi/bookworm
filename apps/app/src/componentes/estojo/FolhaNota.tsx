@@ -1,6 +1,6 @@
 import { NOTA_MAX } from '@bookworm/core';
-import { useState } from 'react';
-import { TextInput } from 'react-native';
+import { useEffect, useState } from 'react';
+import { Keyboard, TextInput } from 'react-native';
 import { StyleSheet, useUnistyles } from 'react-native-unistyles';
 import { tipo } from '../../tema/tipografia';
 import { BwBotao } from '../BwBotao';
@@ -23,6 +23,8 @@ export function FolhaNota({
 }) {
   const { theme } = useUnistyles();
   const [texto, setTexto] = useState(nota ?? '');
+  // O campo abre o teclado sozinho; ao guardar, apagar ou fechar, a folha some e o teclado vai junto.
+  useEffect(() => () => Keyboard.dismiss(), []);
   return (
     <BwFolhaDoEstojo
       titulo="Nota a lápis"

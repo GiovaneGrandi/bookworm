@@ -53,3 +53,17 @@ describe('o que vai para a nota', () => {
     expect(emLista(['italiano'])).toBe('italiano');
   });
 });
+
+describe('as folhas do estojo soltam o teclado', () => {
+  it('folha com campo que abre o teclado sozinho o fecha ao sair', async () => {
+    const { readdirSync, readFileSync } = await import('node:fs');
+    const pasta = new URL('../src/componentes/estojo/', import.meta.url);
+    const comTeclado = readdirSync(pasta)
+      .map((nome) => [nome, readFileSync(new URL(nome, pasta), 'utf8')] as const)
+      .filter(([, fonte]) => /autoFocus/.test(fonte));
+    expect(comTeclado.length).toBeGreaterThan(0);
+    for (const [nome, fonte] of comTeclado) {
+      expect(fonte, nome).toMatch(/Keyboard\.dismiss\(\)/);
+    }
+  });
+});
