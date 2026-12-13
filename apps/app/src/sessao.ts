@@ -1,3 +1,5 @@
+import type { AjustesDaMesa } from '@bookworm/core';
+
 // O que a sessão de leitura mostra: o dia a que pertence, a hora na ficha de início e o tempo
 // no cartão ao encerrar. Sem I/O: o leitor e os testes usam as mesmas funções.
 
@@ -31,4 +33,11 @@ export function minutosLidos(ms: number): string {
 export function trechoLido(inicio: number | null, fim: number | null): string | null {
   if (inicio === null) return null;
   return fim === null || fim === inicio ? `p. ${inicio}` : `p. ${inicio} → ${fim}`;
+}
+
+/** O que a placa dos Ajustes anuncia na mesa: a etiqueta e o estado das duas chaves (RN-DS.12). */
+export function rotuloDosAjustes(a: AjustesDaMesa): string {
+  const inicio = a.inicioManual ? 'à mão' : 'automático';
+  const comentario = a.pedirComentario ? 'ligado' : 'desligado';
+  return `Ajustes. Início da sessão ${inicio}; comentário ao encerrar ${comentario}.`;
 }

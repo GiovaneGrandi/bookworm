@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { diaLocal, minutosLidos, quandoNaFicha, trechoLido } from '../src/sessao';
+import { diaLocal, minutosLidos, quandoNaFicha, rotuloDosAjustes, trechoLido } from '../src/sessao';
 
 describe('Sessão · o dia e a hora na ficha de início', () => {
   it('o dia é o do fuso do aparelho, com zero à esquerda', () => {
@@ -37,5 +37,16 @@ describe('Sessão · o trecho lido, na aba Leituras', () => {
     expect(trechoLido(205, 201)).toBe('p. 205 → 201');
     expect(trechoLido(null, 12)).toBeNull();
     expect(trechoLido(3, null)).toBe('p. 3');
+  });
+});
+
+describe('Sessão · o que a placa dos Ajustes anuncia na mesa', () => {
+  it('diz o estado das duas chaves', () => {
+    expect(rotuloDosAjustes({ inicioManual: true, pedirComentario: true })).toBe(
+      'Ajustes. Início da sessão à mão; comentário ao encerrar ligado.'
+    );
+    expect(rotuloDosAjustes({ inicioManual: false, pedirComentario: false })).toBe(
+      'Ajustes. Início da sessão automático; comentário ao encerrar desligado.'
+    );
   });
 });

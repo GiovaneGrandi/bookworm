@@ -51,6 +51,20 @@ export const arte = {
     atual: '#e2c06a',
     apagado: 'rgba(232,220,196,0.3)',
   },
+  /** Os Ajustes na mesa: uma placa de baquelite com as duas chaves da sessão (rodada de 13/12). */
+  placa: {
+    baquelite: ['#6a352d', '#4a2420'] as [string, string],
+    aresta: '#2c1512',
+    brilho: comAlfa('#9a5a4c', 0.6),
+    parafuso: '#c9a650',
+    fenda: '#7d6228',
+    base: '#8d877a',
+    poco: '#6d685d',
+    alavanca: '#efe6d2',
+    tira: '#efe6d2',
+    lapis: '#5f5949',
+    sombra: [comAlfa('#000000', 0.55), comAlfa('#000000', 0)] as [string, string],
+  },
   /** A biblioteca na mesa: três lombadas em pé, cada uma com uma faixa (rodada de ícones, 22/11). */
   lombadas: {
     livros: [
