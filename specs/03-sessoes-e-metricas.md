@@ -141,7 +141,7 @@ Métricas geram moeda com valor real (`07`), então precisam de barreira. Todas 
 - `RN-03.33` Ao encerrar uma sessão por saída do leitor ou por Encerrar sessão, o app oferece um **cartão de comentário**: um campo de texto livre e uma escolha rápida de **como foi a leitura**, entre cinco palavras em carimbos — *absorto*, *tranquilo*, *disperso*, *cansado*, *emocionado* — de que se escolhe no máximo uma, e tocar de novo desmarca. As duas partes são opcionais e independentes, e o cartão tem sempre um caminho de **pular** sem resposta. Encerramento por timeout, troca de obra ou virada do dia não abre o cartão, porque o leitor não está ali para respondê-lo.
 - `RN-03.33a` O pedido é **ligável e desligável** nos Ajustes da mesa, e vem ligado por padrão *(a validar)*. Desligado, nenhuma sessão abre o cartão; o comentário continua possível depois, pela aba Leituras da ficha do livro.
 - `RN-03.33b` Sessão `curta` (`RN-03.7`) não abre o cartão: um comentário pedido depois de um minuto é atrito sem conteúdo.
-- `RN-03.33c` O comentário e o humor pertencem à sessão e aparecem na aba **Leituras** da ficha do livro, em ordem cronológica. São dados da leitora: **não** entram em Leitura Consciente, antifraude, moeda nem ofensiva, e pular nunca custa nada.
+- `RN-03.33c` A aba **Leituras** da ficha do livro lista **todas** as sessões encerradas daquela obra, da mais nova à mais antiga, cada uma com o dia, o tempo ativo e o trecho lido (página de início e de fim); o humor e o comentário aparecem quando houver. Sessão sem resposta no cartão também entra (decisão de 13/12/2026). O comentário e o humor pertencem à sessão. São dados da leitora: **não** entram em Leitura Consciente, antifraude, moeda nem ofensiva, e pular nunca custa nada.
 
 ---
 
