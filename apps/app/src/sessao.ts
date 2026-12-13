@@ -16,8 +16,10 @@ export function quandoNaFicha(d: Date): string {
   return `${SEMANA[d.getDay()]}, ${d.getDate()} ${MESES[d.getMonth()]} · ${dois(d.getHours())}:${dois(d.getMinutes())}`;
 }
 
-/** O tempo ativo, como o cartão o diz. Uma sessão mostrada nunca leu "0 min". */
+/** O tempo ativo, como o cartão o diz: segundos abaixo de um minuto, e nunca zero. */
 export function minutosLidos(ms: number): string {
+  const seg = Math.max(1, Math.round(ms / 1000));
+  if (seg < 60) return `${seg} s`;
   const min = Math.max(1, Math.round(ms / 60_000));
   if (min < 60) return `${min} min`;
   const h = Math.floor(min / 60);

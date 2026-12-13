@@ -8,8 +8,11 @@ import type { ObraNaBiblioteca } from '../biblioteca/estados';
 export const IDLE_TIMEOUT_MS = 90_000;
 /** RN-03.6 — fora do app por mais que isto, a sessão se encerra. */
 export const SESSAO_TIMEOUT_MS = 30 * 60_000;
-/** RN-03.7 — abaixo disto, a sessão é curta. */
-export const SESSAO_MINIMA_MS = 60_000;
+/**
+ * RN-03.7 — abaixo disto, a sessão é curta. Zerado por ora (13/12/2026, Q-03.8): nos testes
+ * toda sessão conta e abre o cartão; o piso será calibrado depois. O mecanismo fica.
+ */
+export const SESSAO_MINIMA_MS = 0;
 
 export type MotivoDoFim = 'saida' | 'encerrar' | 'timeout' | 'troca' | 'virada' | 'orfa';
 

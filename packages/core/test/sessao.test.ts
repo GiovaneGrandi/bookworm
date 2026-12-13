@@ -117,9 +117,10 @@ describe('sessão — fim (RN-03.6, RN-03.5b, RN-03.7)', () => {
     });
   });
 
-  it('abaixo de 60 s ativos, a sessão é curta', () => {
-    const r = encerrar(ativa(), { motivo: 'saida', mono: SESSAO_MINIMA_MS - 1, parede: 0 });
-    expect(r.encerrada?.curta).toBe(true);
+  it('por ora não há piso (Q-03.8): uma sessão de segundos já conta, não é curta', () => {
+    expect(SESSAO_MINIMA_MS).toBe(0);
+    const r = encerrar(ativa(), { motivo: 'saida', mono: 5_000, parede: 0 });
+    expect(r.encerrada?.curta).toBe(false);
   });
 
   it('encerrar sem sessão não produz registro', () => {
@@ -143,7 +144,9 @@ describe('comentário ao fim (RN-03.33)', () => {
   });
 
   it('não pede depois de sessão curta nem com a chave desligada (RN-03.33a, RN-03.33b)', () => {
-    expect(pedeComentario(fim('saida', 30_000), AJUSTES_DA_MESA_PADRAO)).toBe(false);
+    const curta = fim('saida');
+    expect(curta && pedeComentario({ ...curta, curta: true }, AJUSTES_DA_MESA_PADRAO)).toBe(false);
+    expect(pedeComentario(fim('saida', 5_000), AJUSTES_DA_MESA_PADRAO)).toBe(true);
     expect(
       pedeComentario(fim('saida'), { ...AJUSTES_DA_MESA_PADRAO, pedirComentario: false })
     ).toBe(false);

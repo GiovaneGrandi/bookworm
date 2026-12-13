@@ -33,7 +33,7 @@ export default function Ajustes() {
         />
         <Text style={estilos.explica}>
           {ajustes.pedirComentario
-            ? 'Ao encerrar uma leitura de mais de um minuto, um cartão pergunta como foi e deixa escrever algo. Sempre dá para pular.'
+            ? 'Ao encerrar uma leitura, um cartão pergunta como foi e deixa escrever algo. Sempre dá para pular.'
             : 'Nenhum cartão ao encerrar. Os comentários que já existem continuam na ficha de cada livro.'}
         </Text>
       </View>

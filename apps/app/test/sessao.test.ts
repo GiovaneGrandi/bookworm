@@ -14,8 +14,10 @@ describe('Sessão · o dia e a hora na ficha de início', () => {
 });
 
 describe('Sessão · o tempo no cartão', () => {
-  it('menos de um minuto não aparece como zero', () => {
-    expect(minutosLidos(59_000)).toBe('1 min');
+  it('menos de um minuto aparece em segundos, nunca como zero', () => {
+    expect(minutosLidos(40_000)).toBe('40 s');
+    expect(minutosLidos(300)).toBe('1 s');
+    expect(minutosLidos(59_600)).toBe('1 min');
     expect(minutosLidos(14 * 60_000 + 20_000)).toBe('14 min');
   });
 
