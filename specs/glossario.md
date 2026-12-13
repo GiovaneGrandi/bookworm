@@ -81,6 +81,7 @@ Vocabulário canônico do domínio. Todo módulo usa estes termos com este signi
 |---|---|---|
 | `PAGINA_CANONICA_CARACTERES` | 1.500 caracteres com espaços (≈250 palavras) | `03` |
 | `VIRADAS_PARA_CONTINUAR` | 2 mudanças de página depois de um salto: o leitor continuou lendo dali e o marcador anda (`RN-02.9a`) | `02` |
+| `DENTRO_DA_PAGINA` | 3/4 de página: onde "ir à página" mira, para a tela aberta começar na página pedida (`RN-02.9b`) | `02` |
 | `IDLE_TIMEOUT_SEGUNDOS` | 90 s sem interação e sem avanço de posição pausam o tempo ativo | `03` |
 | `SESSAO_TIMEOUT_MINUTOS` | 30 min de pausa encerram a sessão automaticamente | `03` |
 | `SESSAO_MINIMA_SEGUNDOS` | 60 s: abaixo disso a sessão é `curta` — conta para a meta, não gera moeda | `03` |

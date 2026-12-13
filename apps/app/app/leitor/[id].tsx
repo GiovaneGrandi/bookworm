@@ -1,6 +1,7 @@
 import {
   type Aba,
   acaoDoToque,
+  alvoDaPagina,
   aoMoverNaConsulta,
   aplicar,
   assinaturaDoTexto,
@@ -8,7 +9,6 @@ import {
   corDaTemperatura,
   type ItemDoSumario,
   idiomaDoLivro,
-  lugarDaPagina,
   type PreferenciasLeitura,
   paginaCanonica,
   paginaDoLugar,
@@ -28,6 +28,7 @@ import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import {
   BackHandler,
   Image,
+  Keyboard,
   Pressable,
   Text,
   useColorScheme,
@@ -204,6 +205,8 @@ function LeitorDaObra({ obra }: { obra: Obra }) {
     setConsulta(nova);
   };
   const saltandoAte = useRef(0);
+  // O segundo passo de um salto para um trecho noutro arquivo (ver `saltarPara`).
+  const trechoDoSalto = useRef<Locator | null>(null);
   // A busca no texto do Readium, e o achado aberto (o passador fica no rodapé enquanto houver um).
   const busca = useSearch(readium);
   const [termo, setTermo] = useState('');
@@ -412,6 +415,7 @@ function LeitorDaObra({ obra }: { obra: Obra }) {
     : Gesture.Simultaneous(toque, pinca, Gesture.Native());
 
   function fecharControles() {
+    Keyboard.dismiss();
     setPainel(null);
     setFichaEstudo(false);
     setFichaDoLivro(null);
@@ -430,8 +434,19 @@ function LeitorDaObra({ obra }: { obra: Obra }) {
     const ondeLia = posicaoDaLeitora.current;
     if (ondeLia) mudarConsulta(saltar(consultaAgora.current, ondeLia));
     saltandoAte.current = Date.now() + JANELA_DO_SALTO_MS;
+    Keyboard.dismiss();
     setFichaDoLivro(null);
     setControles(false);
+    // Um trecho (achado da busca, grifo) noutro arquivo: o Readium abre o arquivo pelo fim e não
+    // procura o trecho. Então são dois passos: o arquivo, pela fração; chegando lá, o trecho.
+    const outroArquivo = alvo.href !== posicaoDaLeitora.current?.href;
+    if (alvo.text?.highlight && outroArquivo) {
+      trechoDoSalto.current = alvo;
+      const { text: _trecho, ...soOArquivo } = alvo;
+      readium.current?.goTo(soOArquivo);
+      return;
+    }
+    trechoDoSalto.current = null;
     readium.current?.goTo(alvo);
   }
 
@@ -484,17 +499,23 @@ function LeitorDaObra({ obra }: { obra: Obra }) {
   /** Página N: no EPUB, a página canônica pelo índice; no PDF, a página do próprio arquivo. */
   function irAPagina(pagina: number) {
     if (epub) {
-      const lugar = indice && lugarDaPagina(indice, pagina);
+      const lugar = indice && alvoDaPagina(indice, pagina);
       if (lugar) saltarPara(locatorDoLugar(lugar));
     } else saltarPara(posicoesPdf[pagina - 1]);
   }
 
   function irAoSumario(item: ItemDoSumario) {
-    const [arquivoDoCapitulo] = item.href.split('#');
+    if (!epub) {
+      // No PDF, o sumário aponta para a página do arquivo: "relatorio.pdf#page=12".
+      const pagina = Number(item.href.match(/page=(\d+)/)?.[1] ?? 1);
+      saltarPara(posicoesPdf[pagina - 1] ?? posicoesPdf[0]);
+      return;
+    }
+    // Com âncora (`livro.xhtml#cap2`), o leitor vai até ela; sem, ao começo do arquivo.
     saltarPara({
-      href: arquivoDoCapitulo ?? item.href,
-      type: epub ? 'application/xhtml+xml' : 'application/pdf',
-      locations: { progression: 0 },
+      href: item.href,
+      type: 'application/xhtml+xml',
+      ...(item.href.includes('#') ? {} : { locations: { progression: 0 } }),
     });
   }
 
@@ -511,10 +532,25 @@ function LeitorDaObra({ obra }: { obra: Obra }) {
       (novo.href !== locator?.href || novo.locations?.position !== locator?.locations?.position);
     primeiraPosicao.current = false;
     posicaoDaLeitora.current = novo;
+    const trecho = trechoDoSalto.current;
+    if (doSalto && trecho && trecho.href === novo.href) {
+      trechoDoSalto.current = null;
+      saltandoAte.current = Date.now() + JANELA_DO_SALTO_MS;
+      readium.current?.goTo(trecho);
+    }
     setLocator(novo);
     // Numa consulta, o marcador só anda quando ela continua lendo do ponto novo (RN-02.9a).
+    // A posição do Readium é grossa (uma a cada mil e tantos caracteres): duas telas seguidas
+    // podem ter a mesma. Paginado, a fração dentro do capítulo diz se a tela mudou; rolando, ela
+    // muda a cada pixel, e só a posição conta.
+    const andou =
+      virou ||
+      (!doSalto &&
+        !p.rolagem &&
+        novo.href === locator?.href &&
+        novo.locations?.progression !== locator?.locations?.progression);
     let guardar = !doSalto && !consultaAgora.current;
-    if (virou && consultaAgora.current) {
+    if (andou && consultaAgora.current) {
       const r = aoMoverNaConsulta(consultaAgora.current);
       mudarConsulta(r.consulta);
       guardar = r.continuou;
@@ -703,9 +739,9 @@ function LeitorDaObra({ obra }: { obra: Obra }) {
         />
       )}
 
-      {controles && !painel && (
+      {controles && !painel && !fichaDoLivro && (
         <>
-          {/* O título, o modo estudo e os ajustes. */}
+          {/* O título, a busca, o modo estudo e os ajustes. */}
           <View style={estilos.alto}>
             <View style={[estilos.topo, { paddingTop: top + theme.esp[1] }]}>
               <Text style={estilos.tituloObra} numberOfLines={1}>

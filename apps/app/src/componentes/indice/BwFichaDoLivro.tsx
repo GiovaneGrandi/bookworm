@@ -10,7 +10,7 @@ import {
   trechoDoAchado,
 } from '@bookworm/core';
 import { useEffect, useMemo, useRef, useState } from 'react';
-import { FlatList, Image, Pressable, Text, TextInput, View } from 'react-native';
+import { FlatList, Image, Keyboard, Pressable, Text, TextInput, View } from 'react-native';
 import type { SearchResult, UseSearchResult } from 'react-native-readium';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { StyleSheet, useUnistyles } from 'react-native-unistyles';
@@ -92,7 +92,15 @@ export function BwFichaDoLivro(props: PropsDaFicha) {
           <Text style={estilos.fecharTexto}>×</Text>
         </Pressable>
       </View>
-      <BwAbasRecortadas abas={ABAS_DO_INDICE} aba={aba} papelDaAberta="papel" onAba={onTrocarAba} />
+      <BwAbasRecortadas
+        abas={ABAS_DO_INDICE}
+        aba={aba}
+        papelDaAberta="papel"
+        onAba={(nova) => {
+          Keyboard.dismiss();
+          onTrocarAba(nova);
+        }}
+      />
       <View style={estilos.ficha}>
         {aba === 'buscar' && <Buscar {...props} />}
         {aba === 'sumario' && <Sumario {...props} />}
@@ -102,7 +110,24 @@ export function BwFichaDoLivro(props: PropsDaFicha) {
   );
 }
 
-function Buscar({ epub, indice, busca, termo, onTermo, onAbrirAchado }: PropsDaFicha) {
+/**
+ * O capítulo de um ponto do livro, pelo sumário. Sem sumário, o título que o arquivo traz; com um
+ * sumário que não localiza o ponto (capítulos por âncora num arquivo só), nenhum: o título do
+ * arquivo, ali, costuma ser o do livro inteiro.
+ */
+function capituloDe(
+  sumario: ItemDoSumario[],
+  indice: Indice | null,
+  href: string,
+  progression: number | undefined,
+  tituloDoArquivo: string | undefined
+): string | undefined {
+  const posicao = indice ? posicaoEmCaracteres(indice, href, progression ?? 0) : null;
+  if (sumario.length === 0) return tituloDoArquivo;
+  return sumario[capituloAtual(sumario, posicao)]?.titulo;
+}
+
+function Buscar({ epub, indice, busca, termo, onTermo, onAbrirAchado, sumario }: PropsDaFicha) {
   const { theme } = useUnistyles();
   const lupa = iconeEmImagem(LUPA, theme.sup.papel.acento, 18);
   // Procura quando ela para de digitar; reabrir a ficha com o mesmo termo não procura de novo.
@@ -156,7 +181,12 @@ function Buscar({ epub, indice, busca, termo, onTermo, onAbrirAchado }: PropsDaF
         onEndReachedThreshold={0.5}
         contentContainerStyle={estilos.lista}
         renderItem={({ item, index }) => (
-          <Achado achado={item} indice={indice} onPress={() => onAbrirAchado(index)} />
+          <Achado
+            achado={item}
+            indice={indice}
+            sumario={sumario}
+            onPress={() => onAbrirAchado(index)}
+          />
         )}
         ListEmptyComponent={
           contagem === 'Nada encontrado' ? <NadaEncontrado termo={termo} /> : null
@@ -169,17 +199,26 @@ function Buscar({ epub, indice, busca, termo, onTermo, onAbrirAchado }: PropsDaF
 function Achado({
   achado,
   indice,
+  sumario,
   onPress,
 }: {
   achado: SearchResult;
   indice: Indice | null;
+  sumario: ItemDoSumario[];
   onPress: () => void;
 }) {
   const { locator } = achado;
   const pagina = indice
     ? paginaDoLugar(indice, locator.href, locator.locations?.progression)
     : null;
-  const onde = ondeFica(locator.title, pagina);
+  const capitulo = capituloDe(
+    sumario,
+    indice,
+    locator.href,
+    locator.locations?.progression,
+    locator.title
+  );
+  const onde = ondeFica(capitulo, pagina);
   const t = trechoDoAchado(achado);
   return (
     <Pressable
@@ -239,6 +278,7 @@ function Sumario({
   const pagina = totalDePaginas ? lerPaginaDigitada(digitada, totalDePaginas) : null;
   const atual = capituloAtual(sumario, posicao);
   const lista = useRef<FlatList<ItemDoSumario>>(null);
+  const jaRolou = useRef(false);
   return (
     <>
       <View style={estilos.cabecaDoSumario}>
@@ -288,7 +328,10 @@ function Sumario({
         keyExtractor={(item, i) => `${i}${item.href}`}
         contentContainerStyle={estilos.lista}
         onLayout={() => {
-          if (atual > 2) lista.current?.scrollToIndex({ index: atual, viewPosition: 0.3 });
+          // Abre com o capítulo atual à vista, uma vez só (o teclado também muda o tamanho).
+          if (jaRolou.current || atual <= 2) return;
+          jaRolou.current = true;
+          lista.current?.scrollToIndex({ index: atual, viewPosition: 0.3 });
         }}
         onScrollToIndexFailed={({ index, averageItemLength }) =>
           lista.current?.scrollToOffset({ offset: index * averageItemLength, animated: false })
@@ -333,7 +376,7 @@ function Atalho({ rotulo, onPress }: { rotulo: string; onPress: () => void }) {
   );
 }
 
-function Grifos({ obraId, indice, onAbrirGrifo }: PropsDaFicha) {
+function Grifos({ obraId, indice, sumario, onAbrirGrifo }: PropsDaFicha) {
   const { theme } = useUnistyles();
   const grifos = useGrifos(obraId);
   const [cor, setCor] = useState<CorDeGrifo | null>(null);
@@ -346,13 +389,15 @@ function Grifos({ obraId, indice, onAbrirGrifo }: PropsDaFicha) {
             l && indice ? posicaoEmCaracteres(indice, l.href, l.locations?.progression ?? 0) : null;
           return {
             grifo: g,
-            titulo: l?.title,
+            titulo: l
+              ? capituloDe(sumario, indice, l.href, l.locations?.progression, l.title)
+              : undefined,
             pagina: posicao === null ? null : paginaCanonica(posicao),
             posicao,
           };
         })
         .sort((a, b) => (a.posicao ?? 0) - (b.posicao ?? 0)),
-    [grifos, indice]
+    [grifos, indice, sumario]
   );
   const coresUsadas = CORES.filter((c) => grifos.some((g) => g.cor === c));
   // Uma cor que sumiu (o último grifo dela apagado) não pode deixar a lista vazia.
@@ -361,7 +406,7 @@ function Grifos({ obraId, indice, onAbrirGrifo }: PropsDaFicha) {
 
   if (grifos.length === 0) {
     return (
-      <View style={estilos.lista}>
+      <View style={[estilos.lista, estilos.listaVazia]}>
         <BwAbaVazia qual="grifos" superficie="papel" />
       </View>
     );
@@ -414,7 +459,7 @@ function Grifos({ obraId, indice, onAbrirGrifo }: PropsDaFicha) {
                 {item.grifo.trecho}
               </Text>
             </Text>
-            {item.grifo.nota && <Text style={estilos.nota}>{item.grifo.nota}</Text>}
+            {!!item.grifo.nota && <Text style={estilos.nota}>{item.grifo.nota}</Text>}
           </Pressable>
         )}
       />
@@ -480,6 +525,7 @@ const estilos = StyleSheet.create((theme) => ({
     paddingTop: theme.esp[2],
   },
   lista: { paddingHorizontal: theme.esp[5], paddingBottom: theme.esp[5] },
+  listaVazia: { paddingTop: theme.esp[6] },
   linha: {
     paddingVertical: theme.esp[3],
     borderBottomWidth: 1,

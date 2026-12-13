@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import {
+  alvoDaPagina,
   aoMoverNaConsulta,
   capituloAtual,
   lerPaginaDigitada,
@@ -43,6 +44,17 @@ describe('ir à página', () => {
     }
   });
 
+  it('o alvo de "ir à página" fica dentro dela, para a tela aberta já começar nela', () => {
+    // A tela que contém o começo exato da página costuma começar no fim da anterior.
+    expect(alvoDaPagina(indice, 1)).toEqual({ href: 'cap1.xhtml', progression: 0 });
+    for (let p = 2; p <= 6; p++) {
+      const alvo = alvoDaPagina(indice, p);
+      expect(alvo && paginaDoLugar(indice, alvo.href, alvo.progression)).toBe(p);
+      expect(alvo).not.toEqual(lugarDaPagina(indice, p));
+    }
+    expect(alvoDaPagina(indice, 7)).toBeNull();
+  });
+
   it('fora do livro não há lugar', () => {
     expect(lugarDaPagina(indice, 0)).toBeNull();
     expect(lugarDaPagina(indice, 7)).toBeNull();
@@ -84,15 +96,30 @@ describe('sumário', () => {
     expect(sumarioComPaginas(toc, indice)).toEqual([
       { titulo: 'I. Do título', href: 'cap1.xhtml', nivel: 0, pagina: 1, posicao: 0 },
       { titulo: 'Parte II', href: 'cap2.xhtml', nivel: 0, pagina: 3, posicao: 2 * P },
-      { titulo: 'A denúncia', href: 'cap2.xhtml#a', nivel: 1, pagina: 3, posicao: 2 * P },
+      { titulo: 'A denúncia', href: 'cap2.xhtml#a', nivel: 1, pagina: null, posicao: null },
       { titulo: 'Sem título', href: 'fora.xhtml', nivel: 1, pagina: null, posicao: null },
     ]);
+  });
+
+  it('várias entradas no mesmo arquivo: as que apontam para o meio dele ficam sem página', () => {
+    // Um livro inteiro num arquivo só, com os capítulos marcados por âncoras.
+    const umArquivo = [
+      { href: 'livro.xhtml', title: 'O Cortiço' },
+      { href: 'livro.xhtml#cap1', title: 'I' },
+      { href: 'livro.xhtml#cap2', title: 'II' },
+    ];
+    const itens = sumarioComPaginas(umArquivo, {
+      recursos: [{ href: 'livro.xhtml', inicio: 0, caracteres: 9 * P, incluido: true }],
+      total: 9 * P,
+    });
+    expect(itens.map((i) => i.pagina)).toEqual([1, null, null]);
+    expect(itens.map((i) => i.posicao)).toEqual([0, null, null]);
   });
 
   it('o capítulo atual é o último que começa antes da posição', () => {
     const itens = sumarioComPaginas(toc, indice);
     expect(capituloAtual(itens, 10)).toBe(0);
-    expect(capituloAtual(itens, 2 * P + 10)).toBe(2);
+    expect(capituloAtual(itens, 2 * P + 10)).toBe(1);
     expect(capituloAtual(itens, null)).toBe(-1);
     expect(capituloAtual([], 10)).toBe(-1);
   });

@@ -1,4 +1,4 @@
-import type { IndiceEpub } from '../indice/epub';
+import { type IndiceEpub, normalizarHref } from '../indice/epub';
 import { posicaoEmCaracteres } from '../indice/posicao';
 import { PAGINA_CANONICA_CARACTERES, paginaCanonica, totalDePaginas } from './pagina';
 
@@ -16,7 +16,29 @@ export interface Lugar {
 /** Onde começa uma página canônica (RN-02.12); null se ela não existe no livro. */
 export function lugarDaPagina(indice: IndicePosicional, pagina: number): Lugar | null {
   if (indice.total <= 0 || pagina < 1 || pagina > totalDePaginas(indice.total)) return null;
-  const posicao = (Math.floor(pagina) - 1) * PAGINA_CANONICA_CARACTERES;
+  return lugarDaPosicao(indice, (Math.floor(pagina) - 1) * PAGINA_CANONICA_CARACTERES);
+}
+
+/**
+ * Quanto dentro da página o "ir à página" mira (a validar). O leitor abre a tela que contém o
+ * ponto pedido, e a tela que contém o começo exato da página costuma começar no fim da anterior:
+ * pedia-se a p. 200 e a âncora dizia 199. Três quartos dentro, a tela aberta começa na página.
+ */
+export const DENTRO_DA_PAGINA = 0.75;
+
+/** O ponto em que "ir à página" abre: o começo do livro na p. 1; nas outras, dentro dela. */
+export function alvoDaPagina(indice: IndicePosicional, pagina: number): Lugar | null {
+  if (!lugarDaPagina(indice, pagina)) return null;
+  if (pagina <= 1) return lugarDaPagina(indice, 1);
+  const inicio = (Math.floor(pagina) - 1) * PAGINA_CANONICA_CARACTERES;
+  const fim = Math.min(inicio + PAGINA_CANONICA_CARACTERES, indice.total) - 1;
+  return lugarDaPosicao(
+    indice,
+    Math.min(inicio + Math.floor(DENTRO_DA_PAGINA * PAGINA_CANONICA_CARACTERES), fim)
+  );
+}
+
+function lugarDaPosicao(indice: IndicePosicional, posicao: number): Lugar | null {
   const recurso = indice.recursos.find(
     (r) =>
       r.incluido && r.caracteres > 0 && posicao >= r.inicio && posicao < r.inicio + r.caracteres
@@ -65,25 +87,38 @@ export interface ItemDoSumario {
 }
 
 /**
- * O sumário achatado, na ordem do livro, cada entrada com a página em que começa. Uma entrada
- * que aponta para o meio de um arquivo (`cap.xhtml#secao`) recebe a página do começo do arquivo:
- * o índice de caracteres não desce abaixo do arquivo.
+ * O sumário achatado, na ordem do livro, cada entrada com a página em que começa. O índice de
+ * caracteres não desce abaixo do arquivo: quando várias entradas dividem um arquivo, as que
+ * apontam para o meio dele (`livro.xhtml#cap2`) ficam sem página, em vez de herdar a do começo
+ * do arquivo (`Q-02.11`). O leitor ainda abre nelas, pela âncora.
  */
 export function sumarioComPaginas(
   entradas: readonly EntradaDoSumario[],
-  indice: IndicePosicional,
-  nivel = 0
+  indice: IndicePosicional
 ): ItemDoSumario[] {
-  return entradas.flatMap((e) => {
-    const posicao = posicaoEmCaracteres(indice, e.href, 0);
-    const item: ItemDoSumario = {
+  const achatadas: { e: EntradaDoSumario; nivel: number }[] = [];
+  const achatar = (lista: readonly EntradaDoSumario[], nivel: number) => {
+    for (const e of lista) {
+      achatadas.push({ e, nivel });
+      achatar(e.children ?? [], nivel + 1);
+    }
+  };
+  achatar(entradas, 0);
+  const porArquivo = new Map<string, number>();
+  for (const { e } of achatadas) {
+    const arquivo = normalizarHref(e.href);
+    porArquivo.set(arquivo, (porArquivo.get(arquivo) ?? 0) + 1);
+  }
+  return achatadas.map(({ e, nivel }) => {
+    const noMeio = e.href.includes('#') && (porArquivo.get(normalizarHref(e.href)) ?? 0) > 1;
+    const posicao = noMeio ? null : posicaoEmCaracteres(indice, e.href, 0);
+    return {
       titulo: e.title?.trim() || 'Sem título',
       href: e.href,
       nivel,
       pagina: posicao === null ? null : paginaCanonica(posicao),
       posicao,
     };
-    return [item, ...sumarioComPaginas(e.children ?? [], indice, nivel + 1)];
   });
 }
 
