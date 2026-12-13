@@ -154,12 +154,12 @@ O produto pede que o leitor grife, anote e consulte (`RN-03.17`), mas nada disso
 
 **Modo estudo**
 
-- `RN-02.29` **O modo estudo é ferramenta de quem pratica um idioma.** O original sempre manda; a tradução é apoio, nunca o texto principal. É uma chave no menu de ajustes do leitor, ligada e lembrada **por obra**: ligar numa obra não muda as outras.
+- `RN-02.29` **O modo estudo é ferramenta de quem pratica um idioma.** O original sempre manda; a tradução é apoio, nunca o texto principal. Tem **botão próprio no cabeçalho do leitor**, ao lado do ícone de ajustes, e não mora nos ajustes gerais: vale só para a obra aberta. O botão abre a ficha do modo estudo, logo abaixo do cabeçalho, com a chave, o idioma e o tutor. A escolha é lembrada **por obra**: ligar numa obra não muda as outras. Com o modo ligado, o traço do ícone fica no acento da superfície.
 - `RN-02.30` Só em EPUB. Em PDF a chave aparece desabilitada, com o motivo escrito nela: a fotocópia não refaz o texto e não abre espaço entre as linhas. A paridade de `RN-02.1f` não se estende a este recurso.
 - `RN-02.31` O idioma de origem é lido do próprio EPUB (o idioma que o arquivo declara), com correção manual na mesma tela; o destino é o idioma do app. Pares da primeira versão: **inglês ↔ português**, nos dois sentidos.
 - `RN-02.32` Alinhamento **frase a frase**: cada frase do original é seguida da sua tradução.
 - `RN-02.33` **O tutor é uma tira de papel vegetal** (superfície `vegetal`) pousada sob a frase, com sombra de objeto pousado e giro de imperfeição de sinal alternado entre vizinhas (`RN-DS.9`). A tradução usa a face escolhida pela leitora (`RN-02.16g`), um degrau abaixo do corpo, na tinta da superfície. O visual ainda é hipótese a medir em aparelho (`Q-02.10`).
-- `RN-02.34` O tutor tem dois estados, escolhidos no menu: **visível** (padrão) e **dobrado**. Dobrado, cada tira aparece fechada com "▸ desdobrar"; o toque abre a tira daquela frase e um novo toque a fecha.
+- `RN-02.34` O tutor tem dois estados, escolhidos na ficha do modo estudo: **visível** (padrão) e **dobrado**. Dobrado, cada tira aparece fechada com "▸ desdobrar"; o toque abre a tira daquela frase e um novo toque a fecha.
 - `RN-02.35` Grifos, notas e dicionário vivem só no original. A tira não pode ser selecionada, grifada nem anotada; o tradutor de trechos e o dicionário continuam funcionando sobre o original.
 - `RN-02.36` A tradução é feita **no aparelho**, sob demanda: capítulo atual e o seguinte, guardados em cache local. O pacote de idioma (~30 MB *(a validar)*) é baixado no primeiro uso, com aviso. Sem pacote e sem rede, a obra abre só no original com um bilhete: o tutor aparece quando o pacote chegar. O modo nunca bloqueia a leitura nem mostra erro.
 - `RN-02.37` **Restrições jurídicas — vinculantes.** Traduzir a obra inteira produz obra derivada (Lei 9.610/98, art. 29, IV), e o modo só se sustenta como ferramenta pessoal da leitora:
@@ -275,7 +275,7 @@ E a página pública da obra deixa de ser acessível para novos leitores
 **`LEI-25` — Modo estudo**
 ```
 Dado que abro um EPUB que declara o idioma inglês e o app está em português
-Quando ligo "Modo estudo" no menu de ajustes
+Quando toco no botão do modo estudo, no cabeçalho do leitor, e ligo a chave
 Então cada frase do original aparece seguida da tradução numa tira de papel vegetal
 E a etiqueta "tradução automática" fica visível
 E ao reabrir essa obra o modo continua ligado, sem afetar as outras obras
@@ -292,8 +292,8 @@ E nenhuma mensagem de erro interrompe a leitura
 **`LEI-25` — PDF**
 ```
 Dado que estou lendo um PDF
-Quando abro o menu de ajustes
-Então a chave "Modo estudo" aparece desabilitada, com o motivo escrito nela
+Quando abro a ficha do modo estudo pelo botão do cabeçalho
+Então a chave aparece desabilitada, com o motivo escrito nela
 ```
 
 **`LEI-25` — A tradução não sai do aparelho**
@@ -327,7 +327,7 @@ E tentar grifar a tira não cria grifo nenhum
 | **Leitor** | Texto paginado, âncora de posição (`RN-02.13a`), controles ocultáveis, seleção de texto | Carregando (abertura da obra), Erro (arquivo corrompido → reparar download), Offline (integral) |
 | **Painel de leitura** | Fonte (cinco faces, `RN-02.16g`), corpo, entrelinha, margens, alinhamento, tema, temperatura de luz, brilho, nível da âncora, chave de retorno sensorial (`RN-02.16d`) | Pré-visualização ao vivo sobre o texto real (`RN-02.16e`) |
 | **Painel de dicionário** | Verbete, classe gramatical, acepções, ação de salvar como anotação | Vazio (verbete inexistente), Carregando, Offline (apenas dicionário embarcado) |
-| **Modo estudo (leitor e menu de ajustes)** | Chave por obra, idioma detectado com correção, tutor visível ou dobrado, tiras de papel vegetal sob cada frase, etiqueta "tradução automática" | Carregando (traduzindo o capítulo), Offline (bilhete, só o original), Desabilitado (PDF, com o motivo), Primeiro uso (download do pacote) |
+| **Modo estudo (leitor e ficha própria)** | Botão no cabeçalho do leitor, ficha logo abaixo dele com a chave por obra, idioma detectado com correção, tutor visível ou dobrado, tiras de papel vegetal sob cada frase, etiqueta "tradução automática" | Carregando (traduzindo o capítulo), Offline (bilhete, só o original), Desabilitado (PDF, com o motivo), Primeiro uso (download do pacote) |
 | **Sumário / Navegação** | Capítulos, busca no texto, marcadores, destaques | Vazio |
 | **Meus destaques e anotações** | Lista por obra, filtro por cor, busca, exportação | Vazio (explica como criar o primeiro) |
 | **Estante** | **O acervo completo do que já foi lido** — é aqui, e só aqui, que uma obra concluída aparece (`RN-02.6a`). Lombadas por gênero, ordenação, acesso à obra e às citações dela. Obra em releitura permanece na Estante enquanto também volta à Biblioteca (`RN-02.6b`) | Vazio (estante vazia com convite, nunca com lacunas ou espaços marcados como falta) |
