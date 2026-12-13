@@ -13,11 +13,11 @@ import { StyleSheet, useUnistyles } from 'react-native-unistyles';
 import { scheduleOnRN } from 'react-native-worklets';
 import { BwBotao } from '../../src/componentes/BwBotao';
 import { BwAbasDaFicha, PAPEL_DA_ABA } from '../../src/componentes/ficha/BwAbasDaFicha';
-import { BwAbaVazia } from '../../src/componentes/ficha/BwAbaVazia';
 import { BwCarta } from '../../src/componentes/ficha/BwCarta';
 import { BwFrenteDaFicha } from '../../src/componentes/ficha/BwFrenteDaFicha';
 import { BwGrifosDaFicha } from '../../src/componentes/ficha/BwGrifosDaFicha';
 import { BwIcone } from '../../src/componentes/ficha/BwIcone';
+import { BwLeiturasDaFicha } from '../../src/componentes/ficha/BwLeiturasDaFicha';
 import { BwResenha } from '../../src/componentes/ficha/BwResenha';
 import { BwVersoDaFicha } from '../../src/componentes/ficha/BwVersoDaFicha';
 import { useAlturaDoTeclado } from '../../src/componentes/useAlturaDoTeclado';
@@ -148,7 +148,7 @@ function FichaDaObra({ obra }: { obra: Obra }) {
               </View>
             </>
           )}
-          {aba === 'leituras' && <BwAbaVazia qual="leituras" superficie={superficie} />}
+          {aba === 'leituras' && <BwLeiturasDaFicha obraId={obra.id} superficie={superficie} />}
           {aba === 'grifos' && <BwGrifosDaFicha obraId={obra.id} superficie={superficie} />}
           {aba === 'impressoes' && (
             <>

@@ -10,7 +10,7 @@ const TEXTOS = {
     kicker: 'Leituras',
     titulo: 'Um cartão em branco',
     texto:
-      'Por enquanto, não dá para comentar ao fim de uma leitura. Quando der, os comentários ficam neste cartão.',
+      'Ao encerrar uma sessão, diga como foi a leitura e escreva o que ficou. Os comentários ficam neste cartão.',
   },
   grifos: {
     kicker: 'Grifos',

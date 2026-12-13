@@ -1,0 +1,26 @@
+// O que a sessão de leitura mostra: o dia a que pertence, a hora na ficha de início e o tempo
+// no cartão ao encerrar. Sem I/O: o leitor e os testes usam as mesmas funções.
+
+const dois = (n: number) => String(n).padStart(2, '0');
+
+/** O dia, no fuso do aparelho, a que a sessão pertence (RN-03.6). */
+export function diaLocal(d: Date): string {
+  return `${d.getFullYear()}-${dois(d.getMonth() + 1)}-${dois(d.getDate())}`;
+}
+
+const SEMANA = ['Domingo', 'Segunda', 'Terça', 'Quarta', 'Quinta', 'Sexta', 'Sábado'];
+const MESES = ['jan', 'fev', 'mar', 'abr', 'mai', 'jun', 'jul', 'ago', 'set', 'out', 'nov', 'dez'];
+
+/** "Domingo, 13 dez · 18:42": o carimbo datado da ficha de início. */
+export function quandoNaFicha(d: Date): string {
+  return `${SEMANA[d.getDay()]}, ${d.getDate()} ${MESES[d.getMonth()]} · ${dois(d.getHours())}:${dois(d.getMinutes())}`;
+}
+
+/** O tempo ativo, como o cartão o diz. Uma sessão mostrada nunca leu "0 min". */
+export function minutosLidos(ms: number): string {
+  const min = Math.max(1, Math.round(ms / 60_000));
+  if (min < 60) return `${min} min`;
+  const h = Math.floor(min / 60);
+  const resto = min % 60;
+  return resto ? `${h} h ${dois(resto)}` : `${h} h`;
+}

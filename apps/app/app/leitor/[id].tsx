@@ -22,7 +22,7 @@ import {
   totalDePaginas,
 } from '@bookworm/core';
 import * as Haptics from 'expo-haptics';
-import { useFocusEffect, useLocalSearchParams } from 'expo-router';
+import { useFocusEffect, useLocalSearchParams, useRouter } from 'expo-router';
 import { StatusBar } from 'expo-status-bar';
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import {
@@ -72,17 +72,24 @@ import { useModoEstudo } from '../../src/componentes/estudo/useModoEstudo';
 import { BwFichaDoLivro } from '../../src/componentes/indice/BwFichaDoLivro';
 import { BwPassadorDaBusca } from '../../src/componentes/indice/BwPassadorDaBusca';
 import { BwTiraDeVolta } from '../../src/componentes/indice/BwTiraDeVolta';
+import { BwCartaoDaSessao } from '../../src/componentes/sessao/BwCartaoDaSessao';
+import { BwFaixaDaSessao } from '../../src/componentes/sessao/BwFaixaDaSessao';
+import { BwFichaDeInicio } from '../../src/componentes/sessao/BwFichaDeInicio';
+import { BwRodapeDoChecar } from '../../src/componentes/sessao/BwRodapeDoChecar';
+import { useSessao } from '../../src/componentes/sessao/useSessao';
 import { useAparelhoDoLeitor } from '../../src/componentes/useAparelhoDoLeitor';
 import { usePousarNaMesa } from '../../src/componentes/usePousarNaMesa';
 import { medirAncoras } from '../../src/dados/ancoras';
 import {
   carregarIndice,
+  lerAjustesDaMesa,
   lerLocator,
   salvarPosicao,
   salvarPreferencias,
+  useAjustesDaMesa,
   usePreferencias,
 } from '../../src/dados/leitura';
-import { useObra } from '../../src/dados/obras';
+import { tirarDaGaveta, useObra } from '../../src/dados/obras';
 import type { Destaque, Obra } from '../../src/dados/schema';
 import { type AbaDoIndice, hrefsComAncora, locatorDoLugar } from '../../src/indiceDoLivro';
 import { abrirAjustes, ondeReabrir } from '../../src/leitor';
@@ -132,14 +139,15 @@ const horaDeAgora = () => {
 };
 
 export default function Leitor() {
-  const { id } = useLocalSearchParams<{ id: string }>();
+  const { id, checar } = useLocalSearchParams<{ id: string; checar?: string }>();
   const obra = useObra(id);
   // A obra chega de uma live query; o leitor só monta quando ela existe, com o arquivo e a
   // posição salvos naquele instante (a posição muda a cada página e não pode reabrir o livro).
-  return obra ? <LeitorDaObra obra={obra} /> : <View style={{ flex: 1 }} />;
+  return obra ? <LeitorDaObra obra={obra} checar={checar === '1'} /> : <View style={{ flex: 1 }} />;
 }
 
-function LeitorDaObra({ obra }: { obra: Obra }) {
+/** `checar`: aberto da bandeja só para conferir a importação (RN-02.1h), sem sessão nenhuma. */
+function LeitorDaObra({ obra, checar }: { obra: Obra; checar: boolean }) {
   const { theme } = useUnistyles();
   const { top, bottom } = useSafeAreaInsets();
   const { width, height } = useWindowDimensions();
@@ -167,7 +175,22 @@ function LeitorDaObra({ obra }: { obra: Obra }) {
   }, [p.temperaturaPeloHorario]);
   const temperaturaAgora =
     p.temperaturaPeloHorario && !temperaturaManual ? temperaturaDoHorario(hora) : p.temperatura;
-  const pousar = usePousarNaMesa(theme.leitura[temaAgora].fundo);
+  const router = useRouter();
+  // A sessão de leitura (RN-03.5). O início manual vale como estava ao abrir: mudar a chave na
+  // mesa só vale para sessões novas (RN-03.5d).
+  const [inicioManual] = useState(() => lerAjustesDaMesa().inicioManual);
+  const { pedirComentario } = useAjustesDaMesa();
+  const paginaDaLeitora = useRef<() => number | null>(() => null);
+  const sessao = useSessao({
+    obraId: obra.id,
+    checar,
+    inicioManual,
+    pedirComentario,
+    paginaAgora: () => paginaDaLeitora.current(),
+  });
+  // Cada tentativa de virar com o livro travado faz a ficha de início saltar.
+  const [chamado, setChamado] = useState(0);
+  const pousar = usePousarNaMesa(theme.leitura[temaAgora].fundo, undefined, sessao.sair);
   const { chegou } = useTransicaoDaMesa();
   const [controles, setControles] = useState(false);
   // O grupo do painel aberto pelo ícone do cabeçalho; null com a persiana recolhida.
@@ -197,6 +220,9 @@ function LeitorDaObra({ obra }: { obra: Obra }) {
     []
   );
   const primeiraPosicao = useRef(true);
+  // Os 10 s de texto na tela que, no início automático, abrem a sessão (RN-03.5d).
+  const paraDeEsperar = useRef<(() => void) | null>(null);
+  useEffect(() => () => paraDeEsperar.current?.(), []);
   const readium = useRef<ReadiumViewRef>(null);
   const somDaVirada = useAparelhoDoLeitor(p, readium);
   // A posição da leitora (RN-02.9): só muda quando ela vira a página. Um ajuste do painel
@@ -259,6 +285,17 @@ function LeitorDaObra({ obra }: { obra: Obra }) {
 
   const epub = obra.formato === 'epub';
   const indice = useMemo(() => (epub ? carregarIndice(obra.id) : null), [epub, obra.id]);
+  // A página canônica da leitora (RN-03.2), para a sessão saber onde começou e onde parou.
+  paginaDaLeitora.current = () => {
+    const l = posicaoDaLeitora.current;
+    if (!l) return null;
+    if (epub && indice) {
+      return paginaCanonica(
+        posicaoEmCaracteres(indice, l.href, l.locations?.progression ?? 0) ?? 0
+      );
+    }
+    return l.locations?.position ?? null;
+  };
   const [arquivo] = useState<ArquivoReadium>(() => ({
     url: obra.caminho,
     initialLocation: ondeReabrir(lerLocator(obra.locator)),
@@ -300,9 +337,13 @@ function LeitorDaObra({ obra }: { obra: Obra }) {
   // Com o painel aberto, o voltar do sistema fecha o painel antes de pousar o livro.
   useFocusEffect(
     useCallback(() => {
-      if (!painel && !fichaEstudo && !fichaDoLivro && achado === null) return undefined;
+      if (!painel && !fichaEstudo && !fichaDoLivro && achado === null && !sessao.cartao) {
+        return undefined;
+      }
       const assinatura = BackHandler.addEventListener('hardwareBackPress', () => {
-        if (painel || fichaEstudo || fichaDoLivro) {
+        if (sessao.cartao) {
+          sessao.responder(null); // o voltar pula o cartão e segue para onde ia
+        } else if (painel || fichaEstudo || fichaDoLivro) {
           setPainel(null);
           setFichaEstudo(false);
           setFichaDoLivro(null);
@@ -312,7 +353,7 @@ function LeitorDaObra({ obra }: { obra: Obra }) {
         return true;
       });
       return () => assinatura.remove();
-    }, [painel, fichaEstudo, fichaDoLivro, achado])
+    }, [painel, fichaEstudo, fichaDoLivro, achado, sessao.cartao, sessao.responder])
   );
 
   // O toque na página só é ouvido com os controles recolhidos: se ficasse ativo com eles à vista,
@@ -330,6 +371,7 @@ function LeitorDaObra({ obra }: { obra: Obra }) {
     });
 
   async function tocar(ponto: { x: number; y: number }, fracao: number) {
+    sessao.tocou();
     const anterior = primeiroToque.current;
     if (anterior) {
       clearTimeout(anterior.espera);
@@ -340,6 +382,10 @@ function LeitorDaObra({ obra }: { obra: Obra }) {
       }
     }
     const acao = acaoDoToque(fracao, p.zonasDeToque, p.rolagem);
+    if (sessao.travado && acao !== 'controles') {
+      setChamado((n) => n + 1); // RN-03.5: a página não vira antes de iniciar
+      return;
+    }
     if (acao === 'controles' && epub) {
       primeiroToque.current = {
         ...ponto,
@@ -420,6 +466,22 @@ function LeitorDaObra({ obra }: { obra: Obra }) {
   const gestosDaPagina = p.rolagem
     ? Gesture.Simultaneous(toque, pinca, borda)
     : Gesture.Simultaneous(toque, pinca, Gesture.Native());
+
+  // Travado (RN-03.5), uma camada por cima da página fica com todo toque: o arrasto não chega
+  // ao Readium (nem vira, nem rola) e só faz a ficha de início saltar; o toque segue as zonas.
+  const trava = Gesture.Simultaneous(
+    Gesture.Tap()
+      .maxDuration(300)
+      .maxDistance(TOQUE_FIRME_DP)
+      .runOnJS(true)
+      .onEnd((e, ok) => {
+        if (ok) tocar({ x: e.absoluteX, y: e.absoluteY }, e.x / width);
+      }),
+    Gesture.Pan()
+      .minDistance(TOQUE_FIRME_DP)
+      .runOnJS(true)
+      .onEnd(() => setChamado((n) => n + 1))
+  );
 
   function fecharControles() {
     Keyboard.dismiss();
@@ -523,8 +585,10 @@ function LeitorDaObra({ obra }: { obra: Obra }) {
       !doSalto &&
       !primeiraPosicao.current &&
       (novo.href !== locator?.href || novo.locations?.position !== locator?.locations?.position);
+    if (primeiraPosicao.current) paraDeEsperar.current = sessao.textoPronto() ?? null;
     primeiraPosicao.current = false;
     posicaoDaLeitora.current = novo;
+    if (virou || doSalto) sessao.virou(); // interação; no início automático, abre a sessão
     const trecho = trechoDoSalto.current;
     if (doSalto && trecho && trecho.href === novo.href) {
       trechoDoSalto.current = null;
@@ -548,7 +612,8 @@ function LeitorDaObra({ obra }: { obra: Obra }) {
       mudarConsulta(r.consulta);
       guardar = r.continuou;
     }
-    if (guardar) setProgresso(salvarPosicao(obra.id, novo, indice));
+    // Checar não guarda posição nenhuma (RN-02.1h).
+    if (guardar && !checar) setProgresso(salvarPosicao(obra.id, novo, indice));
     if (virou && p.retornoSensorial) Haptics.selectionAsync(); // RN-02.17a, RN-02.17f
     if (virou) somDaVirada(); // RN-02.17b
   }
@@ -639,6 +704,12 @@ function LeitorDaObra({ obra }: { obra: Obra }) {
     return m.locations?.position ?? null;
   })();
 
+  // Onde ela parou, para a ficha de início: só a página, sem o capítulo.
+  const rotuloDaFicha = (() => {
+    const n = paginaDaLeitora.current();
+    return n ? `p. ${n}` : null;
+  })();
+
   const rotuloDaAncora = (() => {
     if (epub && indice && locator) {
       const pos =
@@ -691,6 +762,12 @@ function LeitorDaObra({ obra }: { obra: Obra }) {
           </View>
         </GestureDetector>
       </Animated.View>
+
+      {sessao.travado && !controles && !painel && !estojo.aberto && (
+        <GestureDetector gesture={trava}>
+          <View style={estilos.camada} collapsable={false} />
+        </GestureDetector>
+      )}
 
       <View style={{ paddingBottom: bottom }}>
         <BwAncora nivel={p.ancora} tema={temaAgora} fracao={progresso} rotulo={rotuloDaAncora} />
@@ -767,10 +844,22 @@ function LeitorDaObra({ obra }: { obra: Obra }) {
               />
             )}
           </View>
-          {/* RN-DV.11: no leitor, a barra só aparece junto do menu. */}
-          <View style={estilos.base}>
-            <BwBarraDeNavegacao atual="ler" onMesa={pousar} />
-          </View>
+          {/* RN-DV.11: no leitor, a barra só aparece junto do menu. Checando, não há para onde
+              ir além de voltar à bandeja. */}
+          {!checar && (
+            <View style={estilos.base}>
+              {sessao.emCurso && (
+                <BwFaixaDaSessao
+                  minutos={sessao.minutos()}
+                  onEncerrar={() => {
+                    fecharControles();
+                    sessao.encerrarAgora();
+                  }}
+                />
+              )}
+              <BwBarraDeNavegacao atual="ler" onMesa={pousar} antesDeIr={sessao.sair} />
+            </View>
+          )}
         </>
       )}
 
@@ -859,6 +948,30 @@ function LeitorDaObra({ obra }: { obra: Obra }) {
           onAbrirGrifo={abrirGrifo}
         />
       )}
+      {/* RN-03.5: a ficha datada sobre o pé do texto, até o toque em Iniciar sessão. */}
+      {sessao.travado &&
+        !controles &&
+        !painel &&
+        !fichaDoLivro &&
+        achado === null &&
+        !estojo.aberto && (
+          <BwFichaDeInicio
+            pagina={consulta ? null : rotuloDaFicha}
+            base={bottom + theme.esp[7]}
+            chamado={chamado}
+            onIniciar={sessao.comecar}
+          />
+        )}
+      {checar && !controles && !painel && !fichaDoLivro && (
+        <BwRodapeDoChecar
+          base={bottom}
+          onCerto={() => router.back()}
+          onCancelar={() => {
+            router.back();
+            tirarDaGaveta(obra.id);
+          }}
+        />
+      )}
       {/* Os ajustes ocupam a tela inteira: cada controle já é a prévia do que muda no texto. */}
       {painel && (
         <BwPainelLeitura
@@ -869,6 +982,13 @@ function LeitorDaObra({ obra }: { obra: Obra }) {
           preferencias={p}
           onMudar={mudarPreferencias}
           temperaturaAgora={temperaturaAgora}
+        />
+      )}
+      {sessao.cartao && (
+        <BwCartaoDaSessao
+          cartao={sessao.cartao}
+          topo={top + theme.esp[6]}
+          onResponder={sessao.responder}
         />
       )}
     </View>

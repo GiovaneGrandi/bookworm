@@ -1,5 +1,5 @@
 import { useLocalSearchParams, useRouter } from 'expo-router';
-import { useEffect, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { Pressable, Text, View } from 'react-native';
 import { StyleSheet } from 'react-native-unistyles';
 import { BwBotao } from '../src/componentes/BwBotao';
@@ -28,10 +28,25 @@ export default function Bandeja() {
   const [carregando, setCarregando] = useState<string | null>(null);
   const [resultado, setResultado] = useState<Resultado | null>(null);
   const [falha, setFalha] = useState<string | null>(null);
+  // RN-02.1h: Cancelar importação, no Checar, apaga o livro; a bandeja volta a esperar outro.
+  const recemChegada = resultado?.tipo === 'importada' ? resultado.obraId : '';
+  const chegada = useObra(recemChegada);
+  const [cancelada, setCancelada] = useState<string | null>(null);
+  const viuAChegada = useRef(false);
+  if (chegada) viuAChegada.current = true;
+  useEffect(() => {
+    if (resultado?.tipo === 'importada' && viuAChegada.current && !chegada) {
+      setCancelada(resultado.titulo);
+      setResultado(null);
+      viuAChegada.current = false;
+    }
+  }, [chegada, resultado]);
 
   async function receber(chave: string, importar: () => Promise<Resultado | null>) {
     setCarregando(chave);
     setFalha(null);
+    setCancelada(null);
+    viuAChegada.current = false;
     try {
       const r = await importar();
       if (r) setResultado(r);
@@ -51,6 +66,11 @@ export default function Bandeja() {
   function abrirAgora(obraId: string) {
     marcarAberta(obraId);
     router.replace(`/leitor/${obraId}`);
+  }
+
+  /** RN-02.1h: abrir só para conferir, sem sessão; volta-se para cá ao decidir. */
+  function checar(obraId: string) {
+    router.push({ pathname: '/leitor/[id]', params: { id: obraId, checar: '1' } });
   }
 
   /** O livro fica na estante, em Quero ler, para abrir quando a leitora quiser. */
@@ -73,10 +93,16 @@ export default function Bandeja() {
       </View>
 
       {falha && <Text style={estilos.lapis}>Algo deu errado ao receber o arquivo: {falha}</Text>}
+      {cancelada && (
+        <Text style={estilos.lapis}>
+          Importação de {cancelada} cancelada. O arquivo saiu do app.
+        </Text>
+      )}
       {resultado && (
         <Envelope
           resultado={resultado}
           onAbrir={abrirAgora}
+          onChecar={checar}
           onAdicionar={adicionarABiblioteca}
           onOutro={() => setResultado(null)}
         />
@@ -88,11 +114,13 @@ export default function Bandeja() {
 function Envelope({
   resultado,
   onAbrir,
+  onChecar,
   onAdicionar,
   onOutro,
 }: {
   resultado: Resultado;
   onAbrir: (id: string) => void;
+  onChecar: (id: string) => void;
   onAdicionar: () => void;
   onOutro: () => void;
 }) {
@@ -167,6 +195,12 @@ function Envelope({
         superficie={pdf ? 'papelFundo' : 'papel'}
         onPress={() => onAbrir(resultado.obraId)}
         rotulo="Abrir agora"
+      />
+      <BwBotao
+        superficie={pdf ? 'papelFundo' : 'papel'}
+        onPress={() => onChecar(resultado.obraId)}
+        rotulo="Checar"
+        rotuloAcessivel="Checar: abrir só para conferir a importação, sem contar como leitura"
       />
       <BwBotao
         superficie={pdf ? 'papelFundo' : 'papel'}

@@ -1,0 +1,26 @@
+import { describe, expect, it } from 'vitest';
+import { diaLocal, minutosLidos, quandoNaFicha } from '../src/sessao';
+
+describe('Sessão · o dia e a hora na ficha de início', () => {
+  it('o dia é o do fuso do aparelho, com zero à esquerda', () => {
+    expect(diaLocal(new Date(2026, 0, 5, 23, 59))).toBe('2026-01-05');
+    expect(diaLocal(new Date(2026, 11, 13, 0, 1))).toBe('2026-12-13');
+  });
+
+  it('a ficha diz o dia da semana, a data curta e a hora', () => {
+    expect(quandoNaFicha(new Date(2026, 11, 13, 18, 42))).toBe('Domingo, 13 dez · 18:42');
+    expect(quandoNaFicha(new Date(2026, 2, 2, 7, 5))).toBe('Segunda, 2 mar · 07:05');
+  });
+});
+
+describe('Sessão · o tempo no cartão', () => {
+  it('menos de um minuto não aparece como zero', () => {
+    expect(minutosLidos(59_000)).toBe('1 min');
+    expect(minutosLidos(14 * 60_000 + 20_000)).toBe('14 min');
+  });
+
+  it('de uma hora em diante, horas e minutos', () => {
+    expect(minutosLidos(75 * 60_000)).toBe('1 h 15');
+    expect(minutosLidos(120 * 60_000)).toBe('2 h');
+  });
+});

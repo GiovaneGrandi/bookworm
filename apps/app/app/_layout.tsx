@@ -71,6 +71,7 @@ export default function Raiz() {
               }
             />
             <Stack.Screen name="info/[id]" options={{ animation: 'slide_from_bottom' }} />
+            <Stack.Screen name="ajustes" options={{ animation: 'slide_from_bottom' }} />
             <Stack.Screen name="leitor/[id]" options={entrada('fade')} />
           </Stack>
         </BwTransicaoDaMesa>

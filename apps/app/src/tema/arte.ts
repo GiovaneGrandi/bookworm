@@ -8,6 +8,8 @@ import { comAlfa } from './semantico';
 export const arte = {
   /** O véu do menu rápido (v2): escurece a mesa por trás da ficha. */
   veu: comAlfa('#0a0c0b', 0.5),
+  /** O véu do cartão ao fim da sessão (RN-03.33): a página some atrás da mesa. */
+  veuDaSessao: comAlfa(pigmento.mesa, 0.86),
   livro: {
     /** Pauta das páginas em miniatura: um traço de 1 px a cada 9 px. */
     linha: comAlfa(pigmento.tinta, 0.26),

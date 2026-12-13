@@ -216,7 +216,7 @@ export default function Mesa() {
         sub: 'EPUB ou PDF',
         aoTocar: () => router.push('/bandeja'),
       },
-      { titulo: 'Ajustes', sub: 'em breve' },
+      { titulo: 'Ajustes', sub: 'a sessão de leitura', aoTocar: () => router.push('/ajustes') },
     ];
     return (
       <View style={estilos.mesa}>
@@ -251,7 +251,8 @@ export default function Mesa() {
 
           <BwLugarReservado
             etiqueta="Ajustes"
-            descricao="meta diária, lembrete e conta"
+            descricao="como a sessão de leitura começa e termina"
+            onTocar={() => router.push('/ajustes')}
             forma="retangulo"
             posicao={{ left: 20, top: 88 }}
             largura={138}
