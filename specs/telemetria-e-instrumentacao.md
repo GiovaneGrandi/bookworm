@@ -81,7 +81,10 @@ qualquer ──(morte do processo)──▶ orfa ──(servidor)──▶ encer
 travada (`RN-03.5`). Nele, nenhum relógio de sessão corre e nenhum evento do trilho de domínio é
 gravado: os saltos de consulta (`RN-03.5a`) vão, no máximo, para o trilho de produto. A virada do
 dia é a única transição de `encerrada` direto para `ativa`, sem passar por `aguardando`
-(`RN-03.6`). O modo Checar (`RN-02.1h`) nem chega a criar a máquina.
+(`RN-03.6`). Com o início manual desligado (`RN-03.5d`), `aguardando` volta a sair para `ativa`
+pela primeira evidência de leitura — avanço de posição ou 10 s de tela ativa com o texto
+renderizado, contados só com o app em primeiro plano. O modo Checar (`RN-02.1h`) nem chega a criar
+a máquina.
 
 **`RN-TEL.2`** — **Toda transição é gravada em disco antes de ser considerada efetiva.** O processo
 pode ser morto pelo sistema operacional a qualquer instante e sem aviso; o que não foi persistido
