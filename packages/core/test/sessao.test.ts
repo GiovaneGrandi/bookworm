@@ -1,16 +1,16 @@
 import { describe, expect, it } from 'vitest';
 import {
+  AGUARDANDO,
   AJUSTES_DA_MESA_PADRAO,
   abrirNoLeitor,
   aoIniciarSessao,
-  AGUARDANDO,
   encerrar,
   HUMORES,
   IDLE_TIMEOUT_MS,
+  iniciar,
   interagir,
   irParaPrimeiroPlano,
   irParaSegundoPlano,
-  iniciar,
   normalizarAjustesDaMesa,
   normalizarHumor,
   pedeComentario,
@@ -99,7 +99,11 @@ describe('sessão — tempo ativo (RN-03.9, RN-03.10, RN-03.11)', () => {
 
 describe('sessão — fim (RN-03.6, RN-03.5b, RN-03.7)', () => {
   it('encerrar devolve aguardando e o registro da sessão', () => {
-    const r = encerrar(lendo(14 * MIN), { motivo: 'encerrar', mono: 14 * MIN, parede: base.parede + 14 * MIN });
+    const r = encerrar(lendo(14 * MIN), {
+      motivo: 'encerrar',
+      mono: 14 * MIN,
+      parede: base.parede + 14 * MIN,
+    });
     expect(r.estado).toBe(AGUARDANDO);
     expect(r.encerrada).toEqual({
       id: 's1',
