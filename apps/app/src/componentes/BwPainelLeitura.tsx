@@ -7,9 +7,7 @@ import { type AlvoDeRestaurar, restaurar } from '../leitor';
 import { ALVO_MINIMO, espelhar, giro } from '../tema/geometria';
 import { tipo } from '../tema/tipografia';
 import { BwBotao } from './BwBotao';
-import type { ModoEstudo } from './estudo/useModoEstudo';
 import { Confirmacao } from './painel/Confirmacao';
-import { FichaEstudo } from './painel/FichaEstudo';
 import { FichaLetra, FichaLetraMais } from './painel/FichaLetra';
 import { FichaLuz, FichaLuzMais } from './painel/FichaLuz';
 import { FichaPagina, FichaPaginaMais } from './painel/FichaPagina';
@@ -26,8 +24,6 @@ type Props = {
   onMudar: (p: PreferenciasLeitura) => void;
   /** A temperatura que está valendo: a do horário, quando ele manda (RN-02.16c). */
   temperaturaAgora: number;
-  /** O modo estudo deste livro (RN-02.29), no alto da ficha Página. */
-  estudo?: { modo: ModoEstudo; idiomaDoLivro: string };
 };
 
 /**
@@ -45,7 +41,6 @@ export function BwPainelLeitura({
   preferencias: p,
   onMudar,
   temperaturaAgora,
-  estudo,
 }: Props) {
   const { top, bottom } = useSafeAreaInsets();
   const props = { preferencias: p, onMudar, temperaturaAgora };
@@ -77,12 +72,6 @@ export function BwPainelLeitura({
           <ScrollView contentContainerStyle={estilos.controles} bounces={false}>
             {aba === 'luz' && <FichaLuz {...props} />}
             {aba === 'letra' && <FichaLetra {...props} />}
-            {aba === 'pagina' && estudo && (
-              <>
-                <FichaEstudo modo={estudo.modo} idiomaDoLivro={estudo.idiomaDoLivro} />
-                <View style={estilos.fio} />
-              </>
-            )}
             {aba === 'pagina' && <FichaPagina {...props} />}
             <View style={estilos.fio} />
             {aba === 'luz' && <FichaLuzMais {...props} />}

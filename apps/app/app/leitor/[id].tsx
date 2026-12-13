@@ -38,12 +38,13 @@ import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { StyleSheet, useUnistyles } from 'react-native-unistyles';
 import { BwAncora } from '../../src/componentes/BwAncora';
 import { BwBarraDeNavegacao } from '../../src/componentes/BwBarraDeNavegacao';
-import { BwIconeDeAjustes } from '../../src/componentes/BwIconesDoLeitor';
+import { BwIconeDeAjustes, BwIconeDeEstudo } from '../../src/componentes/BwIconesDoLeitor';
 import { BwPainelLeitura } from '../../src/componentes/BwPainelLeitura';
 import { useTransicaoDaMesa } from '../../src/componentes/BwTransicaoDaMesa';
 import { BwEstojo } from '../../src/componentes/estojo/BwEstojo';
 import { useEstojo } from '../../src/componentes/estojo/useEstojo';
 import { BwEtiquetaEstudo } from '../../src/componentes/estudo/BwEtiquetaEstudo';
+import { BwFichaEstudo } from '../../src/componentes/estudo/BwFichaEstudo';
 import { useModoEstudo } from '../../src/componentes/estudo/useModoEstudo';
 import { useAparelhoDoLeitor } from '../../src/componentes/useAparelhoDoLeitor';
 import { usePousarNaMesa } from '../../src/componentes/usePousarNaMesa';
@@ -137,8 +138,11 @@ function LeitorDaObra({ obra }: { obra: Obra }) {
   const [painel, setPainel] = useState<Aba | null>(null);
   // A última ficha aberta: os ajustes reabrem nela.
   const ultimaFicha = useRef<Aba | null>(null);
+  // A ficha do modo estudo, aberta pelo botão próprio do cabeçalho (RN-02.29).
+  const [fichaEstudo, setFichaEstudo] = useState(false);
   const verFicha = (aba: Aba) => {
     ultimaFicha.current = aba;
+    setFichaEstudo(false);
     setPainel(aba);
   };
   const [locator, setLocator] = useState<Locator | undefined>(() => lerLocator(obra.locator));
@@ -223,23 +227,24 @@ function LeitorDaObra({ obra }: { obra: Obra }) {
     recolher.current = setTimeout(() => setControles(false), RECOLHER_EM_MS);
   }, []);
   useEffect(() => {
-    if (controles && !painel) agendarRecolher();
+    if (controles && !painel && !fichaEstudo) agendarRecolher();
     else if (recolher.current) clearTimeout(recolher.current);
     return () => {
       if (recolher.current) clearTimeout(recolher.current);
     };
-  }, [controles, painel, agendarRecolher]);
+  }, [controles, painel, fichaEstudo, agendarRecolher]);
 
   // Com o painel aberto, o voltar do sistema fecha o painel antes de pousar o livro.
   useFocusEffect(
     useCallback(() => {
-      if (!painel) return undefined;
+      if (!painel && !fichaEstudo) return undefined;
       const assinatura = BackHandler.addEventListener('hardwareBackPress', () => {
         setPainel(null);
+        setFichaEstudo(false);
         return true;
       });
       return () => assinatura.remove();
-    }, [painel])
+    }, [painel, fichaEstudo])
   );
 
   // O toque na página só é ouvido com os controles recolhidos: se ficasse ativo com eles à vista,
@@ -304,6 +309,7 @@ function LeitorDaObra({ obra }: { obra: Obra }) {
 
   function fecharControles() {
     setPainel(null);
+    setFichaEstudo(false);
     setControles(false);
   }
 
@@ -462,14 +468,25 @@ function LeitorDaObra({ obra }: { obra: Obra }) {
 
       {controles && !painel && (
         <>
-          {/* O título e o único ícone, o de ajustes. */}
+          {/* O título, o modo estudo e os ajustes. */}
           <View style={estilos.alto}>
             <View style={[estilos.topo, { paddingTop: top + theme.esp[1] }]}>
               <Text style={estilos.tituloObra} numberOfLines={1}>
                 {obra.titulo}
               </Text>
+              <BwIconeDeEstudo
+                ligado={estudo.estudo.ligado}
+                onTocar={() => setFichaEstudo((aberta) => !aberta)}
+              />
               <BwIconeDeAjustes onTocar={() => verFicha(abrirAjustes(ultimaFicha.current))} />
             </View>
+            {fichaEstudo && (
+              <BwFichaEstudo
+                modo={estudo}
+                idiomaDoLivro={idiomaLido ?? idioma}
+                alturaMaxima={height * 0.7}
+              />
+            )}
           </View>
           {/* RN-DV.11: no leitor, a barra só aparece junto do menu. */}
           <View style={estilos.base}>
@@ -516,7 +533,6 @@ function LeitorDaObra({ obra }: { obra: Obra }) {
           preferencias={p}
           onMudar={mudarPreferencias}
           temperaturaAgora={temperaturaAgora}
-          estudo={{ modo: estudo, idiomaDoLivro: idiomaLido ?? idioma }}
         />
       )}
     </View>

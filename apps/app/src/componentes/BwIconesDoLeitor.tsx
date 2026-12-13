@@ -17,7 +17,7 @@ const AJUSTES =
   'M3.5 7h7.5 M15 7h5.5 M15 7a2 2 0 1 1-4 0a2 2 0 1 1 4 0z M3.5 12h2.5 M10 12h10.5 M10 12a2 2 0 1 1-4 0a2 2 0 1 1 4 0z M3.5 17h10.5 M18 17h2.5 M18 17a2 2 0 1 1-4 0a2 2 0 1 1 4 0z';
 const LADO = 22;
 
-/** O único ícone do cabeçalho do leitor: abre os ajustes em tela cheia. */
+/** O ícone de ajustes do cabeçalho do leitor: abre os ajustes em tela cheia. */
 export function BwIconeDeAjustes({ onTocar }: { onTocar: () => void }) {
   const { theme } = useUnistyles();
   const uri = iconeEmImagem(AJUSTES, theme.sup.mesa.tinta, LADO);
@@ -26,6 +26,25 @@ export function BwIconeDeAjustes({ onTocar }: { onTocar: () => void }) {
       onPress={onTocar}
       accessibilityRole="button"
       accessibilityLabel={AJUSTES_DO_LEITOR.rotulo}
+      style={({ pressed }) => [estilos.icone, pressed && estilos.pressionado]}
+    >
+      {uri && <Image source={{ uri }} style={estilos.imagem} fadeDuration={0} />}
+    </Pressable>
+  );
+}
+
+/** Uma linha de texto e, logo abaixo, a tira com a tradução: o modo estudo (RN-02.29). */
+const ESTUDO = 'M4 5.5h16 M4 9h11 M4.5 12.5h15v7h-15z M7.5 15.5h9 M7.5 17.5h5.5';
+
+/** O botão do modo estudo, ao lado dos ajustes: o traço ganha o âmbar com o modo ligado. */
+export function BwIconeDeEstudo({ ligado, onTocar }: { ligado: boolean; onTocar: () => void }) {
+  const { theme } = useUnistyles();
+  const uri = iconeEmImagem(ESTUDO, ligado ? theme.sup.mesa.acento : theme.sup.mesa.tinta, LADO);
+  return (
+    <Pressable
+      onPress={onTocar}
+      accessibilityRole="button"
+      accessibilityLabel={`Modo estudo, ${ligado ? 'ligado' : 'desligado'}: ler com a tradução de cada frase`}
       style={({ pressed }) => [estilos.icone, pressed && estilos.pressionado]}
     >
       {uri && <Image source={{ uri }} style={estilos.imagem} fadeDuration={0} />}
