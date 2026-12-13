@@ -35,6 +35,7 @@ Vocabulário canônico do domínio. Todo módulo usa estes termos com este signi
 | **Take Rate** | *Take rate* | Comissão retida pela plataforma: 25% na web, 30% no app, 10% sobre gorjeta (`RN-10.6`, `RN-10.8`). |
 | **Leitor aberto** | *Open reader* | Decisão de o app ler EPUB ou PDF do próprio usuário e domínio público, além do catálogo (`RN-02.1`). |
 | **Modo estudo** | *Study mode* | Leitura do original com a tradução de cada frase logo abaixo, para quem pratica um idioma (`RN-02.29`). |
+| **Página virada** | *Page turned* | Página da paginação real do leitor que a leitora virou. Métrica futura, que só existe lendo em páginas; rolando, não é contada (`RN-03.37`). Diferente da página canônica, que vem de caracteres. |
 | **Tutor** | *Tutor* | O apoio do modo estudo: a tira de papel vegetal com a tradução da frase (`RN-02.33`). O nome é botânico: a estaca que sustenta a muda até ela ficar de pé sozinha. Nas métricas, separa o ritmo com tutor do ritmo sem tutor (`RN-03.35`). |
 | **ARC** | *Advance Reader Copy* | Cópia antecipada distribuída a leitores selecionados antes do lançamento (`RN-09.30`). |
 | **IA de audiência** | *Audience AI* | Diagnóstico por IA sobre o comportamento agregado dos leitores de uma obra (`RN-09.20a`). |

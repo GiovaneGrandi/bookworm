@@ -36,6 +36,7 @@ Leitor (primária), Autor (como origem do conteúdo).
 | `LEI-24` | Como leitor, quero saber onde estou na obra sem precisar tocar na tela — e quero poder desligar isso se atrapalhar. |
 | `LEI-25` | Como leitor que estuda um idioma, quero ler o livro no original com a tradução de cada frase logo abaixo, para praticar sem perder o fio. |
 | `LEI-26` | Como leitor que estuda um idioma, quero dobrar as traduções e abrir só a frase em que travei, para me testar antes de conferir. |
+| `LEI-27` | Como leitor, quero ler descendo o texto de forma contínua, sem virar páginas, sabendo o que deixa de ser contado quando leio assim. |
 | `LEI-09` | Como leitor, quero destacar trechos com cores para marcar o que me tocou. |
 | `LEI-10` | Como leitor, quero escrever anotações de margem vinculadas a um trecho para registrar meu pensamento. |
 | `LEI-11` | Como leitor, quero consultar o significado de uma palavra sem sair da página para não quebrar o fluxo. |
@@ -132,6 +133,14 @@ O conforto visual é decisão de design declarada na superfície do leitor, não
   A face de alta legibilidade **não é um tema, um modo nem um recurso de acessibilidade à parte**: é uma opção do mesmo controle, sem rótulo que a marque como especial, e obedece a `RN-02.16e` como qualquer outra. Escolher corpo grande não a ativa, e ativá-la não muda corpo, entrelinha nem tema — os eixos permanecem independentes. Nenhuma face é recurso de plano pago (`RN-10.2`).
 
   Os corpos da tabela são o **valor inicial de cada face**, não um travamento: o controle de corpo (`RN-02.16d`) segue livre em toda a faixa a partir dali. Cada face tem seu próprio valor inicial porque a altura-x difere entre elas — 16px de Spectral e 15,5px de Public Sans ocupam a mesma mancha aparente.
+
+- `RN-02.16h` **Passar o texto: virar páginas ou rolar.** O leitor oferece dois jeitos de avançar no texto: **virar páginas** (o padrão) e **rolar**, descendo o texto de forma contínua. É preferência de leitura como as demais (`RN-02.16`): da conta, não da obra. Rolando:
+  - as bordas deixam de virar página, e os ajustes que só existem para a virada (jeito de virar, zonas de toque) saem do painel até a leitora voltar às páginas;
+  - o toque na faixa central continua abrindo os controles (`RN-02.13`);
+  - o texto só passa **de cima para baixo e de baixo para cima**: deslizar para o lado não vira página nem troca de capítulo;
+  - a rolagem **atravessa os capítulos**: o EPUB guarda cada capítulo numa folha à parte, e a rolagem para na borda dela; puxar além do fim passa ao capítulo seguinte, pelo começo, e puxar além do começo volta ao anterior, pelo fim. Um arrasto curto na borda não troca de capítulo;
+  - a posição continua sendo o locator (`RN-02.9`), e tempo ativo, volume em caracteres, meta, ofensiva e Leitura Consciente contam exatamente como nas páginas (`03`), porque nenhum deles depende de virada;
+  - **aviso obrigatório:** a métrica de **páginas viradas** (`RN-03.37`) só existe no jeito de virar páginas. Enquanto "Rolar" estiver escolhido, o painel mostra, logo abaixo da opção, que as páginas lidas não são contadas rolando, e que tempo e progresso do livro continuam valendo. O aviso não pede confirmação nem bloqueia a escolha: informa.
 
 **Resposta ao gesto**
 
@@ -319,6 +328,18 @@ Quando toco na tira fechada de uma frase
 Então só a tradução daquela frase se abre
 E um novo toque volta a fechá-la
 E tentar grifar a tira não cria grifo nenhum
+```
+
+**`LEI-27` — Ler rolando**
+```
+Dado que estou lendo com "Passar o texto: Virar páginas"
+Quando escolho "Rolar" no painel
+Então desço o texto de forma contínua, na mesma posição em que estava
+E as bordas deixam de virar página, mas o toque no centro ainda abre os controles
+E deslizar para o lado não muda nada: nem a página, nem o capítulo
+E ao puxar além do fim de um capítulo, a leitura segue no começo do seguinte
+E logo abaixo da opção aparece o aviso de que as páginas lidas não são contadas rolando
+E o tempo de leitura e o progresso do livro continuam contando
 ```
 
 ---

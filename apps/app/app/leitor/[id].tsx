@@ -8,6 +8,7 @@ import {
   type PreferenciasLeitura,
   paginaCanonica,
   paraReadium,
+  passagemNaBorda,
   posicaoEmCaracteres,
   temaEfetivo,
   temperaturaDoHorario,
@@ -36,6 +37,13 @@ import {
 import Animated, { useAnimatedStyle, useReducedMotion, withTiming } from 'react-native-reanimated';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { StyleSheet, useUnistyles } from 'react-native-unistyles';
+import {
+  irAoFimDaFolha,
+  toqueNovo,
+  toquesAnotados,
+  travarDeslizeLateral,
+  vigiarToques,
+} from '../../modules/leitor-nativo/src';
 import { BwAncora } from '../../src/componentes/BwAncora';
 import { BwBarraDeNavegacao } from '../../src/componentes/BwBarraDeNavegacao';
 import { BwIconeDeAjustes, BwIconeDeEstudo } from '../../src/componentes/BwIconesDoLeitor';
@@ -301,10 +309,56 @@ function LeitorDaObra({ obra }: { obra: Obra }) {
       }
     });
 
+  // Rolando, cada capítulo é uma folha e a rolagem para na borda dela (RN-02.16h). Este gesto só
+  // observa o pouso do dedo (nunca ativa, para não cancelar a rolagem). A folha tocada mede, no
+  // próprio toque, se estava na borda, quanto o dedo andou e se ela rolou; o app lê essa anotação
+  // e, se foi um puxão parado além da borda, passa ao capítulo vizinho.
+  const href = locator?.href;
+  const voltouSubindo = useRef(false);
+  const toqueTratado = useRef('');
+  useEffect(() => {
+    travarDeslizeLateral(p.rolagem);
+    return () => {
+      travarDeslizeLateral(false);
+    };
+  }, [p.rolagem]);
+  useEffect(() => {
+    if (!p.rolagem || !href) return;
+    vigiarToques();
+    if (voltouSubindo.current) {
+      voltouSubindo.current = false;
+      irAoFimDaFolha(href);
+    }
+  }, [p.rolagem, href]);
+  async function esperarPuxao(antes: Record<string, number>) {
+    for (let i = 0; i < 30; i++) {
+      await new Promise((r) => setTimeout(r, 120));
+      const toque = await toqueNovo(antes);
+      if (!toque) continue;
+      if (toque.id === toqueTratado.current) return; // outro toque já agiu sobre esta anotação
+      toqueTratado.current = toque.id;
+      const acao = passagemNaBorda(toque, toque.caminho, toque.rolou);
+      if (acao === 'avancar') readium.current?.goForward();
+      else if (acao === 'voltar') {
+        voltouSubindo.current = true;
+        readium.current?.goBackward();
+      }
+      return;
+    }
+  }
+  const borda = Gesture.Manual()
+    .enabled(p.rolagem && !controles && !painel && !estojo.aberto)
+    .runOnJS(true)
+    .onTouchesDown((e) => {
+      if (e.numberOfTouches !== 1) return; // dois dedos é pinça
+      toquesAnotados().then(esperarPuxao);
+    });
+
   // Paginado, o gesto nativo deixa o Readium virar a página por arrasto junto do toque no meio.
-  // Rolando, esse mesmo gesto segura a rolagem vertical da página; o toque e a pinça bastam.
+  // Rolando, qualquer gesto nativo aqui cancela o arrasto vertical dentro da página (a WebView
+  // recebia o toque e logo um cancelamento, e o texto não descia): ficam só o toque e a pinça.
   const gestosDaPagina = p.rolagem
-    ? Gesture.Simultaneous(toque, pinca, Gesture.Native().disallowInterruption(true))
+    ? Gesture.Simultaneous(toque, pinca, borda)
     : Gesture.Simultaneous(toque, pinca, Gesture.Native());
 
   function fecharControles() {

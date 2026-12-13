@@ -1,11 +1,13 @@
 import { describe, expect, it } from 'vitest';
 import {
   ABAS_DO_PAINEL,
+  AVISO_DA_ROLAGEM,
   acaoDoToque,
   aplicar,
   assinaturaDoTexto,
   CARTELA_DE_TEMPERATURA,
   cabeMaisUmaPredefinicao,
+  contaPaginasViradas,
   corDaTemperatura,
   corpoEfetivo,
   entrelinhaEfetiva,
@@ -20,6 +22,7 @@ import {
   PREDEFINICOES_DE_FABRICA,
   paginaCanonica,
   paraReadium,
+  passagemNaBorda,
   predefinicaoAtiva,
   restaurarAba,
   restaurarTudo,
@@ -516,5 +519,46 @@ describe('Painel em fichário: a cartela de luz, a régua de brilho e as etiquet
     expect(cabeMaisUmaPredefinicao(0)).toBe(true);
     expect(cabeMaisUmaPredefinicao(2)).toBe(true);
     expect(cabeMaisUmaPredefinicao(3)).toBe(false);
+  });
+});
+
+describe('passar o texto rolando (RN-02.16h, RN-03.37)', () => {
+  it('páginas viradas só contam virando páginas', () => {
+    expect(contaPaginasViradas(PADRAO_LEITURA)).toBe(true);
+    expect(contaPaginasViradas({ ...PADRAO_LEITURA, rolagem: true })).toBe(false);
+  });
+
+  it('o aviso diz o que deixa de contar e o que continua valendo', () => {
+    expect(AVISO_DA_ROLAGEM).toMatch(/páginas lidas não são contadas/);
+    expect(AVISO_DA_ROLAGEM).toMatch(/tempo de leitura e o progresso do livro/);
+  });
+});
+
+describe('rolando, a borda do capítulo passa ao vizinho (RN-02.16h)', () => {
+  const meio = { noFim: false, noComeco: false };
+  it('puxar para cima no fim do capítulo avança', () => {
+    expect(passagemNaBorda({ noFim: true, noComeco: false }, -120)).toBe('avancar');
+  });
+  it('puxar para baixo no começo do capítulo volta', () => {
+    expect(passagemNaBorda({ noFim: false, noComeco: true }, 120)).toBe('voltar');
+  });
+  it('no meio do capítulo o arrasto é só rolagem', () => {
+    expect(passagemNaBorda(meio, -400)).toBeNull();
+    expect(passagemNaBorda(meio, 400)).toBeNull();
+  });
+  it('um arrasto curto na borda não passa de capítulo', () => {
+    expect(passagemNaBorda({ noFim: true, noComeco: false }, -30)).toBeNull();
+  });
+  it('no fim, puxar para baixo é voltar a ler o que passou, não trocar de capítulo', () => {
+    expect(passagemNaBorda({ noFim: true, noComeco: false }, 200)).toBeNull();
+  });
+  it('se a folha rolou durante o toque, era leitura, não puxão além da borda', () => {
+    expect(passagemNaBorda({ noFim: true, noComeco: false }, -300, true)).toBeNull();
+    expect(passagemNaBorda({ noFim: false, noComeco: true }, 300, true)).toBeNull();
+  });
+  it('capítulo que cabe numa tela: a direção decide', () => {
+    const curto = { noFim: true, noComeco: true };
+    expect(passagemNaBorda(curto, -120)).toBe('avancar');
+    expect(passagemNaBorda(curto, 120)).toBe('voltar');
   });
 });
