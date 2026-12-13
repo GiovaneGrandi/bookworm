@@ -54,7 +54,7 @@ import {
 } from '../../src/dados/leitura';
 import { useObra } from '../../src/dados/obras';
 import type { Obra } from '../../src/dados/schema';
-import { abrirAjustes } from '../../src/leitor';
+import { abrirAjustes, ondeReabrir } from '../../src/leitor';
 import { corDaCamadaDeBrilho, corDaCamadaDeLuz } from '../../src/tema/leitura';
 import { tipo } from '../../src/tema/tipografia';
 
@@ -190,7 +190,7 @@ function LeitorDaObra({ obra }: { obra: Obra }) {
   const indice = useMemo(() => (epub ? carregarIndice(obra.id) : null), [epub, obra.id]);
   const [arquivo] = useState<ArquivoReadium>(() => ({
     url: obra.caminho,
-    initialLocation: lerLocator(obra.locator),
+    initialLocation: ondeReabrir(lerLocator(obra.locator)),
   }));
 
   // Preferências: aplicadas na hora (RN-02.16e) e gravadas um instante depois.

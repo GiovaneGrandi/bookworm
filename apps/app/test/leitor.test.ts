@@ -2,7 +2,7 @@ import { readFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { ABAS_DO_PAINEL } from '@bookworm/core';
 import { describe, expect, it } from 'vitest';
-import { AJUSTES_DO_LEITOR, abrirAjustes, restaurar } from '../src/leitor';
+import { AJUSTES_DO_LEITOR, abrirAjustes, ondeReabrir, restaurar } from '../src/leitor';
 
 describe('Leitor · um só ícone de ajustes, em tela cheia', () => {
   it('as três fichas, na ordem: luz, letra, página, cobrindo todos os controles', () => {
@@ -57,5 +57,25 @@ describe('Leitor · sem a barra "Aa · luz, letra e página"', () => {
   it('o leitor não monta mais a barra de texto', () => {
     const fonte = readFileSync(join(__dirname, '..', 'app/leitor/[id].tsx'), 'utf-8');
     expect(fonte).not.toMatch(/luz, letra e página/i);
+  });
+});
+
+describe('Leitor · reabrir onde a leitora parou (RN-02.9)', () => {
+  const guardada = {
+    href: 'cap.xhtml',
+    type: 'application/xhtml+xml',
+    title: 'II',
+    locations: { progression: 0.0333, position: 5, totalProgression: 0.0237 },
+    // O começo do parágrafo em que a página começa, que pode estar na página anterior.
+    text: { highlight: 'Vivo só, com um creado.', after: ' A casa em que moro' },
+  };
+  it('volta pela fração exata da página, sem procurar o começo do parágrafo', () => {
+    const reabrir = ondeReabrir(guardada);
+    expect(reabrir?.locations).toEqual(guardada.locations);
+    expect(reabrir?.href).toBe('cap.xhtml');
+    expect(reabrir).not.toHaveProperty('text');
+  });
+  it('sem posição guardada, abre do começo', () => {
+    expect(ondeReabrir(undefined)).toBeUndefined();
   });
 });
