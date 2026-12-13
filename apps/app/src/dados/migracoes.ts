@@ -97,6 +97,39 @@ export const MIGRACOES: readonly string[] = [
     PRIMARY KEY (obra_id, outra_id)
   );
   `,
+  `
+  CREATE TABLE destaque (
+    id TEXT PRIMARY KEY NOT NULL,
+    obra_id TEXT NOT NULL REFERENCES obra(id) ON DELETE CASCADE,
+    cor TEXT NOT NULL CHECK (cor IN ('ambar', 'oliva', 'tinta', 'carmim')),
+    trecho TEXT NOT NULL,
+    nota TEXT,
+    locator TEXT NOT NULL,
+    criado_em INTEGER NOT NULL,
+    atualizado_em INTEGER NOT NULL
+  );
+  CREATE INDEX destaque_da_obra ON destaque (obra_id);
+  CREATE TABLE consulta_dicionario (
+    id TEXT PRIMARY KEY NOT NULL,
+    obra_id TEXT NOT NULL REFERENCES obra(id) ON DELETE CASCADE,
+    palavra TEXT NOT NULL,
+    locator TEXT NOT NULL,
+    consultada_em INTEGER NOT NULL
+  );
+  CREATE INDEX consulta_da_obra ON consulta_dicionario (obra_id);
+  `,
+  // A tabela nasceu aceitando só a linha 1, e as predefinições (linha 2) e o estojo (linha 3)
+  // eram recusados. O CHECK de uma coluna não muda no SQLite: a tabela é refeita.
+  `
+  CREATE TABLE preferencias_nova (
+    id INTEGER PRIMARY KEY NOT NULL,
+    dados TEXT NOT NULL,
+    atualizado_em INTEGER NOT NULL
+  );
+  INSERT INTO preferencias_nova SELECT id, dados, atualizado_em FROM preferencias_leitura;
+  DROP TABLE preferencias_leitura;
+  ALTER TABLE preferencias_nova RENAME TO preferencias_leitura;
+  `,
 ];
 
 export function migrar(banco: SQLiteDatabase): void {

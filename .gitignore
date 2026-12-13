@@ -1,6 +1,9 @@
 node_modules/
 .expo/
 android/
+# O código nativo dos módulos locais é escrito à mão; só a pasta android/ gerada fica de fora.
+!apps/app/modules/*/android/
+apps/app/modules/*/android/build/
 ios/
 dist/
 .env

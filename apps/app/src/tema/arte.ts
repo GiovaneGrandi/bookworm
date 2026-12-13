@@ -118,6 +118,18 @@ export const arte = {
     lacre: pigmento.verdeTinta,
     lacreBorda: '#284f32',
   },
+  /** O estojo do leitor: feltro com fio de latão, os marca-textos e as fichas que saem dele. */
+  estojo: {
+    feltro: '#26322b',
+    latao: '#c9a650',
+    creme: pigmento.creme,
+    brilho: comAlfa('#ffffff', 0.28),
+    volume: comAlfa('#000000', 0.14),
+    anel: comAlfa(pigmento.tinta, 0.45),
+    sombra: '0 -9px 18px rgba(0,0,0,0.28)',
+    /** A sombra da dobra, entre o trecho e a tradução. */
+    dobra: 'linear-gradient(to bottom, rgba(0,0,0,0.09), rgba(0,0,0,0))',
+  },
   /** A estante expositora da v2: madeira clara, ripas e as capas de frente. */
   estante: {
     fundo: { claro: '#cbb89b', escuro: '#b9a382' },
