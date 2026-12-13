@@ -1,4 +1,4 @@
-import type { CorDeParede, EstadoObra, Formato } from '@bookworm/core';
+import type { CorDeGrifo, CorDeParede, EstadoObra, Formato } from '@bookworm/core';
 import { integer, primaryKey, real, sqliteTable, text } from 'drizzle-orm/sqlite-core';
 import type { EscolhaDeCapa, NomeDeCorDeCapa } from '../estante';
 
@@ -124,6 +124,34 @@ export const ligacao = sqliteTable(
   (t) => [primaryKey({ columns: [t.obraId, t.outraId] })]
 );
 
+/** Um trecho grifado (RN-02.18), com a nota a lápis se houver. Só da leitora. */
+export const destaque = sqliteTable('destaque', {
+  id: text('id').primaryKey(), // ULID
+  obraId: text('obra_id')
+    .notNull()
+    .references(() => obra.id, { onDelete: 'cascade' }),
+  cor: text('cor').$type<CorDeGrifo>().notNull(),
+  trecho: text('trecho').notNull(),
+  nota: text('nota'),
+  /** Locator do Readium, serializado: o trecho com o texto em volta. */
+  locator: text('locator').notNull(),
+  criadoEm: integer('criado_em').notNull(),
+  atualizadoEm: integer('atualizado_em').notNull(),
+});
+
+/** Uma palavra procurada no dicionário (RN-02.20), com o lugar em que ela estava. */
+export const consultaDicionario = sqliteTable('consulta_dicionario', {
+  id: text('id').primaryKey(), // ULID
+  obraId: text('obra_id')
+    .notNull()
+    .references(() => obra.id, { onDelete: 'cascade' }),
+  palavra: text('palavra').notNull(),
+  locator: text('locator').notNull(),
+  consultadaEm: integer('consultada_em').notNull(),
+});
+
+export type Destaque = typeof destaque.$inferSelect;
+export type ConsultaDicionario = typeof consultaDicionario.$inferSelect;
 export type Ficha = typeof ficha.$inferSelect;
 export type Obra = typeof obra.$inferSelect;
 export type NovaObra = typeof obra.$inferInsert;

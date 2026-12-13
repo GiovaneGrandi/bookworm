@@ -1,4 +1,10 @@
-import { corDaTemperatura, TEMPERATURA_LUZ, type TemaLeitura } from '@bookworm/core';
+import {
+  type CorDeGrifo,
+  corDaTemperatura,
+  TEMPERATURA_LUZ,
+  type TemaLeitura,
+} from '@bookworm/core';
+import { pigmento } from './pigmentos';
 import { comAlfa } from './semantico';
 import { superficies } from './superficies';
 
@@ -6,6 +12,7 @@ import { superficies } from './superficies';
 // marca. Claro, sépia e escuro reaproveitam papel, sépia e carvão; o preto puro (OLED) é o
 // único valor que nenhuma superfície tinha.
 const PRETO_PURO = '#000000';
+const LATAO = '#c9a650';
 
 export const temasDeLeitura: Record<
   TemaLeitura,
@@ -25,6 +32,35 @@ export const temasDeLeitura: Record<
 
 function pick(s: { fundo: string; tinta: string; tintaFraca: string; acento: string }) {
   return { fundo: s.fundo, tinta: s.tinta, tintaFraca: s.tintaFraca, acento: s.acento };
+}
+
+/** Os 4 marca-textos da leitora, pelo nome que o grifo guarda. */
+const TINTAS = {
+  ambar: pigmento.pigAmbar,
+  oliva: pigmento.pigOliva,
+  tinta: pigmento.pigTinta,
+  carmim: pigmento.pigCarmim,
+} as const;
+
+/**
+ * A tinta do grifo sobre a página: nos temas claros, multiplicada como marca-texto de verdade; nos
+ * escuros, mais rala, para a letra clara continuar legível.
+ */
+export function tintaDoGrifo(cor: CorDeGrifo, escuro: boolean) {
+  return {
+    cor: comAlfa(TINTAS[cor], escuro ? 0.36 : 0.72),
+    mistura: escuro ? 'normal' : 'multiply',
+  };
+}
+
+/** O trecho escolhido enquanto uma folha do estojo está aberta: o latão dele. */
+export function tintaDoTrecho(escuro: boolean) {
+  return { cor: comAlfa(LATAO, 0.4), mistura: escuro ? 'normal' : 'multiply' };
+}
+
+/** O pontilhado tênue da palavra já consultada (RN-02.17d). */
+export function tintaDaConsulta(escuro: boolean): string {
+  return escuro ? comAlfa(pigmento.creme, 0.5) : comAlfa(pigmento.tinta, 0.45);
 }
 
 /** A camada de temperatura sobre a página, composta em "multiply" (RN-02.16a). */

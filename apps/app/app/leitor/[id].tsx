@@ -3,6 +3,7 @@ import {
   acaoDoToque,
   aplicar,
   corDaTemperatura,
+  idiomaDoLivro,
   type PreferenciasLeitura,
   paginaCanonica,
   paraReadium,
@@ -31,6 +32,7 @@ import {
   ReadiumView,
   type ReadiumViewRef,
 } from 'react-native-readium';
+import Animated, { useAnimatedStyle, useReducedMotion, withTiming } from 'react-native-reanimated';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { StyleSheet, useUnistyles } from 'react-native-unistyles';
 import { BwAncora } from '../../src/componentes/BwAncora';
@@ -38,6 +40,8 @@ import { BwBarraDeNavegacao } from '../../src/componentes/BwBarraDeNavegacao';
 import { BwIconesDoLeitor } from '../../src/componentes/BwIconesDoLeitor';
 import { BwPainelLeitura } from '../../src/componentes/BwPainelLeitura';
 import { useTransicaoDaMesa } from '../../src/componentes/BwTransicaoDaMesa';
+import { BwEstojo } from '../../src/componentes/estojo/BwEstojo';
+import { useEstojo } from '../../src/componentes/estojo/useEstojo';
 import { useAparelhoDoLeitor } from '../../src/componentes/useAparelhoDoLeitor';
 import { usePousarNaMesa } from '../../src/componentes/usePousarNaMesa';
 import {
@@ -66,6 +70,21 @@ const JANELA_DO_RETORNO_MS = 1500;
 const HORARIO_A_CADA_MS = 5 * 60 * 1000;
 /** O grão do papel: um ladrilho de pontinhos, repetido por cima da página nos temas claros. */
 const GRAO = require('../../assets/leitor/grao.png');
+
+/** Mais que isto, o dedo está arrastando a página, não tocando. */
+const TOQUE_FIRME_DP = 15;
+/** O segundo toque, para valer como duplo: em até quanto tempo e a que distância do primeiro. */
+const TOQUE_DUPLO_MS = 280;
+const TOQUE_DUPLO_DP = 36;
+/** O vão entre o trecho e o estojo: cabe a alça da seleção. */
+const FOLGA_DO_TRECHO = 36;
+/** A página nunca sobe tanto que o trecho encoste no topo da tela. */
+const TOPO_DO_TRECHO = 108;
+/**
+ * Uma ação sem rótulo: o bastante para o Readium trocar o menu de seleção do Android pelo do app,
+ * que fica vazio (ver o patch). Quem oferece as ações é o estojo.
+ */
+const SEM_MENU_DO_SISTEMA = [{ id: 'estojo', label: '' }];
 
 const horaDeAgora = () => {
   const d = new Date();
@@ -125,6 +144,38 @@ function LeitorDaObra({ obra }: { obra: Obra }) {
   // cada repaginação é o que faz valer RN-02.16e: nenhum ajuste altera a posição.
   const posicaoDaLeitora = useRef<Locator | undefined>(lerLocator(obra.locator));
   const repaginandoAte = useRef(0);
+  const [idioma, setIdioma] = useState('pt');
+  const temaDaPagina = theme.leitura[temaAgora];
+  const estojo = useEstojo(obra.id, {
+    escuro: temaDaPagina.escuro,
+    corDoLapis: temaDaPagina.acento,
+    animado: p.retornoSensorial,
+    centro: { x: width / 2, y: height / 2 },
+  });
+  // Se o estojo fosse cobrir o trecho, a página sobe o que falta para ele continuar à vista.
+  const [alturaDoEstojo, setAlturaDoEstojo] = useState(0);
+  const fundoDoTrecho = estojo.aberto?.fundo ?? 0;
+  const subida = Math.max(
+    0,
+    Math.min(
+      fundoDoTrecho + FOLGA_DO_TRECHO - (height - alturaDoEstojo),
+      fundoDoTrecho - TOPO_DO_TRECHO
+    )
+  );
+  const reduzir = useReducedMotion();
+  const estiloDaSubida = useAnimatedStyle(() => ({
+    transform: [{ translateY: withTiming(-subida, { duration: reduzir ? 0 : 220 }) }],
+  }));
+  // O primeiro toque no meio espera um instante para saber se vem outro (dicionário).
+  const primeiroToque = useRef<{ x: number; y: number; espera: ReturnType<typeof setTimeout> }>(
+    null
+  );
+  useEffect(
+    () => () => {
+      if (primeiroToque.current) clearTimeout(primeiroToque.current.espera);
+    },
+    []
+  );
   const recolher = useRef<ReturnType<typeof setTimeout> | null>(null);
   const gravar = useRef<ReturnType<typeof setTimeout> | null>(null);
 
@@ -185,16 +236,42 @@ function LeitorDaObra({ obra }: { obra: Obra }) {
   // abre os controles; as bordas viram a página conforme as zonas escolhidas no painel (o
   // Readium não vira mais sozinho nas bordas: ver o patch em `patches/`).
   const toque = Gesture.Tap()
-    .enabled(!controles && !painel)
+    .enabled(!controles && !painel && !estojo.aberto)
     .maxDuration(300)
+    .maxDistance(TOQUE_FIRME_DP)
     .runOnJS(true)
     .onEnd((e, ok) => {
       if (!ok) return;
-      const acao = acaoDoToque(e.x / width, p.zonasDeToque, p.rolagem);
-      if (acao === 'controles') setControles(true);
-      else if (acao === 'avancar') readium.current?.goForward();
-      else if (acao === 'voltar') readium.current?.goBackward();
+      tocar({ x: e.absoluteX, y: e.absoluteY }, e.x / width);
     });
+
+  async function tocar(ponto: { x: number; y: number }, fracao: number) {
+    const anterior = primeiroToque.current;
+    if (anterior) {
+      clearTimeout(anterior.espera);
+      primeiroToque.current = null;
+      if (Math.hypot(ponto.x - anterior.x, ponto.y - anterior.y) < TOQUE_DUPLO_DP) {
+        estojo.procurarPalavra(ponto);
+        return;
+      }
+    }
+    const acao = acaoDoToque(fracao, p.zonasDeToque, p.rolagem);
+    if (acao === 'controles' && epub) {
+      primeiroToque.current = {
+        ...ponto,
+        espera: setTimeout(async () => {
+          primeiroToque.current = null;
+          if (!(await estojo.tocarGrifo(ponto))) setControles(true);
+        }, TOQUE_DUPLO_MS),
+      };
+      return;
+    }
+    // Nas bordas a virada é na hora: ali não há toque duplo, só o grifo tem preferência.
+    if (epub && (await estojo.tocarGrifo(ponto))) return;
+    if (acao === 'controles') setControles(true);
+    else if (acao === 'avancar') readium.current?.goForward();
+    else if (acao === 'voltar') readium.current?.goBackward();
+  }
 
   // Abrir ou fechar dois dedos sobre a página muda o corpo da letra, meio pixel por degrau,
   // aplicado ao soltar: repaginar a cada quadro do gesto seria pesado demais.
@@ -248,7 +325,7 @@ function LeitorDaObra({ obra }: { obra: Obra }) {
     return () => clearTimeout(espera);
   }, [p]);
 
-  const tema = theme.leitura[temaAgora];
+  const tema = temaDaPagina;
   const preferenciasReadium = useMemo(
     () =>
       epub
@@ -280,18 +357,26 @@ function LeitorDaObra({ obra }: { obra: Obra }) {
     >
       <StatusBar hidden={!controles} style={tema.escuro || controles ? 'light' : 'dark'} />
 
-      <GestureDetector gesture={gestosDaPagina}>
-        <View style={estilos.pagina} collapsable={false}>
-          <ReadiumView
-            ref={readium}
-            file={arquivo}
-            preferences={preferenciasReadium}
-            onLocationChange={aoMudarPosicao}
-            onPublicationReady={(e) => setPaginasPdf(e.positions.length)}
-            style={estilos.readium}
-          />
-        </View>
-      </GestureDetector>
+      <Animated.View style={[estilos.pagina, estiloDaSubida]}>
+        <GestureDetector gesture={gestosDaPagina}>
+          <View style={estilos.pagina} collapsable={false}>
+            <ReadiumView
+              ref={readium}
+              file={arquivo}
+              preferences={preferenciasReadium}
+              onLocationChange={aoMudarPosicao}
+              onPublicationReady={(e) => {
+                setPaginasPdf(e.positions.length);
+                setIdioma(idiomaDoLivro(e.metadata.language));
+              }}
+              decorations={epub ? estojo.decoracoes : undefined}
+              selectionActions={epub ? SEM_MENU_DO_SISTEMA : undefined}
+              onSelectionChange={estojo.selecaoMudou}
+              style={estilos.readium}
+            />
+          </View>
+        </GestureDetector>
+      </Animated.View>
 
       <View style={{ paddingBottom: bottom }}>
         <BwAncora nivel={p.ancora} tema={temaAgora} fracao={progresso} rotulo={rotuloDaAncora} />
@@ -365,6 +450,35 @@ function LeitorDaObra({ obra }: { obra: Obra }) {
             <BwBarraDeNavegacao atual="ler" onMesa={pousar} />
           </View>
         </>
+      )}
+
+      {/* Tocar na página guarda o estojo. Enquanto há um trecho sendo escolhido, a camada sai do
+          caminho das alças, e o toque desfaz a seleção, o que também o guarda. A camada cobre a
+          tela inteira (ALVO_MINIMO). */}
+      {estojo.aberto && !estojo.aberto.viva && (
+        <Pressable
+          style={estilos.camada}
+          onPress={estojo.aberto.folha === 'guia' ? estojo.entendiGuia : estojo.fechar}
+          accessibilityRole="button"
+          accessibilityLabel="Voltar ao texto"
+        />
+      )}
+      {estojo.aberto && (
+        <BwEstojo
+          aberto={estojo.aberto}
+          grifo={estojo.grifo}
+          idioma={idioma}
+          escuro={tema.escuro}
+          bottom={bottom}
+          onAltura={setAlturaDoEstojo}
+          onFolha={estojo.abrirFolha}
+          onGrifar={estojo.marcar}
+          onSomarNota={estojo.somarNota}
+          onEscreverNota={estojo.escreverNota}
+          onApagar={estojo.apagar}
+          onEntendiGuia={estojo.entendiGuia}
+          onFechar={estojo.fechar}
+        />
       )}
     </View>
   );

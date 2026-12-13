@@ -16,11 +16,11 @@ const TEXTOS = {
     kicker: 'Grifos',
     titulo: 'Nada grifado',
     texto:
-      'Por enquanto, não dá para grifar no leitor. Quando der, os trechos marcados ficam guardados aqui.',
+      'No leitor, segure uma palavra e escolha um marca-texto. Os trechos marcados ficam guardados aqui.',
   },
 } as const;
 
-/** As abas que esperam uma função que o leitor ainda não tem. O vazio também é desenhado. */
+/** A aba que espera uma função que o leitor ainda não tem, e a de grifos sem nenhum. O vazio também é desenhado. */
 export function BwAbaVazia({
   qual,
   superficie,

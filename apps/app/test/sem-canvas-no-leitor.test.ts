@@ -14,6 +14,9 @@ const NO_LEITOR = [
   'src/componentes/BwDeslizante.tsx',
   'src/componentes/BwEscolha.tsx',
   'src/componentes/BwAncora.tsx',
+  'src/componentes/estojo/BwEstojo.tsx',
+  'src/componentes/estojo/desenhos.tsx',
+  'src/componentes/ficha/BwIcone.tsx',
 ];
 
 describe('Leitor · nenhuma superfície GL por cima da página', () => {

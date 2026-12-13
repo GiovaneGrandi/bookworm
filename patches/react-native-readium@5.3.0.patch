@@ -1,5 +1,50 @@
+diff --git a/android/src/main/java/com/reactnativereadium/ReaderHostView.kt b/android/src/main/java/com/reactnativereadium/ReaderHostView.kt
+index 3908a9221a5a7b23885588e16281d83333def92f..79b5abfd482e901383f69d87a6db43c5dcd86676 100644
+--- a/android/src/main/java/com/reactnativereadium/ReaderHostView.kt
++++ b/android/src/main/java/com/reactnativereadium/ReaderHostView.kt
+@@ -45,10 +45,19 @@ class ReaderHostView(context: Context) : FrameLayout(context) {
+   // Only dispatchTouchEvent is overridden: it sees every event in the stream,
+   // whereas onInterceptTouchEvent runs inside it and would double-process them.
+   override fun dispatchTouchEvent(ev: MotionEvent): Boolean {
++    when (ev.actionMasked) {
++      MotionEvent.ACTION_DOWN -> dedoNaPagina = true
++      MotionEvent.ACTION_UP, MotionEvent.ACTION_CANCEL -> dedoNaPagina = false
++    }
+     trackGesture(ev)
+     return super.dispatchTouchEvent(ev)
+   }
+ 
++  // BookWorm: ao esticar uma seleção, a WebView pede aos pais que não interceptem o toque. O
++  // gesture-handler, na raiz do app, responde cancelando o toque inteiro, e o trecho parava de
++  // crescer. O pedido morre aqui; o da rolagem (`claim`) vai direto ao pai e continua valendo.
++  override fun requestDisallowInterceptTouchEvent(disallowIntercept: Boolean) = Unit
++
+   private fun trackGesture(ev: MotionEvent) {
+     when (ev.actionMasked) {
+       MotionEvent.ACTION_DOWN -> {
+@@ -141,11 +150,18 @@ class ReaderHostView(context: Context) : FrameLayout(context) {
+   private fun View.scrollsVertically(): Boolean =
+     canScrollVertically(-1) || canScrollVertically(1)
+ 
+-  private companion object {
++  companion object {
++    /**
++     * BookWorm: se há um dedo na página. Enquanto houver, a leitora ainda está esticando o trecho,
++     * e a seleção não é avisada ao app (ver `BaseReaderFragment`): o estojo só sobe quando ela solta.
++     */
++    @Volatile
++    internal var dedoNaPagina = false
++
+     /**
+      * Travel before a drag counts as directional. Kept tiny on purpose: the
+      * claim has to happen before the parent's own activation threshold.
+      */
+-    const val MIN_TRAVEL_PX = 1f
++    private const val MIN_TRAVEL_PX = 1f
+   }
+ }
 diff --git a/android/src/main/java/com/reactnativereadium/reader/BaseReaderFragment.kt b/android/src/main/java/com/reactnativereadium/reader/BaseReaderFragment.kt
-index 2f3fecec2da207f4b4726f0d2f20a8495dd05639..9868ad41cbfcf5597ebace890776860e9407107f 100644
+index 2f3fecec2da207f4b4726f0d2f20a8495dd05639..c1e255a2d07e43ad24ee205ae89b0cf751c08635 100644
 --- a/android/src/main/java/com/reactnativereadium/reader/BaseReaderFragment.kt
 +++ b/android/src/main/java/com/reactnativereadium/reader/BaseReaderFragment.kt
 @@ -84,7 +84,7 @@ abstract class BaseReaderFragment : Fragment() {
@@ -55,24 +100,47 @@ index 2f3fecec2da207f4b4726f0d2f20a8495dd05639..9868ad41cbfcf5597ebace890776860e
    /**
     * Apply pre-converted Readium decoration groups directly (no JSON round-trip).
     */
+@@ -245,8 +264,9 @@ abstract class BaseReaderFragment : Fragment() {
+       var previousSelection: Locator? = null
+ 
+       while (true) {
+-        delay(500) // Check every 500ms
++        delay(150) // BookWorm: era 500 ms; o estojo precisa subir junto com a seleção
+ 
++        if (com.reactnativereadium.ReaderHostView.dedoNaPagina) continue // BookWorm
+         if (!isNavigatorReady) continue
+ 
+         val selectableNavigator = navigator as? SelectableNavigator
 diff --git a/android/src/main/java/com/reactnativereadium/reader/EpubReaderFragment.kt b/android/src/main/java/com/reactnativereadium/reader/EpubReaderFragment.kt
-index 3a0ea4c96d507871b482836e6a2c775ecb5ead3f..bb1d26d4ca5f1d09101beb08fa36b504239a3d4c 100644
+index 3a0ea4c96d507871b482836e6a2c775ecb5ead3f..0e75562f807ca8f69e460386fe779c484c6670ea 100644
 --- a/android/src/main/java/com/reactnativereadium/reader/EpubReaderFragment.kt
 +++ b/android/src/main/java/com/reactnativereadium/reader/EpubReaderFragment.kt
-@@ -24,6 +24,9 @@ import org.readium.r2.navigator.epub.EpubNavigatorFragment
+@@ -18,12 +18,19 @@ import kotlinx.coroutines.flow.collectLatest
+ import kotlinx.coroutines.launch
+ import kotlinx.coroutines.withTimeoutOrNull
+ import kotlinx.coroutines.yield
++import org.readium.r2.navigator.Decoration
+ import org.readium.r2.navigator.DecorableNavigator
+ import org.readium.r2.navigator.SelectableNavigator
+ import org.readium.r2.navigator.epub.EpubNavigatorFragment
  import org.readium.r2.navigator.Navigator
  import org.readium.r2.navigator.epub.EpubPreferences
  import org.readium.r2.navigator.epub.EpubNavigatorFactory
 +import org.readium.r2.navigator.epub.css.FontStyle
++import org.readium.r2.navigator.html.HtmlDecorationTemplate
++import org.readium.r2.navigator.html.HtmlDecorationTemplates
++import org.readium.r2.navigator.html.toCss
 +import org.readium.r2.navigator.epub.css.FontWeight
 +import org.readium.r2.navigator.preferences.FontFamily
  import org.readium.r2.navigator.input.InputListener
  import org.readium.r2.navigator.util.DirectionalNavigationAdapter
  import org.readium.r2.shared.publication.Locator
-@@ -227,6 +230,33 @@ class EpubReaderFragment : VisualReaderFragment() {
+@@ -227,6 +234,35 @@ class EpubReaderFragment : VisualReaderFragment() {
                  // (40dp portrait, 20dp landscape, Readium's own dimension);
                  // what it no longer does is guess at the window.
                  shouldApplyInsetsPadding = false
++
++                decorationTemplates = modelosDoBookworm()
 +
 +                // BookWorm: as 5 faces do painel de leitura (RN-02.16g), servidas de
 +                // assets/fonts (copiadas pelo config plugin withBookwormReadium). Sem esta
@@ -103,7 +171,7 @@ index 3a0ea4c96d507871b482836e6a2c775ecb5ead3f..bb1d26d4ca5f1d09101beb08fa36b504
                }
              )
  
-@@ -248,11 +278,9 @@ class EpubReaderFragment : VisualReaderFragment() {
+@@ -248,11 +284,9 @@ class EpubReaderFragment : VisualReaderFragment() {
          navigator = childFragmentManager.findFragmentByTag(navigatorFragmentTag) as Navigator
          navigatorFragment = navigator as EpubNavigatorFragment
  
@@ -118,6 +186,88 @@ index 3a0ea4c96d507871b482836e6a2c775ecb5ead3f..bb1d26d4ca5f1d09101beb08fa36b504
  
          applyPendingPreferencesIfNeeded()
  
+@@ -367,6 +401,11 @@ class EpubReaderFragment : VisualReaderFragment() {
+ 
+             // Dynamically add menu items for each configured action
+             selectionActions.forEachIndexed { index, action ->
++                // BookWorm: ação sem rótulo não entra no menu. Com ele vazio, o Android mantém a
++                // seleção e as alças mas não mostra a barra flutuante: quem oferece as ações é o
++                // estojo do app.
++                if (action.label.isBlank()) return@forEachIndexed
++
+                 // Generate a unique menu item ID using the action's hash
+                 val menuItemId = action.id.hashCode()
+                 actionIdMap[menuItemId] = action.id
+@@ -421,6 +460,69 @@ class EpubReaderFragment : VisualReaderFragment() {
+         }
+     }
+ 
++    // BookWorm: o grifo e a palavra consultada (RN-02.17c, RN-02.17d). `data-bw-id` deixa o app
++    // perguntar à página que grifo está sob o dedo; a tinta só corre no grifo recém-feito
++    // (`isActive`), nunca ao reabrir a página.
++    private fun modelosDoBookworm() = HtmlDecorationTemplates {
++        set(
++            Decoration.Style.Highlight::class,
++            HtmlDecorationTemplate(
++                layout = HtmlDecorationTemplate.Layout.BOXES,
++                element = { grifo ->
++                    val estilo = grifo.style as? Decoration.Style.Highlight
++                    val classes = listOfNotNull(
++                        "bw-grifo",
++                        "bw-novo".takeIf { estilo?.isActive == true },
++                        "bw-nota".takeIf { grifo.extras["lapis"] != null },
++                    ).joinToString(" ")
++                    "<div class=\"$classes\" data-bw-id=\"${grifo.id}\" style=\"" +
++                        "background-color:${estilo?.tint?.toCss()} !important;" +
++                        "--bw-mistura:${grifo.extras["mistura"] ?: "normal"};" +
++                        "--bw-lapis:${grifo.extras["lapis"] ?: "transparent"}\"></div>"
++                },
++                stylesheet = """
++                  ::selection { background: rgba(201, 166, 80, 0.4); }
++                  .bw-grifo {
++                    /* A cor vem no próprio elemento: o CSS do tema do Readium apaga a daqui. */
++                    mix-blend-mode: var(--bw-mistura);
++                    border-radius: 3px 6px 4px 5px;
++                    box-sizing: border-box;
++                  }
++                  .bw-nota:last-child::after {
++                    content: "*";
++                    position: absolute;
++                    right: -7px;
++                    top: -9px;
++                    font: 700 20px/20px serif;
++                    color: var(--bw-lapis);
++                  }
++                  .bw-novo { animation: bw-tinta 320ms ease-out both; }
++                  .bw-novo:nth-child(2) { animation-delay: 140ms; }
++                  .bw-novo:nth-child(3) { animation-delay: 280ms; }
++                  .bw-novo:nth-child(n+4) { animation-delay: 420ms; }
++                  @keyframes bw-tinta {
++                    from { clip-path: inset(-12px 100% -12px -12px); }
++                    to { clip-path: inset(-12px -12px -12px -12px); }
++                  }
++                  @media (prefers-reduced-motion: reduce) { .bw-novo { animation: none; } }
++                """,
++            )
++        )
++        set(
++            Decoration.Style.Underline::class,
++            HtmlDecorationTemplate(
++                layout = HtmlDecorationTemplate.Layout.BOXES,
++                element = { consulta ->
++                    val tinta = (consulta.style as? Decoration.Style.Underline)?.tint
++                    "<div class=\"bw-consulta\" style=\"--bw-cor:${tinta?.toCss()}\"></div>"
++                },
++                stylesheet = """
++                  .bw-consulta { box-sizing: border-box; border-bottom: 2px dotted var(--bw-cor); }
++                """,
++            )
++        )
++    }
++
+     companion object {
+         /**
+          * How long the position label waits for the page to repaint before
 diff --git a/android/src/main/java/com/reactnativereadium/reader/VisualReaderFragment.kt b/android/src/main/java/com/reactnativereadium/reader/VisualReaderFragment.kt
 index 5c97294f296c85e08a5296147d552cb594a19463..a6f0c5e21ca7555d69ca27ed3592a64819258077 100644
 --- a/android/src/main/java/com/reactnativereadium/reader/VisualReaderFragment.kt
