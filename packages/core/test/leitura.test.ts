@@ -3,18 +3,24 @@ import {
   ABAS_DO_PAINEL,
   acaoDoToque,
   aplicar,
+  assinaturaDoTexto,
+  CARTELA_DE_TEMPERATURA,
+  cabeMaisUmaPredefinicao,
   corDaTemperatura,
   corpoEfetivo,
   entrelinhaEfetiva,
   FACES,
   MAIS_DO_PAINEL,
+  MARCAS_DE_BRILHO,
   normalizarPredefinicoes,
   normalizarPreferencias,
+  notaDaTemperatura,
   PADRAO_LEITURA,
   PAGINA_CANONICA_CARACTERES,
   PREDEFINICOES_DE_FABRICA,
   paginaCanonica,
   paraReadium,
+  predefinicaoAtiva,
   restaurarAba,
   restaurarTudo,
   TEMPERATURA_LUZ,
@@ -208,6 +214,42 @@ describe('paraReadium · tradução para as preferências do navegador EPUB', ()
       aplicar(PADRAO_LEITURA, { alinhamento: 'esquerda', margem: 'estreita' })
     );
     expect(esquerda).toMatchObject({ textAlign: 'start', hyphens: false, pageMargins: 0.75 });
+  });
+});
+
+describe('assinaturaDoTexto · o que obriga o navegador EPUB a repaginar', () => {
+  const base = assinaturaDoTexto(PADRAO_LEITURA, 'claro');
+
+  it('não muda com o que é só camada sobre a página: luz, brilho e grão', () => {
+    const soCamadas = aplicar(PADRAO_LEITURA, {
+      temperatura: 2700,
+      brilho: 0.4,
+      temperaturaPeloHorario: true,
+      grao: true,
+    });
+    expect(assinaturaDoTexto(soCamadas, 'claro')).toBe(base);
+  });
+
+  it('não muda com o que não toca o texto: âncora, retorno sensorial e virada', () => {
+    const fora = aplicar(PADRAO_LEITURA, {
+      ancora: 'nenhuma',
+      retornoSensorial: false,
+      somDoPapel: true,
+      zonasDeToque: 'nenhuma',
+    });
+    expect(assinaturaDoTexto(fora, 'claro')).toBe(base);
+  });
+
+  it('muda com o que redesenha o texto', () => {
+    expect(assinaturaDoTexto(aplicar(PADRAO_LEITURA, { face: 'atkinson' }), 'claro')).not.toBe(
+      base
+    );
+    expect(assinaturaDoTexto(aplicar(PADRAO_LEITURA, { ajusteCorpo: 2 }), 'claro')).not.toBe(base);
+    expect(assinaturaDoTexto(aplicar(PADRAO_LEITURA, { margem: 'larga' }), 'claro')).not.toBe(base);
+  });
+
+  it('muda com o tema que vale agora', () => {
+    expect(assinaturaDoTexto(PADRAO_LEITURA, 'escuro')).not.toBe(base);
   });
 });
 
@@ -428,5 +470,51 @@ describe('Virar a página: zonas de toque, jeito de virar e som', () => {
     expect(p.virada).toBe('deslizar');
     expect(p.zonasDeToque).toBe('dois_lados');
     expect(p.telaAcesa).toBe(false);
+  });
+});
+
+describe('Painel em fichário: a cartela de luz, a régua de brilho e as etiquetas', () => {
+  it('a cartela tem nove amostras crescentes, das pontas da faixa, passando pelo neutro', () => {
+    expect(CARTELA_DE_TEMPERATURA).toHaveLength(9);
+    expect(CARTELA_DE_TEMPERATURA[0]).toBe(TEMPERATURA_LUZ.min);
+    expect(CARTELA_DE_TEMPERATURA[8]).toBe(TEMPERATURA_LUZ.max);
+    expect(CARTELA_DE_TEMPERATURA).toContain(TEMPERATURA_LUZ.padrao);
+    expect([...CARTELA_DE_TEMPERATURA].sort((a, b) => a - b)).toEqual([...CARTELA_DE_TEMPERATURA]);
+    // Toda amostra é um valor que o controle aceita (passo de 50 K).
+    for (const k of CARTELA_DE_TEMPERATURA)
+      expect(aplicar(PADRAO_LEITURA, { temperatura: k }).temperatura).toBe(k);
+  });
+
+  it('a nota a lápis diz a luz pelo nome, do quente ao frio', () => {
+    expect(notaDaTemperatura(2700)).toBe('luz de vela');
+    expect(notaDaTemperatura(3500)).toBe('abajur morno');
+    expect(notaDaTemperatura(4200)).toBe('neutra, sem tingir');
+    expect(notaDaTemperatura(5000)).toBe('manhã nublada');
+    expect(notaDaTemperatura(6500)).toBe('céu aberto');
+  });
+
+  it('a régua de brilho marca de 20% a 100%, de dez em dez', () => {
+    expect(MARCAS_DE_BRILHO).toEqual([0.2, 0.3, 0.4, 0.5, 0.6, 0.7, 0.8, 0.9, 1]);
+  });
+
+  it('uma predefinição está ativa quando os ajustes de agora batem com os dela', () => {
+    const [dia, noite] = PREDEFINICOES_DE_FABRICA;
+    if (!dia || !noite) throw new Error('faltam as predefinições de fábrica');
+    expect(predefinicaoAtiva(PADRAO_LEITURA, dia)).toBe(true);
+    expect(predefinicaoAtiva(PADRAO_LEITURA, noite)).toBe(false);
+    expect(predefinicaoAtiva(aplicar(PADRAO_LEITURA, noite.ajustes), noite)).toBe(true);
+  });
+
+  it('com a temperatura pelo horário, nenhuma predefinição com temperatura fica ativa', () => {
+    const [dia] = PREDEFINICOES_DE_FABRICA;
+    if (!dia) throw new Error('falta a predefinição Dia');
+    const pelaHora = aplicar(PADRAO_LEITURA, { temperaturaPeloHorario: true });
+    expect(predefinicaoAtiva(pelaHora, dia)).toBe(false);
+  });
+
+  it('a leitora guarda até três predefinições: a quarta não cabe na ficha', () => {
+    expect(cabeMaisUmaPredefinicao(0)).toBe(true);
+    expect(cabeMaisUmaPredefinicao(2)).toBe(true);
+    expect(cabeMaisUmaPredefinicao(3)).toBe(false);
   });
 });
