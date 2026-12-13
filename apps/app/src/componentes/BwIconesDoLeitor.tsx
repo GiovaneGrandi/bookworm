@@ -17,6 +17,25 @@ const AJUSTES =
   'M3.5 7h7.5 M15 7h5.5 M15 7a2 2 0 1 1-4 0a2 2 0 1 1 4 0z M3.5 12h2.5 M10 12h10.5 M10 12a2 2 0 1 1-4 0a2 2 0 1 1 4 0z M3.5 17h10.5 M18 17h2.5 M18 17a2 2 0 1 1-4 0a2 2 0 1 1 4 0z';
 const LADO = 22;
 
+/** A lupa: abre a ficha do livro, com a busca, o sumário e os grifos (LEI-13). */
+export const LUPA = 'M16.5 10.5a6 6 0 1 1-12 0a6 6 0 1 1 12 0z M14.8 14.8l5.7 5.7';
+
+/** O botão da lupa no cabeçalho do leitor. */
+export function BwIconeDeBusca({ onTocar }: { onTocar: () => void }) {
+  const { theme } = useUnistyles();
+  const uri = iconeEmImagem(LUPA, theme.sup.mesa.tinta, LADO);
+  return (
+    <Pressable
+      onPress={onTocar}
+      accessibilityRole="button"
+      accessibilityLabel="Buscar no livro, sumário e grifos"
+      style={({ pressed }) => [estilos.icone, pressed && estilos.pressionado]}
+    >
+      {uri && <Image source={{ uri }} style={estilos.imagem} fadeDuration={0} />}
+    </Pressable>
+  );
+}
+
 /** O ícone de ajustes do cabeçalho do leitor: abre os ajustes em tela cheia. */
 export function BwIconeDeAjustes({ onTocar }: { onTocar: () => void }) {
   const { theme } = useUnistyles();
