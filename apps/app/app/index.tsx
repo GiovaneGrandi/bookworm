@@ -259,7 +259,7 @@ export default function Mesa() {
             etiqueta="Ajustes"
             rotuloAcessivel={rotuloDosAjustes(ajustes)}
             onAbrir={() => router.push('/ajustes')}
-            posicao={{ left: 0, top: 76 }}
+            posicao={{ left: 0, top: 96 }}
             largura={PLACA.largura}
             altura={PLACA.altura}
             escala={ESCALA_DA_PLACA}
