@@ -203,8 +203,8 @@ describe('paraReadium · tradução para as preferências do navegador EPUB', ()
       fontSize: 1,
       lineHeight: 27 / 16,
       pageMargins: 1.25,
-      textAlign: 'justify',
-      hyphens: true,
+      textAlign: 'start',
+      hyphens: false,
       publisherStyles: false,
       fontWeight: 1,
       letterSpacing: 0,
@@ -213,10 +213,14 @@ describe('paraReadium · tradução para as preferências do navegador EPUB', ()
       paragraphIndent: 1,
       scroll: false,
     });
-    const esquerda = paraReadium(
-      aplicar(PADRAO_LEITURA, { alinhamento: 'esquerda', margem: 'estreita' })
+    const justificado = paraReadium(
+      aplicar(PADRAO_LEITURA, { alinhamento: 'justificado', margem: 'estreita' })
     );
-    expect(esquerda).toMatchObject({ textAlign: 'start', hyphens: false, pageMargins: 0.75 });
+    expect(justificado).toMatchObject({ textAlign: 'justify', hyphens: true, pageMargins: 0.75 });
+  });
+
+  it('o padrão é à esquerda, sem hífen: a palavra partida faz a alça da seleção saltar de linha', () => {
+    expect(PADRAO_LEITURA.alinhamento).toBe('esquerda');
   });
 });
 
