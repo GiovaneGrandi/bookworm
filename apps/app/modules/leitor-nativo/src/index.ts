@@ -137,9 +137,10 @@ export const podeEstudar = typeof nativo?.rodarNasPaginas === 'function' && pode
 export async function frasesSemTutor(
   de: string,
   dobrado: boolean,
-  cores: CoresDoTutor
+  cores: CoresDoTutor,
+  passo: number
 ): Promise<string[]> {
-  const respostas = await rodar(prepararTutor(de, dobrado, cores));
+  const respostas = await rodar(prepararTutor(de, dobrado, cores, passo));
   return respostas.flatMap((r) => {
     try {
       const lista: unknown = JSON.parse(r || '[]');

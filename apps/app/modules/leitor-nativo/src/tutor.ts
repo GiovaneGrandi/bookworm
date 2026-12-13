@@ -23,9 +23,15 @@ html.bw-tutor-dobrado .bw-tutor.pronta:not(.aberta) .bw-tutor-dobra{display:inli
  * de cada frase com uma tira ainda vazia (invisível: nada muda de lugar até ela ter tradução).
  * Devolve as frases cujas tiras ainda esperam tradução.
  */
-export function prepararTutor(de: string, dobrado: boolean, cores: CoresDoTutor): string {
+export function prepararTutor(
+  de: string,
+  dobrado: boolean,
+  cores: CoresDoTutor,
+  /** Frases por tira; 0 é o parágrafo inteiro (cortesDoTutor, no núcleo). */
+  passo: number
+): string {
   return `
-  var d = document, de = ${JSON.stringify(de)};
+  var d = document, de = ${JSON.stringify(de)}, passo = ${passo};
   var est = d.getElementById('bw-tutor-estilo');
   if (!est) { est = d.createElement('style'); est.id = 'bw-tutor-estilo'; (d.head || d.documentElement).appendChild(est); }
   est.textContent = ${JSON.stringify(cssDoTutor(cores))};
@@ -57,6 +63,8 @@ export function prepararTutor(de: string, dobrado: boolean, cores: CoresDoTutor)
       while ((n = andar.nextNode())) nos.push(n);
       var inicio = 0, k = 0, antes = 0;
       for (var f = 0; f < fins.length; f++) {
+        // Mesma regra de cortesDoTutor: a cada passo, e a sobra do fim do parágrafo.
+        if (f !== fins.length - 1 && !(passo > 0 && (f + 1) % passo === 0)) continue;
         var fim = fins[f], frase = texto.slice(antes, fim).trim();
         antes = fim;
         if (!letra.test(frase)) continue;

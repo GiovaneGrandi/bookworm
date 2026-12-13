@@ -83,6 +83,17 @@ export function FichaEstudo({ modo, idiomaDoLivro }: Props) {
               { valor: 'dobrado', rotulo: 'Dobrado' },
             ]}
           />
+          <Opcoes
+            rotulo="Uma tira a cada"
+            valor={estudo.frequencia}
+            onMudar={(frequencia) => modo.mudar({ frequencia })}
+            opcoes={[
+              { valor: 'frase', rotulo: 'Frase' },
+              { valor: 'duasFrases', rotulo: '2 frases' },
+              { valor: 'tresFrases', rotulo: '3 frases' },
+              { valor: 'paragrafo', rotulo: 'Parágrafo' },
+            ]}
+          />
           {pacote === 'baixando' || pacote === 'verificando' ? (
             <Text style={estilos.nota}>
               Baixando o pacote de {pacotes} (cerca de 30 MB, só na primeira vez)…

@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import {
   aTraduzir,
+  cortesDoTutor,
   ESTUDO_PADRAO,
   estudoDaObra,
   explicarSemEstudo,
@@ -8,12 +9,18 @@ import {
   normalizarEstudos,
   outraOrigem,
   parDoEstudo,
+  passoDoTutor,
 } from '../src';
 
 describe('modo estudo — preferência por obra (RN-02.29)', () => {
   it('obra nunca tocada vem desligada, com o tutor visível e sem correção de idioma', () => {
     expect(estudoDaObra({}, 'obra-1')).toEqual(ESTUDO_PADRAO);
-    expect(ESTUDO_PADRAO).toEqual({ ligado: false, tutor: 'visivel', origem: null });
+    expect(ESTUDO_PADRAO).toEqual({
+      ligado: false,
+      tutor: 'visivel',
+      origem: null,
+      frequencia: 'frase',
+    });
   });
 
   it('ligar numa obra não muda as outras', () => {
@@ -27,7 +34,11 @@ describe('modo estudo — preferência por obra (RN-02.29)', () => {
     const depois = mudarEstudo(antes, 'a', { tutor: 'dobrado' });
     expect(antes).not.toBe(depois);
     expect(estudoDaObra(antes, 'a').tutor).toBe('visivel');
-    expect(estudoDaObra(depois, 'a')).toEqual({ ligado: true, tutor: 'dobrado', origem: null });
+    expect(estudoDaObra(depois, 'a')).toMatchObject({
+      ligado: true,
+      tutor: 'dobrado',
+      origem: null,
+    });
   });
 
   it('o que vem do banco é saneado: lixo vira padrão, campos válidos ficam', () => {
@@ -36,7 +47,7 @@ describe('modo estudo — preferência por obra (RN-02.29)', () => {
       b: { ligado: 'sim', tutor: 'invisivel', origem: 42 },
       c: 'qualquer coisa',
     });
-    expect(lido.a).toEqual({ ligado: true, tutor: 'dobrado', origem: 'en' });
+    expect(lido.a).toEqual({ ligado: true, tutor: 'dobrado', origem: 'en', frequencia: 'frase' });
     expect(lido.b).toEqual(ESTUDO_PADRAO);
     expect(lido.c).toEqual(ESTUDO_PADRAO);
     expect(normalizarEstudos(null)).toEqual({});
@@ -123,5 +134,39 @@ describe('modo estudo — o que falta traduzir (RN-02.36)', () => {
 
   it('frase sem nenhuma letra (só pontuação ou número de página) não vai ao tradutor', () => {
     expect(aTraduzir(['***', '42', '—', 'Chapter I'], new Map())).toEqual(['Chapter I']);
+  });
+});
+
+describe('modo estudo — frequência do tutor', () => {
+  it('a frequência salva é lida; valor estranho volta para cada frase', () => {
+    const lido = normalizarEstudos({ a: { frequencia: 'paragrafo' }, b: { frequencia: 'linha' } });
+    expect(lido.a?.frequencia).toBe('paragrafo');
+    expect(lido.b?.frequencia).toBe('frase');
+  });
+
+  it('cada frequência tem um passo em frases; o parágrafo inteiro é passo 0', () => {
+    expect(passoDoTutor('frase')).toBe(1);
+    expect(passoDoTutor('duasFrases')).toBe(2);
+    expect(passoDoTutor('tresFrases')).toBe(3);
+    expect(passoDoTutor('paragrafo')).toBe(0);
+  });
+
+  it('uma tira depois de cada frase', () => {
+    expect(cortesDoTutor(4, 1)).toEqual([0, 1, 2, 3]);
+  });
+
+  it('a cada duas frases, e a sobra do parágrafo também ganha tira', () => {
+    expect(cortesDoTutor(5, 2)).toEqual([1, 3, 4]);
+    expect(cortesDoTutor(4, 2)).toEqual([1, 3]);
+  });
+
+  it('a cada três frases; parágrafo curto ganha uma tira só', () => {
+    expect(cortesDoTutor(7, 3)).toEqual([2, 5, 6]);
+    expect(cortesDoTutor(2, 3)).toEqual([1]);
+  });
+
+  it('por parágrafo, uma tira no fim dele', () => {
+    expect(cortesDoTutor(6, 0)).toEqual([5]);
+    expect(cortesDoTutor(0, 0)).toEqual([]);
   });
 });

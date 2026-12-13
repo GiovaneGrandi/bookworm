@@ -7,6 +7,9 @@
 /** Os idiomas da primeira versão: inglês ↔ português, nos dois sentidos (RN-02.31). */
 export const IDIOMAS_DO_ESTUDO = ['en', 'pt'] as const;
 
+/** De quanto em quanto texto vem uma tira: nunca por linha, que muda com a letra e a margem. */
+export type FrequenciaDoTutor = 'frase' | 'duasFrases' | 'tresFrases' | 'paragrafo';
+
 /** O tutor à vista, ou cada tira fechada até o toque (RN-02.34). */
 export type Tutor = 'visivel' | 'dobrado';
 
@@ -15,12 +18,25 @@ export type EstudoDaObra = {
   tutor: Tutor;
   /** O idioma do livro corrigido à mão; null segue o que o EPUB declara. */
   origem: string | null;
+  frequencia: FrequenciaDoTutor;
 };
 
 /** Os ajustes do modo estudo, por obra: ligar numa não muda as outras. */
 export type EstudosPorObra = Readonly<Record<string, EstudoDaObra>>;
 
-export const ESTUDO_PADRAO: EstudoDaObra = { ligado: false, tutor: 'visivel', origem: null };
+export const ESTUDO_PADRAO: EstudoDaObra = {
+  ligado: false,
+  tutor: 'visivel',
+  origem: null,
+  frequencia: 'frase',
+};
+
+const FREQUENCIAS: readonly FrequenciaDoTutor[] = [
+  'frase',
+  'duasFrases',
+  'tresFrases',
+  'paragrafo',
+];
 
 const doEstudo = (idioma: unknown): idioma is string =>
   typeof idioma === 'string' && (IDIOMAS_DO_ESTUDO as readonly string[]).includes(idioma);
@@ -32,6 +48,9 @@ function normalizarUm(dados: unknown): EstudoDaObra {
     ligado: d.ligado === true,
     tutor: d.tutor === 'dobrado' ? 'dobrado' : 'visivel',
     origem: doEstudo(d.origem) ? d.origem : null,
+    frequencia: FREQUENCIAS.includes(d.frequencia as FrequenciaDoTutor)
+      ? (d.frequencia as FrequenciaDoTutor)
+      : 'frase',
   };
 }
 
@@ -119,4 +138,22 @@ export function aTraduzir(
     saida.push(frase);
   }
   return saida;
+}
+
+/** Quantas frases cada tira cobre; 0 é o parágrafo inteiro. */
+export function passoDoTutor(frequencia: FrequenciaDoTutor): number {
+  return { frase: 1, duasFrases: 2, tresFrases: 3, paragrafo: 0 }[frequencia];
+}
+
+/**
+ * Depois de quais frases de um parágrafo (índices) vem uma tira. A tira nunca atravessa o
+ * parágrafo: a sobra do fim dele ganha a sua. Espelhado no trecho que roda na página (tutor.ts).
+ */
+export function cortesDoTutor(frases: number, passo: number): number[] {
+  const cortes: number[] = [];
+  for (let i = 0; i < frases; i++) {
+    const ultima = i === frases - 1;
+    if (ultima || (passo > 0 && (i + 1) % passo === 0)) cortes.push(i);
+  }
+  return cortes;
 }

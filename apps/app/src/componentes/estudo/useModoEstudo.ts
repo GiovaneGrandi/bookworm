@@ -6,6 +6,7 @@ import {
   mudarEstudo,
   type ParDoEstudo,
   parDoEstudo,
+  passoDoTutor,
 } from '@bookworm/core';
 import { useCallback, useEffect, useRef, useState } from 'react';
 import {
@@ -76,6 +77,7 @@ export function useModoEstudo({
   const para = par.disponivel ? par.para : '';
   const ativo = estudo.ligado && par.disponivel && podeEstudar && idiomaDoLivro !== null;
   const dobrado = estudo.tutor === 'dobrado';
+  const passo = passoDoTutor(estudo.frequencia);
 
   const [pacote, setPacote] = useState<Pacote>('verificando');
   const [faltam, setFaltam] = useState<string[]>([]);
@@ -127,10 +129,15 @@ export function useModoEstudo({
     if (ativo && pacote === 'semInternet') baixar();
   }, [gatilho]);
 
-  // Desligar, ou trocar o par de idiomas, tira as tiras que estão na página.
-  // biome-ignore lint/correctness/useExhaustiveDependencies: `de` e `para` são o gatilho de recomeçar.
+  // Desligar, trocar o par de idiomas ou a frequência tira as tiras que estão na página. As
+  // traduções já feitas só se perdem com outro par: a frequência reaproveita as que servirem.
+  const parDasTraducoes = useRef('');
+  // biome-ignore lint/correctness/useExhaustiveDependencies: `de`, `para` e `passo` são o gatilho de recomeçar.
   useEffect(() => {
-    traducoes.current = new Map();
+    if (parDasTraducoes.current !== `${de}>${para}`) {
+      parDasTraducoes.current = `${de}>${para}`;
+      traducoes.current = new Map();
+    }
     return () => {
       geracao.current += 1;
       if (pousado.current) {
@@ -138,7 +145,7 @@ export function useModoEstudo({
         tirarTutor();
       }
     };
-  }, [ativo, de, para]);
+  }, [ativo, de, para, passo]);
 
   // Dobrar ou desdobrar vale na hora, sem traduzir de novo.
   useEffect(() => {
@@ -154,7 +161,7 @@ export function useModoEstudo({
     const vale = () => minha === geracao.current;
     const espera = setTimeout(async () => {
       pousado.current = true;
-      const pendentes = await frasesSemTutor(de, dobrado, cores);
+      const pendentes = await frasesSemTutor(de, dobrado, cores, passo);
       if (!vale()) return;
       const conhecidas: Record<string, string> = {};
       for (const f of pendentes) {
@@ -184,7 +191,7 @@ export function useModoEstudo({
       }
     }, ESPERA_MS);
     return () => clearTimeout(espera);
-  }, [ativo, pacote, de, para, gatilho]);
+  }, [ativo, pacote, de, para, passo, gatilho]);
 
   const tocar = useCallback(
     async (ponto: { x: number; y: number }) =>
