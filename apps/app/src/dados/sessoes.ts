@@ -4,7 +4,7 @@ import {
   SESSAO_MINIMA_MS,
   type SessaoEncerrada,
 } from '@bookworm/core';
-import { and, desc, eq, isNotNull, isNull, or } from 'drizzle-orm';
+import { and, desc, eq, isNotNull, isNull } from 'drizzle-orm';
 import { useLiveQuery } from 'drizzle-orm/expo-sqlite';
 import { db } from './banco';
 import { type Sessao, sessao } from './schema';
@@ -73,19 +73,16 @@ export function comentarSessao(id: string, humor: Humor | null, texto: string): 
 
 const NENHUMA: never[] = [];
 
-/** A aba Leituras da ficha (RN-03.33c): as sessões comentadas do livro, da mais nova à mais antiga. */
+/**
+ * A aba Leituras da ficha (RN-03.33c): todas as sessões encerradas do livro, da mais nova à mais
+ * antiga, com o humor e o comentário quando houver.
+ */
 export function useLeituras(obraId: string): Sessao[] {
   const { data } = useLiveQuery(
     db
       .select()
       .from(sessao)
-      .where(
-        and(
-          eq(sessao.obraId, obraId),
-          isNotNull(sessao.encerradaEm),
-          or(isNotNull(sessao.humor), isNotNull(sessao.comentario))
-        )
-      )
+      .where(and(eq(sessao.obraId, obraId), isNotNull(sessao.encerradaEm)))
       .orderBy(desc(sessao.iniciadaEm)),
     [obraId]
   );

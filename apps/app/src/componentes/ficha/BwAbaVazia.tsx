@@ -8,9 +8,9 @@ import { BwIcone } from './BwIcone';
 const TEXTOS = {
   leituras: {
     kicker: 'Leituras',
-    titulo: 'Um cartão em branco',
+    titulo: 'Nenhuma leitura ainda',
     texto:
-      'Ao encerrar uma sessão, diga como foi a leitura e escreva o que ficou. Os comentários ficam neste cartão.',
+      'Cada sessão de leitura deste livro fica anotada aqui, com o tempo, as páginas e o que você comentar ao encerrar.',
   },
   grifos: {
     kicker: 'Grifos',

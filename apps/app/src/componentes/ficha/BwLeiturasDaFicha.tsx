@@ -1,15 +1,15 @@
 import { Text, View } from 'react-native';
 import { StyleSheet } from 'react-native-unistyles';
 import { useLeituras } from '../../dados/sessoes';
-import { minutosLidos, quandoNaFicha } from '../../sessao';
+import { minutosLidos, quandoNaFicha, trechoLido } from '../../sessao';
 import { giro } from '../../tema/geometria';
 import type { NomeSuperficie } from '../../tema/superficies';
 import { tipo } from '../../tema/tipografia';
 import { BwAbaVazia } from './BwAbaVazia';
 
 /**
- * A aba Leituras da ficha (RN-03.33c): cada sessão comentada, da mais nova à mais antiga, com o
- * dia, o tempo, o carimbo de como foi e o que ela escreveu.
+ * A aba Leituras da ficha (RN-03.33c): cada sessão do livro, da mais nova à mais antiga, com o
+ * dia, o tempo e o trecho lido, e o carimbo de como foi e o que ela escreveu, quando houver.
  */
 export function BwLeiturasDaFicha({
   obraId,
@@ -23,14 +23,21 @@ export function BwLeiturasDaFicha({
   return (
     <>
       <Text accessibilityRole="header" style={estilos.titulo(superficie)}>
-        {leituras.length === 1 ? 'Uma leitura comentada' : `${leituras.length} leituras comentadas`}
+        {leituras.length === 1 ? 'Uma leitura' : `${leituras.length} leituras`}
       </Text>
       {leituras.map((l, i) => (
         <View key={l.id} style={estilos.registro(superficie)}>
           <View style={estilos.linha}>
-            <Text style={estilos.quando(superficie)}>
-              {quandoNaFicha(new Date(l.iniciadaEm))} · {minutosLidos(l.tempoAtivoMs)}
-            </Text>
+            <View style={estilos.dados}>
+              <Text style={estilos.quando(superficie)}>
+                {quandoNaFicha(new Date(l.iniciadaEm))}
+              </Text>
+              <Text style={estilos.medida(superficie)}>
+                {[minutosLidos(l.tempoAtivoMs), trechoLido(l.paginaInicio, l.paginaFim)]
+                  .filter(Boolean)
+                  .join(' · ')}
+              </Text>
+            </View>
             {l.humor && (
               <Text
                 style={[
@@ -62,7 +69,9 @@ const estilos = StyleSheet.create((theme) => ({
     borderTopColor: theme.sup[s].borda,
   }),
   linha: { flexDirection: 'row', alignItems: 'center', gap: theme.esp[4] },
-  quando: (s: NomeSuperficie) => ({ ...tipo.kicker, flex: 1, color: theme.sup[s].tintaFraca }),
+  dados: { flex: 1 },
+  quando: (s: NomeSuperficie) => ({ ...tipo.kicker, color: theme.sup[s].tintaFraca }),
+  medida: (s: NomeSuperficie) => ({ ...tipo.corpo, color: theme.sup[s].tinta }),
   carimbo: (s: NomeSuperficie) => ({
     ...tipo.etiquetaManuscrita,
     paddingHorizontal: theme.esp[3],

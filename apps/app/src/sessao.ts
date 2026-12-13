@@ -26,3 +26,9 @@ export function minutosLidos(ms: number): string {
   const resto = min % 60;
   return resto ? `${h} h ${dois(resto)}` : `${h} h`;
 }
+
+/** "p. 201 → 205": onde a sessão começou e onde parou (RN-03.2). */
+export function trechoLido(inicio: number | null, fim: number | null): string | null {
+  if (inicio === null) return null;
+  return fim === null || fim === inicio ? `p. ${inicio}` : `p. ${inicio} → ${fim}`;
+}

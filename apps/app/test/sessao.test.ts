@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { diaLocal, minutosLidos, quandoNaFicha } from '../src/sessao';
+import { diaLocal, minutosLidos, quandoNaFicha, trechoLido } from '../src/sessao';
 
 describe('Sessão · o dia e a hora na ficha de início', () => {
   it('o dia é o do fuso do aparelho, com zero à esquerda', () => {
@@ -24,5 +24,18 @@ describe('Sessão · o tempo no cartão', () => {
   it('de uma hora em diante, horas e minutos', () => {
     expect(minutosLidos(75 * 60_000)).toBe('1 h 15');
     expect(minutosLidos(120 * 60_000)).toBe('2 h');
+  });
+});
+
+describe('Sessão · o trecho lido, na aba Leituras', () => {
+  it('de onde a onde, ou só a página quando não saiu dela', () => {
+    expect(trechoLido(201, 205)).toBe('p. 201 → 205');
+    expect(trechoLido(208, 208)).toBe('p. 208');
+  });
+
+  it('voltando atrás, mostra o caminho como foi; sem página conhecida, nada', () => {
+    expect(trechoLido(205, 201)).toBe('p. 205 → 201');
+    expect(trechoLido(null, 12)).toBeNull();
+    expect(trechoLido(3, null)).toBe('p. 3');
   });
 });
