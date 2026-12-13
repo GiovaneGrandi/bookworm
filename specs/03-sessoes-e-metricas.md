@@ -22,7 +22,7 @@ Leitor.
 
 | ID | Story |
 |---|---|
-| `SES-01` | Como leitor, quero que o app registre minha leitura automaticamente para não precisar operar cronômetro. |
+| `SES-01` | Como leitor, quero que, depois de eu iniciar a sessão, o app registre minha leitura sozinho — pausas, tempo ativo e páginas — para não precisar operar cronômetro. |
 | `SES-02` | Como leitor, quero que pausas naturais (atender o telefone, dormir com o app aberto) não inflem meu tempo lido, para confiar nos meus números. |
 | `SES-03` | Como leitor, quero ver ao fim da sessão quanto li, por quanto tempo e com que qualidade de atenção. |
 | `SES-04` | Como leitor, quero um indicador que valorize leitura atenta e não velocidade, para não ser incentivado a correr pelo texto. |
@@ -31,6 +31,8 @@ Leitor.
 | `SES-07` | Como leitor, quero que sessões feitas offline entrem corretamente no meu histórico ao reconectar. |
 | `SES-08` | Como leitor, quero corrigir ou descartar uma sessão obviamente errada para meu histórico permanecer fiel. |
 | `SES-09` | Como leitor, quero entender por que uma sessão não contou, quando isso acontecer. |
+| `SES-10` | Como leitor, quero dizer quando começo a ler, para que abrir um livro só para consultar um trecho não vire uma sessão nas minhas métricas. |
+| `SES-11` | Como leitor, quero deixar um comentário e dizer como foi a leitura ao fim da sessão, quando eu quiser, e poder desligar esse pedido. |
 
 ---
 
@@ -45,8 +47,11 @@ Leitor.
 
 ### 5.2 Ciclo de vida da sessão
 
-- `RN-03.5` Uma **sessão** inicia quando o leitor é aberto com uma obra e há a primeira evidência de leitura (avanço de posição ou 10 s de tela ativa com o texto renderizado).
-- `RN-03.6` A sessão encerra quando ocorrer o primeiro de: saída explícita do leitor; app em segundo plano por mais de `SESSAO_TIMEOUT_MINUTOS` (30 min, a validar); troca de obra (encerra uma e abre outra); ou virada do dia no fuso do usuário (encerra a sessão às 23:59:59 e abre nova, para que nenhuma sessão pertença a dois dias).
+- `RN-03.5` Uma **sessão** só inicia quando o leitor toca em **Iniciar sessão**. Abrir a obra não inicia nada: o leitor abre na posição salva, com a virada de página travada, e o tempo parado antes do toque não existe para nenhuma métrica. A regra anterior (início automático na primeira evidência de leitura) foi revista em 13/12/2026: ela contava como sessão quem abria o livro só para consultar, e gerava pedidos de comentário (`RN-03.33`) para sessões que não existiram.
+- `RN-03.5a` **Antes de iniciar, a obra pode ser consultada.** Sumário, busca, grifos, ficha do livro e painel de leitura funcionam; saltar para um capítulo, um achado ou um grifo leva a página até lá, mas **não** conta como leitura, **não** inicia a sessão e **não** move a posição salva (`RN-02.9`). Virar a página, para a frente ou para trás, só depois de iniciar.
+- `RN-03.5b` Com a sessão em curso, o menu do leitor oferece **Encerrar sessão**. Encerrar devolve o leitor ao estado travado de `RN-03.5`, sem sair da obra.
+- `RN-03.5c` Abrir uma obra no modo **Checar** (`RN-02.1h`) nunca oferece Iniciar sessão: nada do que acontece ali é sessão.
+- `RN-03.6` A sessão encerra quando ocorrer o primeiro de: saída explícita do leitor; app em segundo plano por mais de `SESSAO_TIMEOUT_MINUTOS` (30 min, a validar); troca de obra (encerra uma e abre outra); ou virada do dia no fuso do usuário (encerra a sessão às 23:59:59 e abre nova, para que nenhuma sessão pertença a dois dias); ou o toque em Encerrar sessão (`RN-03.5b`). A virada do dia abre a sessão seguinte sem pedir novo toque, porque a leitura não parou; já o retorno depois de `SESSAO_TIMEOUT_MINUTOS` encontra o leitor travado e exige Iniciar sessão de novo.
 - `RN-03.7` Sessão com tempo ativo abaixo de `SESSAO_MINIMA_SEGUNDOS` (60 s, a validar) é registrada como `curta`. Ela **conta para o progresso da meta diária** e **aparece no histórico**, mas não gera recompensa em moedas. Duas páginas na fila do mercado são a menor versão do hábito que o produto existe para construir — invisibilizá-las contraria o próprio objetivo.
 - `RN-03.8` Leitura de amostra gratuita (`RN-02.2`) e leitura de pílulas no feed (`05`) geram sessões de tipo próprio (`amostra`, `pilula`). Ambas contam para estatísticas e para a meta diária, com regras distintas:
   - **Amostra** conta **integralmente**. É leitura de livro, com texto medido em caracteres como qualquer obra, e nada a distingue exceto o leitor ainda não a possuir.
@@ -129,9 +134,37 @@ Métricas geram moeda com valor real (`07`), então precisam de barreira. Todas 
 - `RN-03.31` Cada agregado guarda: tempo ativo, páginas canônicas, sessões válidas, sessões curtas, interações qualitativas, maior bloco de foco, média de Leitura Consciente, **distribuição de estilo de leitura** (`RN-03.22`) e obras concluídas.
 - `RN-03.32` Agregados são recalculáveis a partir do histórico bruto de sessões. Nenhum número exibido pode existir apenas como contador incremental sem lastro — caso contrário, correções (`RN-03.29`) tornam-se impossíveis.
 
+### 5.8 Comentário ao fim da sessão
+
+- `RN-03.33` Ao encerrar uma sessão por saída do leitor ou por Encerrar sessão, o app oferece um **cartão de comentário**: um campo de texto livre e uma escolha rápida de **como foi a leitura**. As duas partes são opcionais e independentes, e o cartão tem sempre um caminho de **pular** sem resposta. Encerramento por timeout, troca de obra ou virada do dia não abre o cartão, porque o leitor não está ali para respondê-lo.
+- `RN-03.33a` O pedido é **ligável e desligável** nos Ajustes da mesa, e vem ligado por padrão *(a validar)*. Desligado, nenhuma sessão abre o cartão; o comentário continua possível depois, pela aba Leituras da ficha do livro.
+- `RN-03.33b` Sessão `curta` (`RN-03.7`) não abre o cartão: um comentário pedido depois de um minuto é atrito sem conteúdo.
+- `RN-03.33c` O comentário e o humor pertencem à sessão e aparecem na aba **Leituras** da ficha do livro, em ordem cronológica. São dados da leitora: **não** entram em Leitura Consciente, antifraude, moeda nem ofensiva, e pular nunca custa nada.
+
 ---
 
 ## 6. Critérios de aceitação
+
+**`SES-10` — Abrir não é ler**
+```
+Dado que abro um livro na posição em que parei
+Quando tento virar a página sem ter tocado em Iniciar sessão
+Então a página não muda e o botão Iniciar sessão se destaca
+E se uso o sumário para ir a outro capítulo, a página vai até lá
+Mas a posição salva continua onde estava e nenhuma sessão é criada
+E ao tocar em Iniciar sessão, a virada se libera e o tempo começa a contar a partir desse toque
+```
+
+**`SES-11` — Comentário ao fim, opcional**
+```
+Dado que o comentário pós-sessão está ligado nos Ajustes da mesa
+E que leio por 20 minutos
+Quando toco em Encerrar sessão
+Então aparece o cartão com o campo de comentário e a escolha de como foi a leitura
+E se toco em Pular, nada é salvo e nenhuma métrica muda
+E se escrevo e escolho, os dois aparecem na aba Leituras da ficha, ligados a esta sessão
+E se o comentário estiver desligado, encerrar não abre cartão nenhum
+```
 
 **`SES-02` — Inatividade não infla tempo**
 ```
@@ -242,7 +275,8 @@ E em nenhum momento sou acusado de fraude
 
 | Tela | Conteúdo | Estados |
 |---|---|---|
-| **Abertura de sessão** | Sobreposição breve no leitor com a provocação do Ghost Reader (`06`); dispensável e desativável | — |
+| **Abertura de sessão** | O leitor aberto na posição salva, com a virada travada e o botão **Iniciar sessão** (`RN-03.5`). A provocação do Ghost Reader (`06`), quando houver, acompanha o botão; dispensável e desativável | Antes de iniciar (consulta, `RN-03.5a`), Em curso, Checar (sem botão, `RN-03.5c`) |
+| **Comentário de sessão** | Cartão ao encerrar: campo de texto livre, escolha rápida de como foi a leitura, Guardar e Pular (`RN-03.33`) | Vazio, Preenchido, Desligado nos Ajustes (não aparece) |
 | **Resumo de sessão** | Tempo ativo, páginas canônicas, faixa de Leitura Consciente, destaques criados, progresso da obra, ações (compartilhar → `08`, continuar lendo). **Quando a meta do dia foi cumprida nesta sessão e a conquista ainda está pendente, o resumo abre pela celebração** (`RN-04.10b`) antes de mostrar os números | Carregando (processamento no servidor), Offline (mostra números locais com aviso "sincroniza depois"; a celebração da meta acontece normalmente, ver `04` §7) |
 | **Meu desempenho** | Seletor dia/semana/mês/ano, tempo ativo, páginas, sessões, média de Leitura Consciente, gráfico de evolução | Vazio (primeira semana: mostra o que será desbloqueado), Carregando, Erro |
 | **Estatísticas por obra** | Tempo investido, sessões, ritmo médio, destaques, progresso, previsão de conclusão | Vazio |
@@ -259,6 +293,7 @@ E em nenhum momento sou acusado de fraude
 |---|---|---|
 | `SessaoLeitura` | id, usuario_id, obra_id, tipo (obra, amostra, pilula), iniciada_em, encerrada_em, tempo_bruto_s, tempo_ativo_s, maior_bloco_continuo_s, locator_inicio, locator_fim, caracteres_lidos, paginas_canonicas, interacoes_qualitativas, leitura_consciente, estilo_leitura (focado, metodico, equilibrado), status (valida, curta, suspeita, rejeitada_sobreposicao, descartada_pelo_usuario), motivo_status, conta_para_meta, dispositivo, origem (online, offline), sincronizada_em | Unidade central de medição. `conta_para_meta` é verdadeiro para `valida`, `curta` e `suspeita` (`RN-03.24`), falso apenas para sessões rejeitadas ou descartadas pelo usuário |
 | `IntervaloInatividade` | sessao_id, inicio, fim | Auditoria do tempo ativo |
+| `ComentarioSessao` | sessao_id, texto (opcional), humor (opcional), criado_em, editado_em | Aba Leituras da ficha (`RN-03.33c`); fora de qualquer métrica |
 | `AgregadoDiario` | usuario_id, data, fuso, tempo_ativo_s, paginas_canonicas, sessoes_validas, interacoes, leitura_consciente_media, obras_concluidas, meta_cumprida | Base de ofensiva, heat map e dashboards |
 | `AgregadoPorObra` | usuario_id, obra_id, tempo_ativo_s, sessoes, paginas_canonicas, ritmo_medio, destaques, iniciada_em, concluida_em | Estatística por livro |
 | `AgregadoPorAutorLido` | usuario_id, autor_id, obras_lidas, primeira_leitura_em | Insumo do gatilho de diversidade (`07`) |
@@ -300,4 +335,5 @@ E em nenhum momento sou acusado de fraude
 | `Q-03.3` | ✅ **Resolvida.** Os rótulos de qualidade foram substituídos pelos estilos Focado / Metódico / Equilibrado (`RN-03.22`), que descrevem em vez de julgar. Resta validar os nomes com usuários. |
 | `Q-03.4` | O idle de 90 s é adequado para poesia e textos densos, em que parar longamente é leitura legítima? Considerar timeout maior para obras marcadas como poesia. |
 | `Q-03.5` | Haverá detecção de leitura em voz alta ou leitura acompanhada (mais de uma pessoa)? Fora de escopo nesta versão. |
+| `Q-03.7` | Quais opções tem a escolha rápida de "como foi a leitura" (`RN-03.33`)? Três carimbos, cinco, palavras ou desenhos — definir no protótipo. |
 | `Q-03.6` | O usuário poderá registrar leitura de livro físico manualmente? Isso ampliaria muito o público-alvo, mas abre um vetor de fraude que nenhuma regra deste módulo consegue fechar. |

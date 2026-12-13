@@ -70,12 +70,18 @@ errata de §18, nunca a reinterpretação silenciosa.
 acumulando em memória. Estados canônicos:
 
 ```
-ociosa   ──(primeira evidência de leitura)──▶ ativa
+aguardando ──(toque em Iniciar sessão)──▶ ativa
 ativa    ──(sinal de sistema)──▶ pausada_sistema ──(retorno)──▶ ativa
 ativa    ──(idle)────────────▶ pausada_idle    ──(interação)──▶ ativa
-qualquer ──(saída, troca de obra, virada do dia, timeout)──▶ encerrada
+qualquer ──(saída, Encerrar, troca de obra, virada do dia, timeout)──▶ encerrada ──▶ aguardando
 qualquer ──(morte do processo)──▶ orfa ──(servidor)──▶ encerrada
 ```
+
+**`RN-TEL.62`** — O estado `aguardando` (antes chamado `ociosa`) é o leitor aberto com a virada
+travada (`RN-03.5`). Nele, nenhum relógio de sessão corre e nenhum evento do trilho de domínio é
+gravado: os saltos de consulta (`RN-03.5a`) vão, no máximo, para o trilho de produto. A virada do
+dia é a única transição de `encerrada` direto para `ativa`, sem passar por `aguardando`
+(`RN-03.6`). O modo Checar (`RN-02.1h`) nem chega a criar a máquina.
 
 **`RN-TEL.2`** — **Toda transição é gravada em disco antes de ser considerada efetiva.** O processo
 pode ser morto pelo sistema operacional a qualquer instante e sem aviso; o que não foi persistido
@@ -86,7 +92,7 @@ sinal só vira pausa se persistir por mais de `PAUSA_GRACA_SEGUNDOS`.
 
 | Sinal | O que significa | Efeito | Observação de plataforma |
 |---|---|---|---|
-| Primeira evidência de leitura | Avanço de posição, ou 10 s de tela ativa com texto renderizado (`RN-03.5`) | `ociosa → ativa` | Contar os 10 s só com o app em primeiro plano e a obra já renderizada, nunca durante a abertura do arquivo |
+| Toque em Iniciar sessão | A pessoa declarou que vai ler (`RN-03.5`) | `aguardando → ativa` | O relógio parte do toque, não da abertura do arquivo; saltos de consulta antes dele não são sinal (`RN-03.5a`) |
 | App para segundo plano | A pessoa saiu | Pausa imediata | O sinal mais confiável dos dois sistemas |
 | Tela bloqueada / aparelho dorme | A pessoa parou | Pausa imediata | Android reporta como saída de primeiro plano; iOS reporta a transição de bloqueio. Ver `Q-TEL.14` quando o app mantém a tela acesa |
 | Estado transitório (central de notificações, chamada entrando, alerta do sistema) | Interrupção de milissegundos ou de minutos — só o tempo dirá | Graça: vira pausa se persistir | No iOS esse estado aparece ao puxar a central de notificações; tratá-lo como pausa criaria centenas de pausas de 200 ms por sessão |
@@ -103,7 +109,8 @@ a janela do BookWorm tem foco. Um app visível ao lado de um vídeo em execuçã
 contar esse tempo contamina exatamente a métrica que `P4` promete confiável.
 
 **`RN-TEL.5`** — Retorno de uma pausa dentro de `SESSAO_TIMEOUT_MINUTOS` **retoma a mesma sessão**;
-acima disso, abre outra (`RN-03.6`). O retorno nunca devolve tempo: o intervalo pausado já foi
+acima disso, a sessão se encerra e o leitor volta a `aguardando`: a próxima só abre com novo toque
+em Iniciar sessão (`RN-03.6`). O retorno nunca devolve tempo: o intervalo pausado já foi
 subtraído e não volta.
 
 ---
@@ -619,7 +626,7 @@ regra de produto e só muda por decisão explícita.
 | `Q-TEL.6` | Tempo restante estimado fora do leitor (estante, detalhe da obra) é aceitável, dado `RN-02.13b`? |
 | `Q-TEL.7` | Contador vitalício de palavras ou páginas entra em `08`, ou é vaidade a recusar? |
 | `Q-TEL.8` | Pausa manual pelo leitor: resolve ambiguidade ou sobrecarrega o painel (`Q-02.8`)? |
-| `Q-TEL.9` | Auto-relato de humor ou energia ao fim da sessão vale o atrito? |
+| `Q-TEL.9` | ✅ **Resolvida (13/12/2026).** Vale, se for opcional: o cartão de comentário ao fim da sessão traz texto livre e humor rápido, sempre pulável, ligável nos Ajustes da mesa e fora de qualquer métrica (`RN-03.33`). |
 | `Q-TEL.10` | Preditor de abandono nos primeiros 10%: útil ou perfilamento indevido? |
 | `Q-TEL.11` | Retenção do traço bruto de eventos **no servidor** — `modelo-de-dados.md` §5 define a retenção da sessão, não a do traço que a produziu. Proposta a decidir: 90 dias, depois só o agregado |
 | `Q-TEL.12` | Em viagem, o dia pertence ao fuso do início da sessão (`RN-TEL.47`). Confirmar contra o job diário por fuso de `04` §9, que precisa concordar |
