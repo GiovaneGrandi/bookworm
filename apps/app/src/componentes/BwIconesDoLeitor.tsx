@@ -33,8 +33,9 @@ export function BwIconeDeAjustes({ onTocar }: { onTocar: () => void }) {
   );
 }
 
-/** Uma linha de texto e, logo abaixo, a tira com a tradução: o modo estudo (RN-02.29). */
-const ESTUDO = 'M4 5.5h16 M4 9h11 M4.5 12.5h15v7h-15z M7.5 15.5h9 M7.5 17.5h5.5';
+/** Livro aberto com texto nas duas páginas, como as edições bilíngues: o modo estudo (RN-02.29). */
+const ESTUDO =
+  'M12 6.5c-2.2-1.6-5.2-2.1-8.5-1.6v13.2c3.3-.5 6.3 0 8.5 1.6c2.2-1.6 5.2-2.1 8.5-1.6V4.9c-3.3-.5-6.3 0-8.5 1.6z M12 6.5v13.2 M6 9.5h3.5 M6 12.5h3.5 M14.5 9.5h3.5 M14.5 12.5h3.5';
 
 /** O botão do modo estudo, ao lado dos ajustes: o traço ganha o âmbar com o modo ligado. */
 export function BwIconeDeEstudo({ ligado, onTocar }: { ligado: boolean; onTocar: () => void }) {
