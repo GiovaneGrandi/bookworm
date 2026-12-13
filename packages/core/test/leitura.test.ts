@@ -22,6 +22,7 @@ import {
   PREDEFINICOES_DE_FABRICA,
   paginaCanonica,
   paraReadium,
+  passagemNaBorda,
   predefinicaoAtiva,
   restaurarAba,
   restaurarTudo,
@@ -530,5 +531,30 @@ describe('passar o texto rolando (RN-02.16h, RN-03.37)', () => {
   it('o aviso diz o que deixa de contar e o que continua valendo', () => {
     expect(AVISO_DA_ROLAGEM).toMatch(/páginas lidas não são contadas/);
     expect(AVISO_DA_ROLAGEM).toMatch(/tempo de leitura e o progresso do livro/);
+  });
+});
+
+describe('rolando, a borda do capítulo passa ao vizinho (RN-02.16h)', () => {
+  const meio = { noFim: false, noComeco: false };
+  it('puxar para cima no fim do capítulo avança', () => {
+    expect(passagemNaBorda({ noFim: true, noComeco: false }, -120)).toBe('avancar');
+  });
+  it('puxar para baixo no começo do capítulo volta', () => {
+    expect(passagemNaBorda({ noFim: false, noComeco: true }, 120)).toBe('voltar');
+  });
+  it('no meio do capítulo o arrasto é só rolagem', () => {
+    expect(passagemNaBorda(meio, -400)).toBeNull();
+    expect(passagemNaBorda(meio, 400)).toBeNull();
+  });
+  it('um arrasto curto na borda não passa de capítulo', () => {
+    expect(passagemNaBorda({ noFim: true, noComeco: false }, -30)).toBeNull();
+  });
+  it('no fim, puxar para baixo é voltar a ler o que passou, não trocar de capítulo', () => {
+    expect(passagemNaBorda({ noFim: true, noComeco: false }, 200)).toBeNull();
+  });
+  it('capítulo que cabe numa tela: a direção decide', () => {
+    const curto = { noFim: true, noComeco: true };
+    expect(passagemNaBorda(curto, -120)).toBe('avancar');
+    expect(passagemNaBorda(curto, 120)).toBe('voltar');
   });
 });

@@ -413,6 +413,23 @@ export function contaPaginasViradas(p: PreferenciasLeitura): boolean {
   return !p.rolagem;
 }
 
+/** Quanto a leitora precisa puxar além da borda do capítulo para passar ao vizinho, em dp. */
+export const PUXAO_DA_BORDA_DP = 72;
+
+/**
+ * Rolando, cada capítulo do EPUB é uma folha à parte, e a rolagem para na borda dela. Puxar além
+ * do fim avança ao capítulo seguinte; além do começo, volta ao anterior (RN-02.16h). `bordas` é
+ * onde a folha estava quando o dedo pousou; `deslocamentoY` é o caminho do dedo (negativo = subiu).
+ */
+export function passagemNaBorda(
+  bordas: { noFim: boolean; noComeco: boolean },
+  deslocamentoY: number
+): 'avancar' | 'voltar' | null {
+  if (bordas.noFim && deslocamentoY <= -PUXAO_DA_BORDA_DP) return 'avancar';
+  if (bordas.noComeco && deslocamentoY >= PUXAO_DA_BORDA_DP) return 'voltar';
+  return null;
+}
+
 /** O aviso sob a opção "Rolar" do painel (RN-02.16h): informa, não pede confirmação. */
 export const AVISO_DA_ROLAGEM =
   'Rolando, as páginas lidas não são contadas. O tempo de leitura e o progresso do livro continuam valendo.';

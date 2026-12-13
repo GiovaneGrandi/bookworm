@@ -130,6 +130,68 @@ export async function traduzir(texto: string, de: string, para: string): Promise
 const rodar = async (js: string): Promise<string[]> =>
   (await nativo?.rodarNasPaginas(js).catch(() => [] as string[])) ?? [];
 
+// Rolando, o gesto do app é cancelado assim que o dedo anda (a página reivindica o arrasto), mas
+// o dedo continua chegando à página. Então é ela que anota o caminho de cada toque ao soltar, e
+// o app lê a anotação: nada aqui disputa o gesto com a rolagem.
+const VIGIA = `
+  if (!window.__bwVigia) {
+    var v = (window.__bwVigia = { n: 0, dy: 0, y0: 0 });
+    addEventListener('touchstart', function (e) {
+      if (e.touches.length === 1) v.y0 = e.touches[0].clientY;
+    }, { capture: true, passive: true });
+    addEventListener('touchend', function (e) {
+      if (e.touches.length === 0 && e.changedTouches[0]) {
+        v.dy = e.changedTouches[0].clientY - v.y0;
+        v.n++;
+      }
+    }, { capture: true, passive: true });
+  }`;
+
+const daFolha = (href: string, corpo: string) => `${VIGIA}
+  var alvo = ${JSON.stringify(href)}.split('#')[0];
+  if (!decodeURIComponent(location.pathname).endsWith(alvo)) return '';
+  ${corpo}`;
+
+/** Põe o vigia dos toques nas folhas montadas; repetir é inofensivo. */
+export async function vigiarToques(): Promise<void> {
+  await rodar(`${VIGIA}
+  return '';`);
+}
+
+export type BordasDaFolha = { noFim: boolean; noComeco: boolean; toques: number };
+
+/** Onde está a folha do capítulo `href`: no fim, no começo, e quantos toques ela já anotou. */
+export async function bordasDaFolha(href: string): Promise<BordasDaFolha | null> {
+  const js = daFolha(
+    href,
+    `var r = document.scrollingElement, fim = r.scrollHeight - innerHeight;
+  return JSON.stringify({ noFim: r.scrollTop >= fim - 2, noComeco: r.scrollTop <= 2, toques: window.__bwVigia.n });`
+  );
+  const achada = (await rodar(js)).find((r) => r.startsWith('{'));
+  return achada ? JSON.parse(achada) : null;
+}
+
+/** Leva a folha do capítulo `href` ao fim: voltar subindo continua do fim do anterior. */
+export async function irAoFimDaFolha(href: string): Promise<void> {
+  await rodar(
+    daFolha(
+      href,
+      `scrollTo(0, document.scrollingElement.scrollHeight - innerHeight);
+  return '1';`
+    )
+  );
+}
+
+/** O caminho vertical do toque que soltou depois de `toques` (negativo = subiu), ou null. */
+export async function caminhoDoToque(href: string, toques: number): Promise<number | null> {
+  const js = daFolha(
+    href,
+    `return window.__bwVigia.n > ${toques} ? String(window.__bwVigia.dy) : '';`
+  );
+  const achada = (await rodar(js)).find((r) => r !== '');
+  return achada === undefined ? null : Number(achada);
+}
+
 /** O modo estudo depende do módulo compilado com `rodarNasPaginas` e da tradução no aparelho. */
 export const podeEstudar = typeof nativo?.rodarNasPaginas === 'function' && podeTraduzir;
 
