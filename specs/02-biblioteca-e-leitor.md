@@ -86,6 +86,8 @@ Leitor (primária), Autor (como origem do conteúdo).
 **Posição e progresso**
 
 - `RN-02.9` A posição de leitura é um **locator estável** (referência a documento + offset dentro dele), independente de tipografia, tamanho de fonte e dispositivo — em EPUB, nativo do formato; em PDF, derivado do índice de caracteres extraído do conteúdo (`Q-02.6`). Nenhuma métrica pode depender de "página da tela".
+- `RN-02.9a` **Saltar é consultar.** Ir a outro ponto da obra pela busca no texto, pelo sumário, por "ir à página", por "do começo" ou por um grifo (`LEI-13`) **não move a posição de leitura**: o marcador (`RN-02.9`) fica onde o leitor lia, e uma tira no alto ("Você lia na p. 27 · Voltar lá") leva de volta. Saltos seguidos guardam o marcador do primeiro. O marcador só passa para o ponto novo quando o leitor continua lendo dali: `VIRADAS_PARA_CONTINUAR` mudanças de página por conta própria (2, a validar). Fechar o app no meio de uma consulta reabre no marcador.
+- `RN-02.9b` **A ficha do livro.** Uma lupa no cabeçalho do leitor abre, em tela cheia, uma ficha de gaveta com três abas: **Buscar** (busca no texto da obra, sem distinguir maiúsculas nem acentos, a partir de duas letras; cada achado mostra o capítulo, a página canônica quando conhecida e o trecho em volta, como na busca de conversas), **Sumário** ("ir à página" pela página canônica, "do começo", "onde eu lia" durante uma consulta, e os capítulos com a página em que começam, o atual marcado) e **Grifos** (os destaques da obra na ordem do livro, com a nota e filtro por cor). Abrir um achado deixa a busca no rodapé, com "3 de 5", anterior, seguinte, a lista e o fechar, e o achado marcado na página. No PDF, que entra como fotocópia, a aba Buscar fica dormente e explica o motivo; "ir à página" usa as páginas do próprio arquivo.
 - `RN-02.10` O progresso percentual da obra é calculado sobre o total de caracteres do conteúdo principal, excluindo capa, ficha catalográfica, sumário e páginas de crédito.
 - `RN-02.11` A posição é sincronizada ao servidor no fim de cada sessão e a cada troca de capítulo. Em conflito entre dispositivos, vence a **posição mais avançada** e o app informa o leitor, oferecendo voltar à posição local.
 - `RN-02.12` A "página canônica" existe apenas para exibição e para o cálculo de metas: 1 página = `PAGINA_CANONICA_CARACTERES` (1.500 caracteres, a validar). Definição em `03`.
@@ -344,6 +346,32 @@ E o tempo de leitura e o progresso do livro continuam contando
 
 ---
 
+**`LEI-13` — Buscar no texto e voltar**
+```
+Dado que leio a p. 27 e abro a lupa
+Quando procuro "porta" e toco no terceiro achado
+Então o leitor vai à página do achado, com a palavra marcada
+E o rodapé mostra "3 de 5", com o achado anterior, o seguinte e a lista
+E uma tira no alto diz "Você lia na p. 27" e leva de volta
+E minha posição de leitura continua na p. 27
+```
+
+**`LEI-13` — Continuar lendo do ponto novo**
+```
+Dado que saltei pelo sumário da p. 27 para o capítulo XXXII
+Quando viro duas páginas a partir dali
+Então a tira de volta some
+E minha posição de leitura passa a ser a página em que estou
+```
+
+**`LEI-13` — Ir à página**
+```
+Dado que a obra tem 268 páginas canônicas
+Quando digito 140 em "ir à página"
+Então o leitor abre no começo da p. 140
+E um número fora de 1 a 268 não habilita o botão "Ir"
+```
+
 ## 7. Telas e estados
 
 | Tela | Conteúdo | Estados |
@@ -357,7 +385,7 @@ E o tempo de leitura e o progresso do livro continuam contando
 | **Painel de leitura** | Fonte (cinco faces, `RN-02.16g`), corpo, entrelinha, margens, alinhamento, tema, temperatura de luz, brilho, nível da âncora, chave de retorno sensorial (`RN-02.16d`) | Pré-visualização ao vivo sobre o texto real (`RN-02.16e`) |
 | **Painel de dicionário** | Verbete, classe gramatical, acepções, ação de salvar como anotação | Vazio (verbete inexistente), Carregando, Offline (apenas dicionário embarcado) |
 | **Modo estudo (leitor e ficha própria)** | Botão no cabeçalho do leitor, ficha logo abaixo dele com a chave por obra, idioma detectado com correção, tutor visível ou dobrado, frequência do tutor, tiras de papel vegetal sob cada frase, etiqueta "tradução automática" | Carregando (traduzindo o capítulo), Offline (bilhete, só o original), Desabilitado (PDF, com o motivo), Primeiro uso (download do pacote) |
-| **Sumário / Navegação** | Capítulos, busca no texto, marcadores, destaques | Vazio |
+| **Sumário / Navegação** (ficha do livro, `RN-02.9b`) | Abas Buscar, Sumário e Grifos; ir à página, do começo, onde eu lia; busca no rodapé com o achado aberto; tira de volta depois de um salto (`RN-02.9a`). Marcadores ainda não | Vazio (sem achado, com sugestão a lápis; sem grifos, explicando como grifar; sem sumário), Carregando (procurando no livro), Desabilitado (PDF na busca, em cianotipia, com o motivo) |
 | **Meus destaques e anotações** | Lista por obra, filtro por cor, busca, exportação | Vazio (explica como criar o primeiro) |
 | **Estante** | **O acervo completo do que já foi lido** — é aqui, e só aqui, que uma obra concluída aparece (`RN-02.6a`). Lombadas por gênero, ordenação, acesso à obra e às citações dela. Obra em releitura permanece na Estante enquanto também volta à Biblioteca (`RN-02.6b`) | Vazio (estante vazia com convite, nunca com lacunas ou espaços marcados como falta) |
 | **Citações da coleção** | Acervo de destaques promovidos, busca, compartilhar (`08`) | Vazio |
@@ -448,3 +476,4 @@ E o tempo de leitura e o progresso do livro continuam contando
 | `Q-02.8` | **Sobrecarga de controles.** `RN-02.16d` torna obrigatórios dez controles no painel de leitura, e `RN-02.13a` acrescenta um nível de configuração que o leitor precisa entender. O painel corre risco real de virar um cockpit para um público que, por `P7`, é justamente quem tem menos paciência com configuração. A validar em teste de usabilidade: quantos desses controles são de fato usados, quais podem viver numa segunda camada ("mais opções") e se algum deve ser inferido em vez de perguntado. **Nenhum controle sai de `RN-02.16d` antes dessa medição** — a decisão precisa de dado, não de intuição. |
 | `Q-02.9` | **Prova técnica do tutor.** Inserir as tiras direto na página que o leitor já mostra pode quebrar a paginação, a retomada na página exata e a âncora dos grifos. A prova mede os três; se falhar sem conserto razoável, o plano B é gerar no aparelho uma cópia bilíngue do EPUB e traduzir a posição de uma para a outra. |
 | `Q-02.10` | **Visual do tutor em aparelho.** Corpo da tradução, giro e sombra das tiras e quantas frases cabem por página com as tiras abertas precisam de medição no Android antes de fechar `RN-02.33`. |
+| `Q-02.11` | **Seções dentro de um arquivo.** O índice de caracteres não desce abaixo do arquivo do capítulo: uma entrada do sumário que aponta para o meio de um arquivo (`cap.xhtml#secao`) mostra a página e abre no começo do arquivo. Em livros com vários capítulos por arquivo isso erra a página. Medir em quantos EPUBs reais acontece antes de estender o índice. |

@@ -1,15 +1,22 @@
 import {
   type Aba,
   acaoDoToque,
+  aoMoverNaConsulta,
   aplicar,
   assinaturaDoTexto,
+  type Consulta,
   corDaTemperatura,
+  type ItemDoSumario,
   idiomaDoLivro,
+  lugarDaPagina,
   type PreferenciasLeitura,
   paginaCanonica,
+  paginaDoLugar,
   paraReadium,
   passagemNaBorda,
   posicaoEmCaracteres,
+  saltar,
+  sumarioComPaginas,
   temaEfetivo,
   temperaturaDoHorario,
   totalDePaginas,
@@ -30,9 +37,11 @@ import {
 import { Gesture, GestureDetector } from 'react-native-gesture-handler';
 import {
   type File as ArquivoReadium,
+  type DecorationGroup,
   type Locator,
   ReadiumView,
   type ReadiumViewRef,
+  useSearch,
 } from 'react-native-readium';
 import Animated, { useAnimatedStyle, useReducedMotion, withTiming } from 'react-native-reanimated';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
@@ -46,7 +55,11 @@ import {
 } from '../../modules/leitor-nativo/src';
 import { BwAncora } from '../../src/componentes/BwAncora';
 import { BwBarraDeNavegacao } from '../../src/componentes/BwBarraDeNavegacao';
-import { BwIconeDeAjustes, BwIconeDeEstudo } from '../../src/componentes/BwIconesDoLeitor';
+import {
+  BwIconeDeAjustes,
+  BwIconeDeBusca,
+  BwIconeDeEstudo,
+} from '../../src/componentes/BwIconesDoLeitor';
 import { BwPainelLeitura } from '../../src/componentes/BwPainelLeitura';
 import { useTransicaoDaMesa } from '../../src/componentes/BwTransicaoDaMesa';
 import { BwEstojo } from '../../src/componentes/estojo/BwEstojo';
@@ -54,6 +67,9 @@ import { useEstojo } from '../../src/componentes/estojo/useEstojo';
 import { BwEtiquetaEstudo } from '../../src/componentes/estudo/BwEtiquetaEstudo';
 import { BwFichaEstudo } from '../../src/componentes/estudo/BwFichaEstudo';
 import { useModoEstudo } from '../../src/componentes/estudo/useModoEstudo';
+import { BwFichaDoLivro } from '../../src/componentes/indice/BwFichaDoLivro';
+import { BwPassadorDaBusca } from '../../src/componentes/indice/BwPassadorDaBusca';
+import { BwTiraDeVolta } from '../../src/componentes/indice/BwTiraDeVolta';
 import { useAparelhoDoLeitor } from '../../src/componentes/useAparelhoDoLeitor';
 import { usePousarNaMesa } from '../../src/componentes/usePousarNaMesa';
 import {
@@ -64,9 +80,10 @@ import {
   usePreferencias,
 } from '../../src/dados/leitura';
 import { useObra } from '../../src/dados/obras';
-import type { Obra } from '../../src/dados/schema';
+import type { Destaque, Obra } from '../../src/dados/schema';
+import { type AbaDoIndice, locatorDoLugar } from '../../src/indiceDoLivro';
 import { abrirAjustes, ondeReabrir } from '../../src/leitor';
-import { corDaCamadaDeBrilho, corDaCamadaDeLuz } from '../../src/tema/leitura';
+import { corDaCamadaDeBrilho, corDaCamadaDeLuz, tintaDoTrecho } from '../../src/tema/leitura';
 import { tipo } from '../../src/tema/tipografia';
 
 /** RN-02.13: sem interação por 3 segundos, os controles se recolhem. */
@@ -78,6 +95,11 @@ const RECOLHER_EM_MS = 3000;
  */
 const REPAGINACAO_MS = 500;
 const JANELA_DO_RETORNO_MS = 1500;
+/**
+ * Um salto (busca, sumário, página, grifo) leva o Readium a outro capítulo, o que pode levar um
+ * instante; as posições que chegam nesta janela são do próprio salto, não da leitora virando.
+ */
+const JANELA_DO_SALTO_MS = 2000;
 /** De quanto em quanto tempo a temperatura pelo horário (RN-02.16c) se atualiza. */
 const HORARIO_A_CADA_MS = 5 * 60 * 1000;
 /** O grão do papel: um ladrilho de pontinhos, repetido por cima da página nos temas claros. */
@@ -97,6 +119,9 @@ const TOPO_DO_TRECHO = 108;
  * que fica vazio (ver o patch). Quem oferece as ações é o estojo.
  */
 const SEM_MENU_DO_SISTEMA = [{ id: 'estojo', label: '' }];
+
+/** O PDF não tem índice de caracteres: o sumário dele fica sem páginas canônicas. */
+const SEM_INDICE = { recursos: [], total: 0 };
 
 const horaDeAgora = () => {
   const d = new Date();
@@ -148,6 +173,9 @@ function LeitorDaObra({ obra }: { obra: Obra }) {
   const ultimaFicha = useRef<Aba | null>(null);
   // A ficha do modo estudo, aberta pelo botão próprio do cabeçalho (RN-02.29).
   const [fichaEstudo, setFichaEstudo] = useState(false);
+  // A ficha do livro (LEI-13), aberta pela lupa: busca, sumário e grifos.
+  const [fichaDoLivro, setFichaDoLivro] = useState<AbaDoIndice | null>(null);
+  const ultimaAbaDoLivro = useRef<AbaDoIndice>('buscar');
   const verFicha = (aba: Aba) => {
     ultimaFicha.current = aba;
     setFichaEstudo(false);
@@ -156,6 +184,8 @@ function LeitorDaObra({ obra }: { obra: Obra }) {
   const [locator, setLocator] = useState<Locator | undefined>(() => lerLocator(obra.locator));
   const [progresso, setProgresso] = useState(obra.progresso);
   const [paginasPdf, setPaginasPdf] = useState(0);
+  const [posicoesPdf, setPosicoesPdf] = useState<Locator[]>([]);
+  const [sumario, setSumario] = useState<ItemDoSumario[]>([]);
   const primeiraPosicao = useRef(true);
   const readium = useRef<ReadiumViewRef>(null);
   const somDaVirada = useAparelhoDoLeitor(p, readium);
@@ -165,6 +195,20 @@ function LeitorDaObra({ obra }: { obra: Obra }) {
   // cada repaginação é o que faz valer RN-02.16e: nenhum ajuste altera a posição.
   const posicaoDaLeitora = useRef<Locator | undefined>(lerLocator(obra.locator));
   const repaginandoAte = useRef(0);
+  // RN-02.9a: um salto é consulta. O marcador (a posição salva) fica onde ela lia até ela
+  // continuar lendo do ponto novo; a tira de volta mostra de onde ela saiu.
+  const [consulta, setConsulta] = useState<Consulta<Locator>>(null);
+  const consultaAgora = useRef<Consulta<Locator>>(null);
+  const mudarConsulta = (nova: Consulta<Locator>) => {
+    consultaAgora.current = nova;
+    setConsulta(nova);
+  };
+  const saltandoAte = useRef(0);
+  // A busca no texto do Readium, e o achado aberto (o passador fica no rodapé enquanto houver um).
+  const busca = useSearch(readium);
+  const [termo, setTermo] = useState('');
+  const [achado, setAchado] = useState<number | null>(null);
+  const proximoPendente = useRef(false);
   const [idioma, setIdioma] = useState('pt');
   // O idioma declarado pelo EPUB, só depois de a publicação abrir: o modo estudo espera por ele.
   const [idiomaLido, setIdiomaLido] = useState<string | null>(null);
@@ -235,24 +279,30 @@ function LeitorDaObra({ obra }: { obra: Obra }) {
     recolher.current = setTimeout(() => setControles(false), RECOLHER_EM_MS);
   }, []);
   useEffect(() => {
-    if (controles && !painel && !fichaEstudo) agendarRecolher();
+    if (controles && !painel && !fichaEstudo && !fichaDoLivro) agendarRecolher();
     else if (recolher.current) clearTimeout(recolher.current);
     return () => {
       if (recolher.current) clearTimeout(recolher.current);
     };
-  }, [controles, painel, fichaEstudo, agendarRecolher]);
+  }, [controles, painel, fichaEstudo, fichaDoLivro, agendarRecolher]);
 
   // Com o painel aberto, o voltar do sistema fecha o painel antes de pousar o livro.
   useFocusEffect(
     useCallback(() => {
-      if (!painel && !fichaEstudo) return undefined;
+      if (!painel && !fichaEstudo && !fichaDoLivro && achado === null) return undefined;
       const assinatura = BackHandler.addEventListener('hardwareBackPress', () => {
-        setPainel(null);
-        setFichaEstudo(false);
+        if (painel || fichaEstudo || fichaDoLivro) {
+          setPainel(null);
+          setFichaEstudo(false);
+          setFichaDoLivro(null);
+        } else {
+          setAchado(null); // o voltar fecha a busca do rodapé
+          proximoPendente.current = false;
+        }
         return true;
       });
       return () => assinatura.remove();
-    }, [painel, fichaEstudo])
+    }, [painel, fichaEstudo, fichaDoLivro, achado])
   );
 
   // O toque na página só é ouvido com os controles recolhidos: se ficasse ativo com eles à vista,
@@ -364,18 +414,112 @@ function LeitorDaObra({ obra }: { obra: Obra }) {
   function fecharControles() {
     setPainel(null);
     setFichaEstudo(false);
+    setFichaDoLivro(null);
     setControles(false);
+  }
+
+  function abrirFichaDoLivro(aba: AbaDoIndice) {
+    ultimaAbaDoLivro.current = aba;
+    setFichaEstudo(false);
+    setFichaDoLivro(aba);
+  }
+
+  /** Ir a outro ponto do livro sem mover o marcador (RN-02.9a). */
+  function saltarPara(alvo: Locator | undefined) {
+    if (!alvo) return;
+    const ondeLia = posicaoDaLeitora.current;
+    if (ondeLia) mudarConsulta(saltar(consultaAgora.current, ondeLia));
+    saltandoAte.current = Date.now() + JANELA_DO_SALTO_MS;
+    setFichaDoLivro(null);
+    setControles(false);
+    readium.current?.goTo(alvo);
+  }
+
+  function voltarAoMarcador() {
+    const c = consultaAgora.current;
+    if (!c) return;
+    mudarConsulta(null);
+    fecharBusca();
+    saltandoAte.current = Date.now() + JANELA_DO_SALTO_MS;
+    setFichaDoLivro(null);
+    setControles(false);
+    const volta = ondeReabrir(c.marcador);
+    if (volta) readium.current?.goTo(volta);
+  }
+
+  function abrirAchado(i: number) {
+    const alvo = busca.results[i];
+    if (!alvo) return;
+    setAchado(i);
+    saltarPara(alvo.locator);
+  }
+
+  function proximoAchado() {
+    if (achado === null) return;
+    if (achado + 1 < busca.results.length) abrirAchado(achado + 1);
+    else if (busca.hasMore) {
+      proximoPendente.current = true;
+      busca.loadMore();
+    }
+  }
+  // O seguinte ainda não tinha chegado: abre assim que a página de achados carregar.
+  // biome-ignore lint/correctness/useExhaustiveDependencies: só a chegada de achados novos dispara.
+  useEffect(() => {
+    if (proximoPendente.current && achado !== null && achado + 1 < busca.results.length) {
+      proximoPendente.current = false;
+      abrirAchado(achado + 1);
+    }
+  }, [busca.results.length]);
+
+  function fecharBusca() {
+    setAchado(null);
+    proximoPendente.current = false;
+  }
+
+  function mudarTermo(novo: string) {
+    setTermo(novo);
+    setAchado(null);
+  }
+
+  /** Página N: no EPUB, a página canônica pelo índice; no PDF, a página do próprio arquivo. */
+  function irAPagina(pagina: number) {
+    if (epub) {
+      const lugar = indice && lugarDaPagina(indice, pagina);
+      if (lugar) saltarPara(locatorDoLugar(lugar));
+    } else saltarPara(posicoesPdf[pagina - 1]);
+  }
+
+  function irAoSumario(item: ItemDoSumario) {
+    const [arquivoDoCapitulo] = item.href.split('#');
+    saltarPara({
+      href: arquivoDoCapitulo ?? item.href,
+      type: epub ? 'application/xhtml+xml' : 'application/pdf',
+      locations: { progression: 0 },
+    });
+  }
+
+  function abrirGrifo(grifo: Destaque) {
+    saltarPara(lerLocator(grifo.locator));
   }
 
   function aoMudarPosicao(novo: Locator) {
     if (Date.now() < repaginandoAte.current) return; // efeito do retorno à posição da leitora
+    const doSalto = Date.now() < saltandoAte.current;
     const virou =
+      !doSalto &&
       !primeiraPosicao.current &&
       (novo.href !== locator?.href || novo.locations?.position !== locator?.locations?.position);
     primeiraPosicao.current = false;
     posicaoDaLeitora.current = novo;
     setLocator(novo);
-    setProgresso(salvarPosicao(obra.id, novo, indice));
+    // Numa consulta, o marcador só anda quando ela continua lendo do ponto novo (RN-02.9a).
+    let guardar = !doSalto && !consultaAgora.current;
+    if (virou && consultaAgora.current) {
+      const r = aoMoverNaConsulta(consultaAgora.current);
+      mudarConsulta(r.consulta);
+      guardar = r.continuou;
+    }
+    if (guardar) setProgresso(salvarPosicao(obra.id, novo, indice));
     if (virou && p.retornoSensorial) Haptics.selectionAsync(); // RN-02.17a, RN-02.17f
     if (virou) somDaVirada(); // RN-02.17b
   }
@@ -431,6 +575,41 @@ function LeitorDaObra({ obra }: { obra: Obra }) {
     [epub, texto, tema]
   );
 
+  // O achado aberto, marcado na página como o trecho que se escolhe.
+  const achadoAberto = achado === null ? undefined : busca.results[achado]?.locator;
+  const decoracoes = useMemo<DecorationGroup[] | undefined>(() => {
+    if (!epub) return undefined;
+    const marca = tintaDoTrecho(tema.escuro);
+    return [
+      ...estojo.decoracoes,
+      {
+        name: 'busca',
+        decorations: achadoAberto
+          ? [
+              {
+                id: 'achado',
+                locator: achadoAberto,
+                style: { type: 'highlight', tint: marca.cor },
+                extras: { mistura: marca.mistura },
+              },
+            ]
+          : [],
+      },
+    ];
+  }, [epub, estojo.decoracoes, achadoAberto, tema.escuro]);
+
+  // A posição de agora e a página do marcador, para a ficha e a tira de volta.
+  const posicaoAgora =
+    epub && indice && locator
+      ? posicaoEmCaracteres(indice, locator.href, locator.locations?.progression ?? 0)
+      : null;
+  const paginaDaVolta = (() => {
+    const m = consulta?.marcador;
+    if (!m) return null;
+    if (epub) return indice ? paginaDoLugar(indice, m.href, m.locations?.progression) : null;
+    return m.locations?.position ?? null;
+  })();
+
   const rotuloDaAncora = (() => {
     if (epub && indice && locator) {
       const pos =
@@ -459,11 +638,15 @@ function LeitorDaObra({ obra }: { obra: Obra }) {
               onLocationChange={aoMudarPosicao}
               onPublicationReady={(e) => {
                 setPaginasPdf(e.positions.length);
+                setPosicoesPdf(e.positions);
+                setSumario(
+                  sumarioComPaginas(e.tableOfContents, epub && indice ? indice : SEM_INDICE)
+                );
                 const lido = idiomaDoLivro(e.metadata.language);
                 setIdioma(lido);
                 setIdiomaLido(lido);
               }}
-              decorations={epub ? estojo.decoracoes : undefined}
+              decorations={decoracoes}
               selectionActions={epub ? SEM_MENU_DO_SISTEMA : undefined}
               onSelectionChange={estojo.selecaoMudou}
               style={estilos.readium}
@@ -528,6 +711,11 @@ function LeitorDaObra({ obra }: { obra: Obra }) {
               <Text style={estilos.tituloObra} numberOfLines={1}>
                 {obra.titulo}
               </Text>
+              <BwIconeDeBusca
+                onTocar={() =>
+                  abrirFichaDoLivro(achado !== null ? 'buscar' : ultimaAbaDoLivro.current)
+                }
+              />
               <BwIconeDeEstudo
                 ligado={estudo.estudo.ligado}
                 onTocar={() => setFichaEstudo((aberta) => !aberta)}
@@ -547,6 +735,28 @@ function LeitorDaObra({ obra }: { obra: Obra }) {
             <BwBarraDeNavegacao atual="ler" onMesa={pousar} />
           </View>
         </>
+      )}
+
+      {/* Depois de um salto: de onde ela saiu, e a busca no rodapé com o achado aberto. */}
+      {consulta && !controles && !painel && !fichaDoLivro && !estojo.aberto && (
+        <BwTiraDeVolta
+          pagina={paginaDaVolta}
+          topo={top + theme.esp[3]}
+          onVoltar={voltarAoMarcador}
+        />
+      )}
+      {achado !== null && !controles && !painel && !fichaDoLivro && !estojo.aberto && (
+        <BwPassadorDaBusca
+          termo={busca.query}
+          indice={achado}
+          total={busca.results.length}
+          temMais={busca.hasMore}
+          bottom={bottom}
+          onAnterior={() => abrirAchado(achado - 1)}
+          onProximo={proximoAchado}
+          onLista={() => abrirFichaDoLivro('buscar')}
+          onFechar={fecharBusca}
+        />
       )}
 
       {/* Tocar na página guarda o estojo. Enquanto há um trecho sendo escolhido, a camada sai do
@@ -575,6 +785,31 @@ function LeitorDaObra({ obra }: { obra: Obra }) {
           onApagar={estojo.apagar}
           onEntendiGuia={estojo.entendiGuia}
           onFechar={estojo.fechar}
+        />
+      )}
+      {fichaDoLivro && (
+        <BwFichaDoLivro
+          aba={fichaDoLivro}
+          onTrocarAba={abrirFichaDoLivro}
+          onFechar={fecharControles}
+          obraId={obra.id}
+          epub={epub}
+          indice={indice}
+          busca={busca}
+          termo={termo}
+          onTermo={mudarTermo}
+          onAbrirAchado={abrirAchado}
+          sumario={sumario}
+          posicao={posicaoAgora}
+          totalDePaginas={
+            epub ? (indice ? totalDePaginas(indice.total) : null) : paginasPdf || null
+          }
+          onIrAPagina={irAPagina}
+          onIrAoSumario={irAoSumario}
+          onComeco={() => irAPagina(1)}
+          paginaDaVolta={paginaDaVolta}
+          onVoltar={voltarAoMarcador}
+          onAbrirGrifo={abrirGrifo}
         />
       )}
       {/* Os ajustes ocupam a tela inteira: cada controle já é a prévia do que muda no texto. */}

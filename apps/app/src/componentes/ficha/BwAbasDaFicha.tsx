@@ -15,7 +15,7 @@ export const PAPEL_DA_ABA: Record<AbaDaFicha, NomeSuperficie> = {
 /** Os rótulos têm tamanhos diferentes: a aba maior leva mais espaço. */
 const LARGURA: Record<AbaDaFicha, number> = { ficha: 1, leituras: 1.2, grifos: 1, impressoes: 1.5 };
 
-/** As abas recortadas de uma ficha de gaveta: a aberta sobe e tem a cor do papel. */
+/** As abas da ficha de Info: as recortadas, com as quatro abas do livro. */
 export function BwAbasDaFicha({
   aba,
   papelDaAberta,
@@ -27,8 +27,30 @@ export function BwAbasDaFicha({
   onAba: (aba: AbaDaFicha) => void;
 }) {
   return (
+    <BwAbasRecortadas
+      abas={ABAS_DA_FICHA.map((a) => ({ ...a, largura: LARGURA[a.id] }))}
+      aba={aba}
+      papelDaAberta={papelDaAberta}
+      onAba={onAba}
+    />
+  );
+}
+
+/** As abas recortadas de uma ficha de gaveta: a aberta sobe e tem a cor do papel. */
+export function BwAbasRecortadas<T extends string>({
+  abas,
+  aba,
+  papelDaAberta,
+  onAba,
+}: {
+  abas: readonly { id: T; rotulo: string; largura?: number }[];
+  aba: T;
+  papelDaAberta: NomeSuperficie;
+  onAba: (aba: T) => void;
+}) {
+  return (
     <View accessibilityRole="tablist" style={estilos.fileira}>
-      {ABAS_DA_FICHA.map(({ id, rotulo }) => {
+      {abas.map(({ id, rotulo, largura }) => {
         const aberta = id === aba;
         return (
           <Pressable
@@ -36,7 +58,7 @@ export function BwAbasDaFicha({
             onPress={() => onAba(id)}
             accessibilityRole="tab"
             accessibilityState={{ selected: aberta }}
-            style={[estilos.aba(aberta), { flex: LARGURA[id] }]}
+            style={[estilos.aba(aberta), { flex: largura ?? 1 }]}
           >
             <View style={estilos.recorte(aberta, papelDaAberta)} />
             <Text numberOfLines={1} maxFontSizeMultiplier={1.2} style={estilos.rotulo(aberta)}>
