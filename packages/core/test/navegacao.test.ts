@@ -116,6 +116,26 @@ describe('sumário', () => {
     expect(itens.map((i) => i.posicao)).toEqual([0, null, null]);
   });
 
+  it('com as âncoras medidas no arquivo, cada capítulo ganha a própria página', () => {
+    const umArquivo = [
+      { href: 'livro.xhtml', title: 'O Cortiço' },
+      { href: 'livro.xhtml#cap1', title: 'I' },
+      { href: 'livro.xhtml#cap2', title: 'II' },
+    ];
+    const ancoras = { 'livro.xhtml#cap1': 100, 'livro.xhtml#cap2': 4 * P };
+    const itens = sumarioComPaginas(
+      umArquivo,
+      {
+        recursos: [{ href: 'livro.xhtml', inicio: 0, caracteres: 9 * P, incluido: true }],
+        total: 9 * P,
+      },
+      ancoras
+    );
+    expect(itens.map((i) => i.posicao)).toEqual([0, 100, 4 * P]);
+    expect(itens.map((i) => i.pagina)).toEqual([1, 1, 5]);
+    expect(capituloAtual(itens, 4 * P + 10)).toBe(2);
+  });
+
   it('o capítulo atual é o último que começa antes da posição', () => {
     const itens = sumarioComPaginas(toc, indice);
     expect(capituloAtual(itens, 10)).toBe(0);

@@ -20,7 +20,6 @@ export function BwPassadorDaBusca({
   termo,
   indice,
   total,
-  temMais,
   bottom,
   onAnterior,
   onProximo,
@@ -30,7 +29,6 @@ export function BwPassadorDaBusca({
   termo: string;
   indice: number;
   total: number;
-  temMais: boolean;
   bottom: number;
   onAnterior: () => void;
   onProximo: () => void;
@@ -41,7 +39,7 @@ export function BwPassadorDaBusca({
   const tinta = theme.sup.mesa.tinta;
   const apagada = theme.sup.mesa.borda;
   const primeiro = indice === 0;
-  const ultimo = indice >= total - 1 && !temMais;
+  const ultimo = indice >= total - 1;
   const icone = (traco: string, cor: string = tinta) => iconeEmImagem(traco, cor, LADO);
   return (
     <View style={[estilos.barra, { paddingBottom: bottom }]}>
@@ -61,7 +59,7 @@ export function BwPassadorDaBusca({
         </Text>
       </Pressable>
       <Text style={estilos.contagem} accessibilityLiveRegion="polite">
-        {posicaoNoPassador(indice, total, temMais)}
+        {posicaoNoPassador(indice, total)}
       </Text>
       <Botao
         uri={icone(ACIMA, primeiro ? apagada : tinta)}

@@ -11,9 +11,10 @@ import {
 } from '@bookworm/core';
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { FlatList, Image, Keyboard, Pressable, Text, TextInput, View } from 'react-native';
-import type { SearchResult, UseSearchResult } from 'react-native-readium';
+import type { SearchResult } from 'react-native-readium';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { StyleSheet, useUnistyles } from 'react-native-unistyles';
+import type { BuscaNoLivro } from '../../buscaNoLivro';
 import { useGrifos } from '../../dados/grifos';
 import { lerLocator } from '../../dados/leitura';
 import type { Destaque } from '../../dados/schema';
@@ -52,7 +53,7 @@ export type PropsDaFicha = {
   /** Só o EPUB tem texto para procurar e índice de caracteres; o PDF entra como fotocópia (Q5). */
   epub: boolean;
   indice: Indice | null;
-  busca: UseSearchResult;
+  busca: BuscaNoLivro;
   termo: string;
   onTermo: (termo: string) => void;
   onAbrirAchado: (indice: number) => void;
@@ -131,36 +132,34 @@ function Buscar({ epub, indice, busca, termo, onTermo, onAbrirAchado, sumario }:
   const { theme } = useUnistyles();
   const lupa = iconeEmImagem(LUPA, theme.sup.papel.acento, 18);
   // Procura quando ela para de digitar; reabrir a ficha com o mesmo termo não procura de novo.
-  const { search, clear, query } = busca;
+  const { procurar, limpar, termo: query } = busca;
   useEffect(() => {
     if (!epub) return undefined;
     const t = termo.trim();
     if (t === query) return undefined;
     const espera = setTimeout(() => {
-      if (buscaValida(t)) search(t, OPCOES_DA_BUSCA);
-      else clear();
+      if (buscaValida(t)) procurar(t, OPCOES_DA_BUSCA);
+      else limpar();
     }, ESPERA_DA_DIGITACAO_MS);
     return () => clearTimeout(espera);
-  }, [epub, termo, query, search, clear]);
+  }, [epub, termo, query, procurar, limpar]);
 
   if (!epub) return <SemTexto />;
-  const achados = busca.results;
+  const achados = busca.achados;
   const contagem = contagemDaBusca({
     termo,
     achados: achados.length,
-    temMais: busca.hasMore,
-    buscando: busca.isSearching || (buscaValida(termo) && termo.trim() !== query),
+    buscando: busca.buscando || (buscaValida(termo) && termo.trim() !== query),
   });
   return (
     <>
       <View style={estilos.cabecaDaBusca}>
-        <Text style={estilos.rotulo}>Procurar no livro</Text>
         <View style={estilos.campo}>
           {lupa && <Image source={{ uri: lupa }} style={estilos.lupa} fadeDuration={0} />}
           <TextInput
             value={termo}
             onChangeText={onTermo}
-            onSubmitEditing={() => buscaValida(termo) && search(termo.trim(), OPCOES_DA_BUSCA)}
+            onSubmitEditing={() => buscaValida(termo) && procurar(termo, OPCOES_DA_BUSCA)}
             autoFocus={termo === ''}
             returnKeyType="search"
             placeholder="uma palavra, uma frase…"
@@ -177,8 +176,6 @@ function Buscar({ epub, indice, busca, termo, onTermo, onAbrirAchado, sumario }:
         data={achados}
         keyExtractor={(_, i) => String(i)}
         keyboardShouldPersistTaps="handled"
-        onEndReached={() => busca.hasMore && busca.loadMore()}
-        onEndReachedThreshold={0.5}
         contentContainerStyle={estilos.lista}
         renderItem={({ item, index }) => (
           <Achado
@@ -188,9 +185,7 @@ function Buscar({ epub, indice, busca, termo, onTermo, onAbrirAchado, sumario }:
             onPress={() => onAbrirAchado(index)}
           />
         )}
-        ListEmptyComponent={
-          contagem === 'Nada encontrado' ? <NadaEncontrado termo={termo} /> : null
-        }
+        ListEmptyComponent={contagem === '0 ocorrências' ? <NadaEncontrado termo={termo} /> : null}
       />
     </>
   );
@@ -327,15 +322,21 @@ function Sumario({
         data={sumario}
         keyExtractor={(item, i) => `${i}${item.href}`}
         contentContainerStyle={estilos.lista}
-        onLayout={() => {
-          // Abre com o capítulo atual à vista, uma vez só (o teclado também muda o tamanho).
+        onContentSizeChange={() => {
+          // Abre com o capítulo atual à vista, uma vez só, quando os itens já têm altura.
           if (jaRolou.current || atual <= 2) return;
           jaRolou.current = true;
           lista.current?.scrollToIndex({ index: atual, viewPosition: 0.3 });
         }}
-        onScrollToIndexFailed={({ index, averageItemLength }) =>
-          lista.current?.scrollToOffset({ offset: index * averageItemLength, animated: false })
-        }
+        // Sumário é curto: medido inteiro de saída, o capítulo atual tem onde rolar.
+        initialNumToRender={Math.min(sumario.length, 80)}
+        onScrollToIndexFailed={({ index, averageItemLength }) => {
+          lista.current?.scrollToOffset({ offset: index * averageItemLength, animated: false });
+          setTimeout(
+            () => lista.current?.scrollToIndex({ index, viewPosition: 0.3, animated: false }),
+            60
+          );
+        }}
         renderItem={({ item, index }) => (
           <Pressable
             onPress={() => onIrAoSumario(item)}

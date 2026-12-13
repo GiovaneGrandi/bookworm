@@ -88,13 +88,15 @@ export interface ItemDoSumario {
 
 /**
  * O sumário achatado, na ordem do livro, cada entrada com a página em que começa. O índice de
- * caracteres não desce abaixo do arquivo: quando várias entradas dividem um arquivo, as que
- * apontam para o meio dele (`livro.xhtml#cap2`) ficam sem página, em vez de herdar a do começo
- * do arquivo (`Q-02.11`). O leitor ainda abre nelas, pela âncora.
+ * caracteres não desce abaixo do arquivo; uma entrada que aponta para o meio dele
+ * (`livro.xhtml#cap2`) usa a posição da âncora, medida à parte (`ancorasDoEpub`). Sem a medida,
+ * se várias entradas dividem o arquivo, as do meio ficam sem página, em vez de herdar a do começo
+ * (`Q-02.11`). O leitor ainda abre nelas, pela âncora.
  */
 export function sumarioComPaginas(
   entradas: readonly EntradaDoSumario[],
-  indice: IndicePosicional
+  indice: IndicePosicional,
+  ancoras: Readonly<Record<string, number>> = {}
 ): ItemDoSumario[] {
   const achatadas: { e: EntradaDoSumario; nivel: number }[] = [];
   const achatar = (lista: readonly EntradaDoSumario[], nivel: number) => {
@@ -110,8 +112,12 @@ export function sumarioComPaginas(
     porArquivo.set(arquivo, (porArquivo.get(arquivo) ?? 0) + 1);
   }
   return achatadas.map(({ e, nivel }) => {
-    const noMeio = e.href.includes('#') && (porArquivo.get(normalizarHref(e.href)) ?? 0) > 1;
-    const posicao = noMeio ? null : posicaoEmCaracteres(indice, e.href, 0);
+    const [arquivo = '', id] = e.href.split('#');
+    const dentro = id === undefined ? undefined : ancoras[`${normalizarHref(arquivo)}#${id}`];
+    const inicio = posicaoEmCaracteres(indice, e.href, 0);
+    const noMeio = id !== undefined && (porArquivo.get(normalizarHref(e.href)) ?? 0) > 1;
+    const posicao =
+      dentro !== undefined && inicio !== null ? inicio + dentro : noMeio ? null : inicio;
     return {
       titulo: e.title?.trim() || 'Sem título',
       href: e.href,

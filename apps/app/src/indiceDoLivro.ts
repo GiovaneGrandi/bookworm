@@ -1,4 +1,4 @@
-import type { Lugar } from '@bookworm/core';
+import type { EntradaDoSumario, Lugar } from '@bookworm/core';
 import type { Locator } from 'react-native-readium';
 
 // A ficha do livro no leitor (LEI-13, RN-02.9a): a lupa do cabeçalho abre Buscar, Sumário e
@@ -22,25 +22,19 @@ export function buscaValida(termo: string): boolean {
   return termo.trim().length >= MINIMO_DA_BUSCA;
 }
 
-/** A linha acima dos achados: quantos, ou por que não há nenhum. */
-export function contagemDaBusca(b: {
-  termo: string;
-  achados: number;
-  temMais: boolean;
-  buscando: boolean;
-}): string {
-  if (!buscaValida(b.termo)) return 'Digite ao menos duas letras';
-  if (b.buscando) return 'Procurando no livro…';
-  if (b.achados === 0) return 'Nada encontrado';
-  if (b.achados === 1 && !b.temMais) return '1 ocorrência';
-  return b.temMais
-    ? `${b.achados} ocorrências até aqui, e o livro continua`
-    : `${b.achados} ocorrências, na ordem do livro`;
+/**
+ * A linha acima dos achados: só quantas ocorrências. Enquanto procura, o número sobe; antes do
+ * primeiro achado, "Procurando…". Vazia enquanto o termo é curto demais para procurar.
+ */
+export function contagemDaBusca(b: { termo: string; achados: number; buscando: boolean }): string {
+  if (!buscaValida(b.termo)) return '';
+  if (b.buscando && b.achados === 0) return 'Procurando…';
+  return b.achados === 1 ? '1 ocorrência' : `${b.achados} ocorrências`;
 }
 
-/** "3 de 5" no passador; com mais achados por carregar, "3 de 20+". */
-export function posicaoNoPassador(indice: number, total: number, temMais: boolean): string {
-  return `${indice + 1} de ${total}${temMais ? '+' : ''}`;
+/** "3 de 5" no passador. */
+export function posicaoNoPassador(indice: number, total: number): string {
+  return `${indice + 1} de ${total}`;
 }
 
 /** Onde fica um achado ou um grifo: o capítulo e a página, o que se souber dos dois. */
@@ -63,4 +57,17 @@ export function locatorDoLugar(lugar: Lugar): Locator {
     type: 'application/xhtml+xml',
     locations: { progression: lugar.progression },
   };
+}
+
+/** As entradas do sumário que apontam para dentro de um arquivo, para medir as âncoras (Q-02.11). */
+export function hrefsComAncora(entradas: readonly EntradaDoSumario[]): string[] {
+  const vistos = new Set<string>();
+  const percorrer = (lista: readonly EntradaDoSumario[]) => {
+    for (const e of lista) {
+      if (e.href.includes('#')) vistos.add(e.href);
+      percorrer(e.children ?? []);
+    }
+  };
+  percorrer(entradas);
+  return [...vistos];
 }

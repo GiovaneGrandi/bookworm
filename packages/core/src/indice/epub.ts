@@ -188,8 +188,20 @@ function verificarDrm(xml: string | undefined, temRights: boolean) {
 
 /** Texto do corpo de um XHTML, sem o que não é conteúdo principal, e se o body inteiro caiu. */
 function textoDoCorpo(xhtml: string): string {
+  return lerCorpo(xhtml).texto;
+}
+
+/**
+ * O texto do corpo e, para cada `id` pedido, quantos caracteres desse texto vêm antes do
+ * elemento: a mesma conta do índice, para a âncora cair onde o índice a poria.
+ */
+function lerCorpo(
+  xhtml: string,
+  ids: ReadonlySet<string> = new Set()
+): { texto: string; marcas: Map<string, number> } {
   let texto = '';
   let dentroDoBody = false;
+  const brutas = new Map<string, number>();
   // Pilha paralela às tags abertas: true se a tag (ou um ancestral) é excluída.
   const excluida: boolean[] = [];
 
@@ -206,6 +218,8 @@ function textoDoCorpo(xhtml: string): string {
           tokens(attrs.class).some((t) => CLASSES_EXCLUIDAS.has(t));
         excluida.push(fora);
         if (BLOCOS.has(nome)) texto += ' ';
+        if (attrs.id && ids.has(attrs.id) && !brutas.has(attrs.id))
+          brutas.set(attrs.id, texto.length);
       },
       ontext(trecho) {
         if (dentroDoBody && !excluida[excluida.length - 1]) texto += trecho;
@@ -220,7 +234,14 @@ function textoDoCorpo(xhtml: string): string {
   );
   parser.write(xhtml);
   parser.end();
-  return texto.replace(/\s+/g, ' ').trim();
+  const final = texto.replace(/\s+/g, ' ').trim();
+  const total = contar(final);
+  const marcas = new Map<string, number>();
+  for (const [id, bruto] of brutas) {
+    const antes = contar(texto.slice(0, bruto).replace(/\s+/g, ' ').trimStart());
+    marcas.set(id, Math.min(antes, total));
+  }
+  return { texto: final, marcas };
 }
 
 /** Caracteres com espaços (RN-03.2), contando pontos de código, não unidades UTF-16. */
@@ -344,6 +365,33 @@ export function montarIndiceEpub(bytes: Uint8Array): IndiceEpub {
   });
 
   return { metadados, recursos, total, amostraInicial: amostra };
+}
+
+/**
+ * Onde cai cada âncora (`OEBPS/livro.xhtml#cap2`) dentro do próprio arquivo, em caracteres do
+ * conteúdo, contados como o índice conta (`Q-02.11`). Há EPUBs com o livro inteiro num arquivo e
+ * os capítulos por âncora: sem isto, o sumário não teria página nem diria o capítulo de um trecho.
+ * Âncora que não existe fica de fora. Só lê os arquivos que as âncoras pedem.
+ */
+export function ancorasDoEpub(bytes: Uint8Array, hrefs: readonly string[]): Record<string, number> {
+  const porArquivo = new Map<string, Set<string>>();
+  for (const href of hrefs) {
+    const [arquivo, id] = href.split('#');
+    if (!arquivo || !id) continue;
+    const caminho = normalizarHref(arquivo);
+    const ids = porArquivo.get(caminho) ?? new Set<string>();
+    ids.add(decodeURIComponent(id));
+    porArquivo.set(caminho, ids);
+  }
+  if (porArquivo.size === 0) return {};
+  const arquivos = descompactar(bytes, (nome) => porArquivo.has(nome));
+  const ancoras: Record<string, number> = {};
+  for (const [caminho, ids] of porArquivo) {
+    const xhtml = lerTexto(arquivos, caminho);
+    if (!xhtml) continue;
+    for (const [id, offset] of lerCorpo(xhtml, ids).marcas) ancoras[`${caminho}#${id}`] = offset;
+  }
+  return ancoras;
 }
 
 /** Os elementos do OPF e a pasta dele; null se o arquivo não leva até lá. */

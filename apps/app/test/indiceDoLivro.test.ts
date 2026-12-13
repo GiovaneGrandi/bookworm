@@ -2,6 +2,7 @@ import { describe, expect, it } from 'vitest';
 import {
   ABAS_DO_INDICE,
   contagemDaBusca,
+  hrefsComAncora,
   locatorDoLugar,
   ondeFica,
   posicaoNoPassador,
@@ -13,21 +14,19 @@ describe('Leitor · a ficha do livro (busca, sumário, grifos)', () => {
     expect(ABAS_DO_INDICE.map((a) => a.rotulo)).toEqual(['Buscar', 'Sumário', 'Grifos']);
   });
 
-  it('a contagem diz o que está acontecendo com a busca', () => {
-    const base = { termo: 'porta', achados: 0, temMais: false, buscando: false };
-    expect(contagemDaBusca({ ...base, termo: ' p ' })).toBe('Digite ao menos duas letras');
-    expect(contagemDaBusca({ ...base, buscando: true })).toBe('Procurando no livro…');
-    expect(contagemDaBusca(base)).toBe('Nada encontrado');
+  it('a contagem é só o número de ocorrências', () => {
+    const base = { termo: 'porta', achados: 0, buscando: false };
+    expect(contagemDaBusca({ ...base, termo: ' p ' })).toBe('');
+    expect(contagemDaBusca({ ...base, buscando: true })).toBe('Procurando…');
+    expect(contagemDaBusca(base)).toBe('0 ocorrências');
     expect(contagemDaBusca({ ...base, achados: 1 })).toBe('1 ocorrência');
-    expect(contagemDaBusca({ ...base, achados: 4 })).toBe('4 ocorrências, na ordem do livro');
-    expect(contagemDaBusca({ ...base, achados: 20, temMais: true })).toBe(
-      '20 ocorrências até aqui, e o livro continua'
-    );
+    expect(contagemDaBusca({ ...base, achados: 4 })).toBe('4 ocorrências');
+    // Procurando, mostra o que já achou: o número sobe até o fim do livro.
+    expect(contagemDaBusca({ ...base, achados: 20, buscando: true })).toBe('20 ocorrências');
   });
 
-  it('o passador conta o achado atual, e avisa quando ainda há mais por carregar', () => {
-    expect(posicaoNoPassador(2, 5, false)).toBe('3 de 5');
-    expect(posicaoNoPassador(0, 20, true)).toBe('1 de 20+');
+  it('o passador conta o achado atual', () => {
+    expect(posicaoNoPassador(2, 5)).toBe('3 de 5');
   });
 
   it('onde fica: o capítulo e a página que se souber', () => {
@@ -48,5 +47,14 @@ describe('Leitor · a ficha do livro (busca, sumário, grifos)', () => {
       type: 'application/xhtml+xml',
       locations: { progression: 0.25 },
     });
+  });
+
+  it('do sumário, só as entradas com âncora, sem repetir, em qualquer nível', () => {
+    const toc = [
+      { href: 'a.xhtml', title: 'A' },
+      { href: 'l.xhtml#c1', title: 'I', children: [{ href: 'l.xhtml#c1a', title: 'Ia' }] },
+      { href: 'l.xhtml#c1', title: 'I de novo' },
+    ];
+    expect(hrefsComAncora(toc)).toEqual(['l.xhtml#c1', 'l.xhtml#c1a']);
   });
 });

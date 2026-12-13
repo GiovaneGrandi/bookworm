@@ -42,7 +42,6 @@ import {
   type Locator,
   ReadiumView,
   type ReadiumViewRef,
-  useSearch,
 } from 'react-native-readium';
 import Animated, { useAnimatedStyle, useReducedMotion, withTiming } from 'react-native-reanimated';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
@@ -54,6 +53,7 @@ import {
   travarDeslizeLateral,
   vigiarToques,
 } from '../../modules/leitor-nativo/src';
+import { useBuscaNoLivro } from '../../src/buscaNoLivro';
 import { BwAncora } from '../../src/componentes/BwAncora';
 import { BwBarraDeNavegacao } from '../../src/componentes/BwBarraDeNavegacao';
 import {
@@ -73,6 +73,7 @@ import { BwPassadorDaBusca } from '../../src/componentes/indice/BwPassadorDaBusc
 import { BwTiraDeVolta } from '../../src/componentes/indice/BwTiraDeVolta';
 import { useAparelhoDoLeitor } from '../../src/componentes/useAparelhoDoLeitor';
 import { usePousarNaMesa } from '../../src/componentes/usePousarNaMesa';
+import { medirAncoras } from '../../src/dados/ancoras';
 import {
   carregarIndice,
   lerLocator,
@@ -82,7 +83,7 @@ import {
 } from '../../src/dados/leitura';
 import { useObra } from '../../src/dados/obras';
 import type { Destaque, Obra } from '../../src/dados/schema';
-import { type AbaDoIndice, locatorDoLugar } from '../../src/indiceDoLivro';
+import { type AbaDoIndice, hrefsComAncora, locatorDoLugar } from '../../src/indiceDoLivro';
 import { abrirAjustes, ondeReabrir } from '../../src/leitor';
 import { corDaCamadaDeBrilho, corDaCamadaDeLuz, tintaDoTrecho } from '../../src/tema/leitura';
 import { tipo } from '../../src/tema/tipografia';
@@ -187,6 +188,13 @@ function LeitorDaObra({ obra }: { obra: Obra }) {
   const [paginasPdf, setPaginasPdf] = useState(0);
   const [posicoesPdf, setPosicoesPdf] = useState<Locator[]>([]);
   const [sumario, setSumario] = useState<ItemDoSumario[]>([]);
+  const montado = useRef(true);
+  useEffect(
+    () => () => {
+      montado.current = false;
+    },
+    []
+  );
   const primeiraPosicao = useRef(true);
   const readium = useRef<ReadiumViewRef>(null);
   const somDaVirada = useAparelhoDoLeitor(p, readium);
@@ -208,10 +216,9 @@ function LeitorDaObra({ obra }: { obra: Obra }) {
   // O segundo passo de um salto para um trecho noutro arquivo (ver `saltarPara`).
   const trechoDoSalto = useRef<Locator | null>(null);
   // A busca no texto do Readium, e o achado aberto (o passador fica no rodapé enquanto houver um).
-  const busca = useSearch(readium);
+  const busca = useBuscaNoLivro(readium);
   const [termo, setTermo] = useState('');
   const [achado, setAchado] = useState<number | null>(null);
-  const proximoPendente = useRef(false);
   const [idioma, setIdioma] = useState('pt');
   // O idioma declarado pelo EPUB, só depois de a publicação abrir: o modo estudo espera por ele.
   const [idiomaLido, setIdiomaLido] = useState<string | null>(null);
@@ -300,7 +307,6 @@ function LeitorDaObra({ obra }: { obra: Obra }) {
           setFichaDoLivro(null);
         } else {
           setAchado(null); // o voltar fecha a busca do rodapé
-          proximoPendente.current = false;
         }
         return true;
       });
@@ -463,32 +469,18 @@ function LeitorDaObra({ obra }: { obra: Obra }) {
   }
 
   function abrirAchado(i: number) {
-    const alvo = busca.results[i];
+    const alvo = busca.achados[i];
     if (!alvo) return;
     setAchado(i);
     saltarPara(alvo.locator);
   }
 
   function proximoAchado() {
-    if (achado === null) return;
-    if (achado + 1 < busca.results.length) abrirAchado(achado + 1);
-    else if (busca.hasMore) {
-      proximoPendente.current = true;
-      busca.loadMore();
-    }
+    if (achado !== null && achado + 1 < busca.achados.length) abrirAchado(achado + 1);
   }
-  // O seguinte ainda não tinha chegado: abre assim que a página de achados carregar.
-  // biome-ignore lint/correctness/useExhaustiveDependencies: só a chegada de achados novos dispara.
-  useEffect(() => {
-    if (proximoPendente.current && achado !== null && achado + 1 < busca.results.length) {
-      proximoPendente.current = false;
-      abrirAchado(achado + 1);
-    }
-  }, [busca.results.length]);
 
   function fecharBusca() {
     setAchado(null);
-    proximoPendente.current = false;
   }
 
   function mudarTermo(novo: string) {
@@ -612,7 +604,7 @@ function LeitorDaObra({ obra }: { obra: Obra }) {
   );
 
   // O achado aberto, marcado na página como o trecho que se escolhe.
-  const achadoAberto = achado === null ? undefined : busca.results[achado]?.locator;
+  const achadoAberto = achado === null ? undefined : busca.achados[achado]?.locator;
   const decoracoes = useMemo<DecorationGroup[] | undefined>(() => {
     if (!epub) return undefined;
     const marca = tintaDoTrecho(tema.escuro);
@@ -675,9 +667,17 @@ function LeitorDaObra({ obra }: { obra: Obra }) {
               onPublicationReady={(e) => {
                 setPaginasPdf(e.positions.length);
                 setPosicoesPdf(e.positions);
-                setSumario(
-                  sumarioComPaginas(e.tableOfContents, epub && indice ? indice : SEM_INDICE)
-                );
+                const base = epub && indice ? indice : SEM_INDICE;
+                setSumario(sumarioComPaginas(e.tableOfContents, base));
+                // Capítulos marcados por âncora dentro de um arquivo: medidos à parte (Q-02.11),
+                // o sumário ganha as páginas e a busca, o capítulo de cada trecho.
+                const comAncora = epub && indice ? hrefsComAncora(e.tableOfContents) : [];
+                if (comAncora.length > 0) {
+                  medirAncoras(obra.caminho, comAncora).then((ancoras) => {
+                    if (montado.current)
+                      setSumario(sumarioComPaginas(e.tableOfContents, base, ancoras));
+                  });
+                }
                 const lido = idiomaDoLivro(e.metadata.language);
                 setIdioma(lido);
                 setIdiomaLido(lido);
@@ -783,10 +783,9 @@ function LeitorDaObra({ obra }: { obra: Obra }) {
       )}
       {achado !== null && !controles && !painel && !fichaDoLivro && !estojo.aberto && (
         <BwPassadorDaBusca
-          termo={busca.query}
+          termo={busca.termo}
           indice={achado}
-          total={busca.results.length}
-          temMais={busca.hasMore}
+          total={busca.achados.length}
           bottom={bottom}
           onAnterior={() => abrirAchado(achado - 1)}
           onProximo={proximoAchado}
