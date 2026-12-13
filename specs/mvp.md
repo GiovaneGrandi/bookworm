@@ -79,6 +79,8 @@ Ver [`02-biblioteca-e-leitor.md`](02-biblioteca-e-leitor.md).
 
 **Nota sobre o dicionário.** `RN-02.20` exige dicionário offline embarcado e `Q-02.4` (licença, idiomas, tamanho do app) segue aberta. O MVP mantém o painel com uma fonte PT-BR de licença livre. Se a qualidade não servir, a consulta pode cair sem quebrar a Leitura Consciente: `RN-03.21` garante que a via do foco chega ao topo do score sozinha.
 
+**Nota sobre o modo estudo.** Entra no MVP por decisão do usuário em 12/12/2026: `LEI-25`, `LEI-26` e `RN-02.29`–`RN-02.38`, com a prova técnica de `Q-02.9` antes da construção. A trilha por idioma (`SES-10`, `RN-03.33`–`RN-03.35`) **não entra**: chega junto com as métricas da leitura comum. O registro do idioma da obra e do tempo com tutor (`RN-03.36`, `RN-TEL.62`) entra já, para a trilha nascer com histórico.
+
 ### 4.2 `03` — Sessões e métricas
 
 Ver [`03-sessoes-e-metricas.md`](03-sessoes-e-metricas.md).

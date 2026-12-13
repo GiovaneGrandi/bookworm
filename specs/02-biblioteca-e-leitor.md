@@ -34,6 +34,8 @@ Leitor (primária), Autor (como origem do conteúdo).
 | `LEI-08` | Como leitor, quero ajustar tipografia, tamanho, espaçamento, margens e tema para ler confortavelmente. |
 | `LEI-23` | Como leitor, quero ajustar a temperatura da luz da tela para ler à noite sem que o branco frio me acorde. |
 | `LEI-24` | Como leitor, quero saber onde estou na obra sem precisar tocar na tela — e quero poder desligar isso se atrapalhar. |
+| `LEI-25` | Como leitor que estuda um idioma, quero ler o livro no original com a tradução de cada frase logo abaixo, para praticar sem perder o fio. |
+| `LEI-26` | Como leitor que estuda um idioma, quero dobrar as traduções e abrir só a frase em que travei, para me testar antes de conferir. |
 | `LEI-09` | Como leitor, quero destacar trechos com cores para marcar o que me tocou. |
 | `LEI-10` | Como leitor, quero escrever anotações de margem vinculadas a um trecho para registrar meu pensamento. |
 | `LEI-11` | Como leitor, quero consultar o significado de uma palavra sem sair da página para não quebrar o fluxo. |
@@ -150,6 +152,26 @@ O produto pede que o leitor grife, anote e consulte (`RN-03.17`), mas nada disso
 - `RN-02.21` Destaques, anotações e consultas ao dicionário são registrados com posição, timestamp e id de sessão, porque alimentam a Leitura Consciente (`03`) e o analytics do autor (`09`).
 - `RN-02.22` Destaques e anotações são **privados por padrão**. O leitor pode tornar um destaque público individualmente; destaques públicos alimentam o agregado "frases mais grifadas" visto pelo autor. O agregado exibido ao autor é sempre anônimo e sujeito a k-anonimato (ver `RN-09.14`).
 
+**Modo estudo**
+
+- `RN-02.29` **O modo estudo é ferramenta de quem pratica um idioma.** O original sempre manda; a tradução é apoio, nunca o texto principal. É uma chave no menu de ajustes do leitor, ligada e lembrada **por obra**: ligar numa obra não muda as outras.
+- `RN-02.30` Só em EPUB. Em PDF a chave aparece desabilitada, com o motivo escrito nela: a fotocópia não refaz o texto e não abre espaço entre as linhas. A paridade de `RN-02.1f` não se estende a este recurso.
+- `RN-02.31` O idioma de origem é lido do próprio EPUB (o idioma que o arquivo declara), com correção manual na mesma tela; o destino é o idioma do app. Pares da primeira versão: **inglês ↔ português**, nos dois sentidos.
+- `RN-02.32` Alinhamento **frase a frase**: cada frase do original é seguida da sua tradução.
+- `RN-02.33` **O tutor é uma tira de papel vegetal** (superfície `vegetal`) pousada sob a frase, com sombra de objeto pousado e giro de imperfeição de sinal alternado entre vizinhas (`RN-DS.9`). A tradução usa a face escolhida pela leitora (`RN-02.16g`), um degrau abaixo do corpo, na tinta da superfície. O visual ainda é hipótese a medir em aparelho (`Q-02.10`).
+- `RN-02.34` O tutor tem dois estados, escolhidos no menu: **visível** (padrão) e **dobrado**. Dobrado, cada tira aparece fechada com "▸ desdobrar"; o toque abre a tira daquela frase e um novo toque a fecha.
+- `RN-02.35` Grifos, notas e dicionário vivem só no original. A tira não pode ser selecionada, grifada nem anotada; o tradutor de trechos e o dicionário continuam funcionando sobre o original.
+- `RN-02.36` A tradução é feita **no aparelho**, sob demanda: capítulo atual e o seguinte, guardados em cache local. O pacote de idioma (~30 MB *(a validar)*) é baixado no primeiro uso, com aviso. Sem pacote e sem rede, a obra abre só no original com um bilhete: o tutor aparece quando o pacote chegar. O modo nunca bloqueia a leitura nem mostra erro.
+- `RN-02.37` **Restrições jurídicas — vinculantes.** Traduzir a obra inteira produz obra derivada (Lei 9.610/98, art. 29, IV), e o modo só se sustenta como ferramenta pessoal da leitora:
+  1. a tradução é feita e guardada **só no aparelho**, e apagada junto com a obra;
+  2. **nunca** sincroniza com o servidor, nunca é exportada, nunca entra em card de compartilhamento (`08`) nem em cache compartilhado entre usuários;
+  3. o recurso é **gratuito** em todos os planos;
+  4. domínio público: sempre; obra importada: nas condições 1–3; obra do catálogo da plataforma: só com a permissão de tradução do autor (`RN-09.3`), desligada por padrão;
+  5. a etiqueta "tradução automática" fica visível sempre que o modo está ligado, e o produto nunca anuncia o recurso como forma de ler obras de terceiros traduzidas.
+
+  Mudar qualquer item desta lista exige parecer jurídico antes.
+- `RN-02.38` Sessão em modo estudo é sessão como outra qualquer para ofensiva, jardim e Sementes. As métricas próprias de leitura em outro idioma vivem em `03` (`RN-03.33`–`RN-03.36`).
+
 **Estante e coleção**
 
 O produto é sobre livros — historicamente o objeto de coleção por excelência — e a biblioteca era apenas uma lista funcional. A coleção é o eixo de posse e identidade do leitor, e deve ser presença constante, não uma tela escondida.
@@ -250,6 +272,47 @@ Então a obra continua disponível para leitura e download
 E a página pública da obra deixa de ser acessível para novos leitores
 ```
 
+**`LEI-25` — Modo estudo**
+```
+Dado que abro um EPUB que declara o idioma inglês e o app está em português
+Quando ligo "Modo estudo" no menu de ajustes
+Então cada frase do original aparece seguida da tradução numa tira de papel vegetal
+E a etiqueta "tradução automática" fica visível
+E ao reabrir essa obra o modo continua ligado, sem afetar as outras obras
+```
+
+**`LEI-25` — Primeiro uso sem rede**
+```
+Dado que o pacote de inglês ainda não foi baixado e estou sem internet
+Quando ligo o modo estudo
+Então a obra abre só no original, com um bilhete dizendo que o tutor aparece quando o pacote baixar
+E nenhuma mensagem de erro interrompe a leitura
+```
+
+**`LEI-25` — PDF**
+```
+Dado que estou lendo um PDF
+Quando abro o menu de ajustes
+Então a chave "Modo estudo" aparece desabilitada, com o motivo escrito nela
+```
+
+**`LEI-25` — A tradução não sai do aparelho**
+```
+Dado que li três capítulos em modo estudo
+Quando a sincronização roda ou gero um card de citação
+Então nenhum texto traduzido é enviado ao servidor nem aparece no card
+E ao remover a obra as traduções guardadas são apagadas
+```
+
+**`LEI-26` — Tutor dobrado**
+```
+Dado que o modo estudo está ligado com o tutor dobrado
+Quando toco na tira fechada de uma frase
+Então só a tradução daquela frase se abre
+E um novo toque volta a fechá-la
+E tentar grifar a tira não cria grifo nenhum
+```
+
 ---
 
 ## 7. Telas e estados
@@ -264,6 +327,7 @@ E a página pública da obra deixa de ser acessível para novos leitores
 | **Leitor** | Texto paginado, âncora de posição (`RN-02.13a`), controles ocultáveis, seleção de texto | Carregando (abertura da obra), Erro (arquivo corrompido → reparar download), Offline (integral) |
 | **Painel de leitura** | Fonte (cinco faces, `RN-02.16g`), corpo, entrelinha, margens, alinhamento, tema, temperatura de luz, brilho, nível da âncora, chave de retorno sensorial (`RN-02.16d`) | Pré-visualização ao vivo sobre o texto real (`RN-02.16e`) |
 | **Painel de dicionário** | Verbete, classe gramatical, acepções, ação de salvar como anotação | Vazio (verbete inexistente), Carregando, Offline (apenas dicionário embarcado) |
+| **Modo estudo (leitor e menu de ajustes)** | Chave por obra, idioma detectado com correção, tutor visível ou dobrado, tiras de papel vegetal sob cada frase, etiqueta "tradução automática" | Carregando (traduzindo o capítulo), Offline (bilhete, só o original), Desabilitado (PDF, com o motivo), Primeiro uso (download do pacote) |
 | **Sumário / Navegação** | Capítulos, busca no texto, marcadores, destaques | Vazio |
 | **Meus destaques e anotações** | Lista por obra, filtro por cor, busca, exportação | Vazio (explica como criar o primeiro) |
 | **Estante** | **O acervo completo do que já foi lido** — é aqui, e só aqui, que uma obra concluída aparece (`RN-02.6a`). Lombadas por gênero, ordenação, acesso à obra e às citações dela. Obra em releitura permanece na Estante enquanto também volta à Biblioteca (`RN-02.6b`) | Vazio (estante vazia com convite, nunca com lacunas ou espaços marcados como falta) |
@@ -294,6 +358,8 @@ E a página pública da obra deixa de ser acessível para novos leitores
 | `Conjunto` | chave, nome, criterio, obras_necessarias, selo, recompensa_semente | Catálogo de conjuntos (`RN-02.22d`) |
 | `ProgressoConjunto` | usuario_id, conjunto_chave, obras_atendidas[], completo_em | Progresso do leitor |
 | `PreferenciasLeitura` | usuario_id, fonte, corpo, entrelinha, margem, alinhamento, tema | Conforto de leitura |
+| `PreferenciaModoEstudo` | usuario_id, obra_id, ligado, idioma_origem, idioma_origem_corrigido, tutor (visivel, dobrado) | Lembrar o modo por obra (`RN-02.29`). Guarda só a preferência, nunca texto |
+| `TraducaoLocal` | obra_id, capitulo, frase_indice, texto | Cache do tutor. **Só no aparelho, nunca sincroniza** (`RN-02.37`) |
 
 ---
 
@@ -351,3 +417,5 @@ E a página pública da obra deixa de ser acessível para novos leitores
 | `Q-02.6` | ✅ **Resolvida** por [`13-moderacao-e-curadoria.md`](13-moderacao-e-curadoria.md): resenha é alvo denunciável como qualquer outra superfície (`RN-13.29`), com triagem automática e decisão humana nos casos graves (`RN-13.37`). |
 | `Q-02.7` | O leitor comprará em moedas com paridade fixa em relação ao preço em dinheiro, ou o autor define preço separado em moedas? Interage com `Q-07.1`. |
 | `Q-02.8` | **Sobrecarga de controles.** `RN-02.16d` torna obrigatórios dez controles no painel de leitura, e `RN-02.13a` acrescenta um nível de configuração que o leitor precisa entender. O painel corre risco real de virar um cockpit para um público que, por `P7`, é justamente quem tem menos paciência com configuração. A validar em teste de usabilidade: quantos desses controles são de fato usados, quais podem viver numa segunda camada ("mais opções") e se algum deve ser inferido em vez de perguntado. **Nenhum controle sai de `RN-02.16d` antes dessa medição** — a decisão precisa de dado, não de intuição. |
+| `Q-02.9` | **Prova técnica do tutor.** Inserir as tiras direto na página que o leitor já mostra pode quebrar a paginação, a retomada na página exata e a âncora dos grifos. A prova mede os três; se falhar sem conserto razoável, o plano B é gerar no aparelho uma cópia bilíngue do EPUB e traduzir a posição de uma para a outra. |
+| `Q-02.10` | **Visual do tutor em aparelho.** Corpo da tradução, giro e sombra das tiras e quantas frases cabem por página com as tiras abertas precisam de medição no Android antes de fechar `RN-02.33`. |
