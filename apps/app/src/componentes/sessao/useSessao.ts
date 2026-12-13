@@ -22,8 +22,11 @@ import { diaLocal } from '../../sessao';
 
 /** De quanto em quanto o relógio do leitor olha o idle e a virada do dia. */
 const TIQUE_MS = 15_000;
-/** RN-03.5d: no início automático, 10 s de texto na tela já são evidência de leitura. */
-const EVIDENCIA_MS = 10_000;
+/**
+ * RN-03.5d: no início automático, quanto tempo de texto na tela já é evidência de leitura. A
+ * regra pede 10 s; zerado por ora (13/12/2026, Q-03.8): a sessão abre assim que o texto aparece.
+ */
+const EVIDENCIA_MS = 0;
 
 const mono = () => performance.now();
 const relogios = () => ({ mono: mono(), parede: Date.now() });
