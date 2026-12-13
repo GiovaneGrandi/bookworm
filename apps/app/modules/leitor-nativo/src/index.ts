@@ -1,5 +1,15 @@
 import { requireOptionalNativeModule } from 'expo';
 import { Platform } from 'react-native';
+import {
+  type CoresDoTutor,
+  MODO_DO_TUTOR,
+  preencherTutor,
+  prepararTutor,
+  TIRAR_TUTOR,
+  TUTOR_NO_PONTO,
+} from './tutor';
+
+export type { CoresDoTutor } from './tutor';
 
 export type DirecaoDoVolume = 'avancar' | 'voltar';
 
@@ -15,6 +25,7 @@ type LeitorNativo = {
   idiomasBaixados(): Promise<string[]>;
   baixarIdioma(idioma: string): Promise<void>;
   traduzir(texto: string, de: string, para: string): Promise<string>;
+  rodarNasPaginas(js: string): Promise<string[]>;
   addListener<K extends keyof Eventos>(evento: K, ouvinte: Eventos[K]): Assinatura;
 };
 
@@ -108,4 +119,51 @@ export async function baixarIdioma(idioma: string): Promise<void> {
 
 export async function traduzir(texto: string, de: string, para: string): Promise<string> {
   return (await nativo?.traduzir(texto, de, para)) ?? '';
+}
+
+// ---------------------------------------------------------------------------------------------
+// Modo estudo (RN-02.29–RN-02.38): o tutor, uma tira de papel vegetal com a tradução de cada
+// frase, pousada logo abaixo dela dentro da própria página do livro. Os trechos abaixo rodam em
+// todas as páginas montadas; a tradução vem do aparelho e nunca sai dele (RN-02.37).
+// ---------------------------------------------------------------------------------------------
+
+const rodar = async (js: string): Promise<string[]> =>
+  (await nativo?.rodarNasPaginas(js).catch(() => [] as string[])) ?? [];
+
+/** O modo estudo depende do módulo compilado com `rodarNasPaginas` e da tradução no aparelho. */
+export const podeEstudar = typeof nativo?.rodarNasPaginas === 'function' && podeTraduzir;
+
+/** Prepara as páginas montadas e devolve as frases que ainda esperam tradução, de todas elas. */
+export async function frasesSemTutor(
+  de: string,
+  dobrado: boolean,
+  cores: CoresDoTutor,
+  passo: number
+): Promise<string[]> {
+  const respostas = await rodar(prepararTutor(de, dobrado, cores, passo));
+  return respostas.flatMap((r) => {
+    try {
+      const lista: unknown = JSON.parse(r || '[]');
+      return Array.isArray(lista) ? lista.filter((f): f is string => typeof f === 'string') : [];
+    } catch {
+      return [];
+    }
+  });
+}
+
+export async function pousarTutor(traducoes: Record<string, string>, para: string): Promise<void> {
+  if (Object.keys(traducoes).length) await rodar(preencherTutor(traducoes, para));
+}
+
+export async function dobrarTutor(dobrado: boolean): Promise<void> {
+  await rodar(MODO_DO_TUTOR(dobrado));
+}
+
+export async function tirarTutor(): Promise<void> {
+  await rodar(TIRAR_TUTOR);
+}
+
+/** Abre ou fecha a tira dobrada sob o dedo; diz se havia uma ali. */
+export async function alternarTutorNoPonto({ x, y }: Ponto): Promise<boolean> {
+  return ((await nativo?.perguntarNoPonto(x, y, TUTOR_NO_PONTO).catch(() => '')) ?? '') === '1';
 }
