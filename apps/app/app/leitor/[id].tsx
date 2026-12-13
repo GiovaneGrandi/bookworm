@@ -43,6 +43,8 @@ import { BwPainelLeitura } from '../../src/componentes/BwPainelLeitura';
 import { useTransicaoDaMesa } from '../../src/componentes/BwTransicaoDaMesa';
 import { BwEstojo } from '../../src/componentes/estojo/BwEstojo';
 import { useEstojo } from '../../src/componentes/estojo/useEstojo';
+import { BwEtiquetaEstudo } from '../../src/componentes/estudo/BwEtiquetaEstudo';
+import { useModoEstudo } from '../../src/componentes/estudo/useModoEstudo';
 import { useAparelhoDoLeitor } from '../../src/componentes/useAparelhoDoLeitor';
 import { usePousarNaMesa } from '../../src/componentes/usePousarNaMesa';
 import {
@@ -152,6 +154,8 @@ function LeitorDaObra({ obra }: { obra: Obra }) {
   const posicaoDaLeitora = useRef<Locator | undefined>(lerLocator(obra.locator));
   const repaginandoAte = useRef(0);
   const [idioma, setIdioma] = useState('pt');
+  // O idioma declarado pelo EPUB, só depois de a publicação abrir: o modo estudo espera por ele.
+  const [idiomaLido, setIdiomaLido] = useState<string | null>(null);
   const temaDaPagina = theme.leitura[temaAgora];
   const estojo = useEstojo(obra.id, {
     escuro: temaDaPagina.escuro,
@@ -268,13 +272,14 @@ function LeitorDaObra({ obra }: { obra: Obra }) {
         ...ponto,
         espera: setTimeout(async () => {
           primeiroToque.current = null;
+          if (await estudo.tocar(ponto)) return; // RN-02.34: a tira dobrada abre e fecha
           if (!(await estojo.tocarGrifo(ponto))) setControles(true);
         }, TOQUE_DUPLO_MS),
       };
       return;
     }
     // Nas bordas a virada é na hora: ali não há toque duplo, só o grifo tem preferência.
-    if (epub && (await estojo.tocarGrifo(ponto))) return;
+    if (epub && ((await estudo.tocar(ponto)) || (await estojo.tocarGrifo(ponto)))) return;
     if (acao === 'controles') setControles(true);
     else if (acao === 'avancar') readium.current?.goForward();
     else if (acao === 'voltar') readium.current?.goBackward();
@@ -338,6 +343,20 @@ function LeitorDaObra({ obra }: { obra: Obra }) {
   }, [texto]);
 
   const tema = temaDaPagina;
+  // RN-02.29: o tutor, tiras de papel vegetal (carvão nos temas escuros) com a tradução de cada
+  // frase. Olha a página de novo a cada virada, ajuste do texto ou troca de tema.
+  const papelDoTutor = tema.escuro ? theme.sup.carvao : theme.sup.vegetal;
+  const estudo = useModoEstudo({
+    obraId: obra.id,
+    formato: obra.formato,
+    idiomaDoLivro: idiomaLido,
+    cores: {
+      fundo: papelDoTutor.fundo,
+      tinta: papelDoTutor.tintaFraca,
+      sombra: papelDoTutor.sombra.pousado,
+    },
+    gatilho: `${locator?.href}|${locator?.locations?.progression}|${texto}|${temaAgora}`,
+  });
   // biome-ignore lint/correctness/useExhaustiveDependencies: `texto` resume de `p` e `temaAgora` só o que o navegador EPUB lê.
   const preferenciasReadium = useMemo(
     () =>
@@ -380,7 +399,9 @@ function LeitorDaObra({ obra }: { obra: Obra }) {
               onLocationChange={aoMudarPosicao}
               onPublicationReady={(e) => {
                 setPaginasPdf(e.positions.length);
-                setIdioma(idiomaDoLivro(e.metadata.language));
+                const lido = idiomaDoLivro(e.metadata.language);
+                setIdioma(lido);
+                setIdiomaLido(lido);
               }}
               decorations={epub ? estojo.decoracoes : undefined}
               selectionActions={epub ? SEM_MENU_DO_SISTEMA : undefined}
@@ -423,6 +444,10 @@ function LeitorDaObra({ obra }: { obra: Obra }) {
         pointerEvents="none"
         style={[estilos.camada, { backgroundColor: corDaCamadaDeBrilho(p.brilho) }]}
       />
+
+      {estudo.ativo && !controles && !painel && (
+        <BwEtiquetaEstudo pacote={estudo.pacote} faltam={estudo.faltam} topo={top + theme.esp[1]} />
+      )}
 
       {/* Toque fora dos controles volta ao texto. A camada cobre a tela inteira, então o alvo
           é sempre maior que ALVO_MINIMO. */}
@@ -491,6 +516,7 @@ function LeitorDaObra({ obra }: { obra: Obra }) {
           preferencias={p}
           onMudar={mudarPreferencias}
           temperaturaAgora={temperaturaAgora}
+          estudo={{ modo: estudo, idiomaDoLivro: idiomaLido ?? idioma }}
         />
       )}
     </View>
