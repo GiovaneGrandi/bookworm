@@ -18,6 +18,7 @@ import {
   SESSAO_TIMEOUT_MS,
   tempoAtivoMs,
   tique,
+  virarODia,
 } from '../src';
 
 const MIN = 60_000;
@@ -125,6 +126,47 @@ describe('sessão — fim (RN-03.6, RN-03.5b, RN-03.7)', () => {
 
   it('encerrar sem sessão não produz registro', () => {
     expect(encerrar(AGUARDANDO, { motivo: 'saida', mono: 0, parede: 0 }).encerrada).toBeNull();
+  });
+});
+
+describe('sessão — virada do dia (RN-03.6)', () => {
+  /** A meia-noite cai 10 min depois do início; o relógio do app só a vê 15 s depois. */
+  const fimDoDia = base.parede + 10 * MIN;
+  const depois = { mono: 10 * MIN + 15_000, parede: fimDoDia + 15_000 };
+
+  it('fecha a sessão no fim do dia, não no tique que a percebeu', () => {
+    const r = virarODia(lendo(10 * MIN), depois, { fimDoDia, primeiroPlano: true });
+    expect(r.estado).toBe(AGUARDANDO);
+    expect(r.encerrada?.motivo).toBe('virada');
+    expect(r.encerrada?.encerradaEm).toBe(fimDoDia);
+    expect(r.encerrada?.tempoAtivoMs).toBe(10 * MIN);
+  });
+
+  it('lendo e com o app à vista, emenda uma sessão nova', () => {
+    expect(virarODia(lendo(10 * MIN), depois, { fimDoDia, primeiroPlano: true }).reabrir).toBe(
+      true
+    );
+  });
+
+  it('em segundo plano não abre sessão que ela não pediu', () => {
+    const s = irParaSegundoPlano(lendo(5 * MIN), { mono: 5 * MIN, parede: base.parede + 5 * MIN });
+    const r = virarODia(s, depois, { fimDoDia, primeiroPlano: false });
+    expect(r.encerrada?.motivo).toBe('virada');
+    expect(r.reabrir).toBe(false);
+  });
+
+  it('parada (idle) também só fecha, sem emendar', () => {
+    const s = tique(interagir(ativa(), MIN), MIN + IDLE_TIMEOUT_MS + 1);
+    expect(s.fase).toBe('pausada');
+    expect(virarODia(s, depois, { fimDoDia, primeiroPlano: true }).reabrir).toBe(false);
+    const semTique = interagir(ativa(), MIN); // ativa, mas calada há mais de 90 s
+    expect(virarODia(semTique, depois, { fimDoDia, primeiroPlano: true }).reabrir).toBe(false);
+  });
+
+  it('sem sessão em curso, nada acontece', () => {
+    const r = virarODia(AGUARDANDO, depois, { fimDoDia, primeiroPlano: true });
+    expect(r.encerrada).toBeNull();
+    expect(r.reabrir).toBe(false);
   });
 });
 

@@ -150,6 +150,24 @@ export function encerrar(s: EstadoSessao, f: { motivo: MotivoDoFim } & Relogios)
   };
 }
 
+/**
+ * RN-03.6 — o dia virou com a sessão em curso. Ela fecha no fim do dia (não no tique que o
+ * percebeu) e só emenda uma nova se a leitora estava lendo de fato, com o app à vista: sessão
+ * pausada, em segundo plano ou calada há mais que o idle apenas fecha.
+ */
+export function virarODia(
+  s: EstadoSessao,
+  r: Relogios,
+  o: { fimDoDia: number; primeiroPlano: boolean }
+): Transicao & { reabrir: boolean } {
+  if (s.fase === 'aguardando') return { estado: s, encerrada: null, reabrir: false };
+  const atraso = Math.max(0, r.parede - o.fimDoDia);
+  const mono = r.mono - atraso;
+  const lendo = s.fase === 'ativa' && mono - s.ultimaInteracao <= IDLE_TIMEOUT_MS;
+  const t = encerrar(s, { motivo: 'virada', mono, parede: Math.min(r.parede, o.fimDoDia) });
+  return { ...t, reabrir: lendo && o.primeiroPlano };
+}
+
 // --- Comentário ao fim (RN-03.33) e os ajustes da mesa (RN-03.5d, RN-03.33a) ---
 
 export const HUMORES = ['absorto', 'tranquilo', 'disperso', 'cansado', 'emocionado'] as const;

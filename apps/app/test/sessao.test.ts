@@ -1,10 +1,22 @@
 import { describe, expect, it } from 'vitest';
-import { diaLocal, minutosLidos, quandoNaFicha, rotuloDosAjustes, trechoLido } from '../src/sessao';
+import {
+  diaLocal,
+  fimDoDia,
+  minutosLidos,
+  quandoNaFicha,
+  rotuloDosAjustes,
+  trechoLido,
+} from '../src/sessao';
 
 describe('Sessão · o dia e a hora na ficha de início', () => {
   it('o dia é o do fuso do aparelho, com zero à esquerda', () => {
     expect(diaLocal(new Date(2026, 0, 5, 23, 59))).toBe('2026-01-05');
     expect(diaLocal(new Date(2026, 11, 13, 0, 1))).toBe('2026-12-13');
+  });
+
+  it('o fim do dia é o último milissegundo dele, no fuso do aparelho (RN-03.6)', () => {
+    expect(fimDoDia('2026-12-13')).toBe(new Date(2026, 11, 13, 23, 59, 59, 999).getTime());
+    expect(diaLocal(new Date(fimDoDia('2026-12-31') + 1))).toBe('2027-01-01');
   });
 
   it('a ficha diz o dia da semana, a data curta e a hora', () => {

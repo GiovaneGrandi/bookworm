@@ -10,6 +10,12 @@ export function diaLocal(d: Date): string {
   return `${d.getFullYear()}-${dois(d.getMonth() + 1)}-${dois(d.getDate())}`;
 }
 
+/** O último instante do dia `aaaa-mm-dd`, no fuso do aparelho: onde a virada fecha a sessão. */
+export function fimDoDia(dia: string): number {
+  const [a = 0, m = 1, d = 1] = dia.split('-').map(Number);
+  return new Date(a, m - 1, d, 23, 59, 59, 999).getTime();
+}
+
 const SEMANA = ['Domingo', 'Segunda', 'Terça', 'Quarta', 'Quinta', 'Sexta', 'Sábado'];
 const MESES = ['jan', 'fev', 'mar', 'abr', 'mai', 'jun', 'jul', 'ago', 'set', 'out', 'nov', 'dez'];
 

@@ -13,12 +13,13 @@ import {
   type SessaoEncerrada,
   tempoAtivoMs,
   tique,
+  virarODia,
 } from '@bookworm/core';
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { AppState } from 'react-native';
 import { marcarLendo } from '../../dados/obras';
 import { abrirSessao, comentarSessao, fecharSessao, gravarAndamento } from '../../dados/sessoes';
-import { diaLocal } from '../../sessao';
+import { diaLocal, fimDoDia } from '../../sessao';
 
 /** De quanto em quanto o relógio do leitor olha o idle e a virada do dia. */
 const TIQUE_MS = 15_000;
@@ -154,14 +155,20 @@ export function useSessao({
       const s = estado.current;
       if (s.fase === 'aguardando') return;
       if (s.dia !== diaLocal(new Date())) {
-        fechar('virada');
-        comecar();
+        // Fecha no fim do dia; emenda só se ela estava lendo, com o app à vista.
+        const t = virarODia(s, relogios(), {
+          fimDoDia: fimDoDia(s.dia),
+          primeiroPlano: AppState.currentState === 'active',
+        });
+        if (t.encerrada) fecharSessao(t.encerrada, pagina.current());
+        mudar(t.estado);
+        if (t.reabrir) comecar();
         return;
       }
       mudar(tique(s, mono()));
     }, TIQUE_MS);
     return () => clearInterval(relogio);
-  }, [checar, comecar, fechar, mudar]);
+  }, [checar, comecar, mudar]);
 
   // Segundo plano pausa na hora; a volta retoma, ou encerra se passou de 30 min (RN-TEL.5).
   useEffect(() => {

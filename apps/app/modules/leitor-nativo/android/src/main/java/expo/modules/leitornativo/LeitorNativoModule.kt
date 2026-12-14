@@ -12,6 +12,7 @@ import com.google.mlkit.common.model.DownloadConditions
 import com.google.mlkit.common.model.RemoteModelManager
 import com.google.mlkit.nl.translate.TranslateRemoteModel
 import com.google.mlkit.nl.translate.Translation
+import com.google.mlkit.nl.translate.Translator
 import com.google.mlkit.nl.translate.TranslatorOptions
 import expo.modules.kotlin.Promise
 import expo.modules.kotlin.functions.Queues
@@ -37,6 +38,17 @@ class LeitorNativoModule : Module() {
   private var embrulho: Embrulho? = null
   private val travaLateral = TravaLateral()
   private var travaNoLayout: ViewTreeObserver.OnGlobalLayoutListener? = null
+  // Um tradutor por par de idiomas, aberto uma vez: criar um por frase recarregava o modelo a
+  // cada chamada, e o modo estudo traduz uma página inteira de frases em paralelo.
+  private val tradutores = mutableMapOf<String, Translator>()
+
+  private fun tradutor(de: String, para: String): Translator = synchronized(tradutores) {
+    tradutores.getOrPut("$de>$para") {
+      Translation.getClient(
+        TranslatorOptions.Builder().setSourceLanguage(de).setTargetLanguage(para).build()
+      )
+    }
+  }
 
   override fun definition() = ModuleDefinition {
     Name("LeitorNativo")
@@ -152,16 +164,16 @@ class LeitorNativoModule : Module() {
     }
 
     AsyncFunction("traduzir") { texto: String, de: String, para: String, promessa: Promise ->
-      val tradutor = Translation.getClient(
-        TranslatorOptions.Builder().setSourceLanguage(de).setTargetLanguage(para).build()
-      )
-      tradutor.translate(texto)
+      tradutor(de, para).translate(texto)
         .addOnSuccessListener { promessa.resolve(it) }
         .addOnFailureListener { promessa.reject("ERR_TRADUCAO", it.message, it) }
-        .addOnCompleteListener { tradutor.close() }
     }
 
     OnDestroy {
+      synchronized(tradutores) {
+        tradutores.values.forEach { it.close() }
+        tradutores.clear()
+      }
       val janela = appContext.currentActivity?.window ?: return@OnDestroy
       janela.decorView.post {
         soltar(janela)

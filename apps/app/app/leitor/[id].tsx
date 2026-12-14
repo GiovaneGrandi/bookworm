@@ -9,6 +9,7 @@ import {
   corDaTemperatura,
   type ItemDoSumario,
   idiomaDoLivro,
+  ondeEstaLendo,
   type PreferenciasLeitura,
   paginaCanonica,
   paginaDoLugar,
@@ -286,8 +287,9 @@ function LeitorDaObra({ obra, checar }: { obra: Obra; checar: boolean }) {
   const epub = obra.formato === 'epub';
   const indice = useMemo(() => (epub ? carregarIndice(obra.id) : null), [epub, obra.id]);
   // A página canônica da leitora (RN-03.2), para a sessão saber onde começou e onde parou.
+  // Numa consulta (RN-02.9a) ela ainda lê no marcador: as páginas saltadas não contam.
   paginaDaLeitora.current = () => {
-    const l = posicaoDaLeitora.current;
+    const l = ondeEstaLendo(consultaAgora.current, posicaoDaLeitora.current);
     if (!l) return null;
     if (epub && indice) {
       return paginaCanonica(
@@ -547,6 +549,7 @@ function LeitorDaObra({ obra, checar }: { obra: Obra; checar: boolean }) {
   }
 
   function mudarTermo(novo: string) {
+    sessao.tocou();
     setTermo(novo);
     setAchado(null);
   }
@@ -724,6 +727,8 @@ function LeitorDaObra({ obra, checar }: { obra: Obra; checar: boolean }) {
   return (
     <View
       onLayout={chegou}
+      // Qualquer toque no leitor (estojo, folhas, busca, painel) é ela ali (RN-03.10).
+      onTouchStart={sessao.tocou}
       style={[estilos.leitor, { backgroundColor: tema.fundo, paddingTop: top }]}
     >
       <StatusBar hidden={!controles} style={tema.escuro || controles ? 'light' : 'dark'} />
@@ -921,6 +926,7 @@ function LeitorDaObra({ obra, checar }: { obra: Obra; checar: boolean }) {
           onApagar={estojo.apagar}
           onEntendiGuia={estojo.entendiGuia}
           onFechar={estojo.fechar}
+          onDigitar={sessao.tocou}
         />
       )}
       {fichaDoLivro && (

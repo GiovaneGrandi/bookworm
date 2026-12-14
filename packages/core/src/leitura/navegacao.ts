@@ -1,4 +1,4 @@
-import { type IndiceEpub, normalizarHref } from '../indice/epub';
+import { type IndiceEpub, idDaAncora, normalizarHref } from '../indice/epub';
 import { posicaoEmCaracteres } from '../indice/posicao';
 import { PAGINA_CANONICA_CARACTERES, paginaCanonica, totalDePaginas } from './pagina';
 
@@ -113,7 +113,8 @@ export function sumarioComPaginas(
   }
   return achatadas.map(({ e, nivel }) => {
     const [arquivo = '', id] = e.href.split('#');
-    const dentro = id === undefined ? undefined : ancoras[`${normalizarHref(arquivo)}#${id}`];
+    const dentro =
+      id === undefined ? undefined : ancoras[`${normalizarHref(arquivo)}#${idDaAncora(id)}`];
     const inicio = posicaoEmCaracteres(indice, e.href, 0);
     const noMeio = id !== undefined && (porArquivo.get(normalizarHref(e.href)) ?? 0) > 1;
     const posicao =
@@ -177,6 +178,11 @@ export type Consulta<L> = { marcador: L; viradas: number } | null;
 /** Um salto (busca, sumário, página, grifo). Saltos seguidos guardam o marcador do primeiro. */
 export function saltar<L>(consulta: Consulta<L>, ondeLia: L): Consulta<L> {
   return { marcador: consulta ? consulta.marcador : ondeLia, viradas: 0 };
+}
+
+/** Onde ela está lendo: numa consulta, o marcador; fora dela, onde a página está (RN-02.9a). */
+export function ondeEstaLendo<L>(consulta: Consulta<L>, posicao: L): L {
+  return consulta ? consulta.marcador : posicao;
 }
 
 /**
