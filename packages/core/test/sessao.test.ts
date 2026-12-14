@@ -233,4 +233,11 @@ describe('a obra e a sessão (RN-02.6)', () => {
     const pausado = { ...obra, estado: 'em_pausa' as const };
     expect(aoIniciarSessao(pausado, 50).estado).toBe('lendo');
   });
+
+  it('ler de novo um livro concluído ou abandonado não muda o estado dele', () => {
+    for (const estado of ['concluido', 'abandonado'] as const) {
+      const fechado = { ...obra, estado, abertoEm: 10 };
+      expect(aoIniciarSessao(fechado, 50)).toEqual(fechado);
+    }
+  });
 });

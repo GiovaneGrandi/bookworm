@@ -60,7 +60,7 @@ export function marcarAberta(id: string): void {
   salvar(abrirNoLeitor(buscar(id), Date.now()));
 }
 
-/** A sessão começou: a obra vai a "lendo" e pousa na mesa (RN-02.6, RN-DV.4). */
+/** A sessão começou: a obra quero ler ou em pausa vai a "lendo" e pousa na mesa (RN-02.6). */
 export function marcarLendo(id: string): void {
   salvar(aoIniciarSessao(buscar(id), Date.now()));
 }

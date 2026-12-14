@@ -225,7 +225,13 @@ function LeitorDaObra({ obra, checar }: { obra: Obra; checar: boolean }) {
   const paraDeEsperar = useRef<(() => void) | null>(null);
   useEffect(() => () => paraDeEsperar.current?.(), []);
   const readium = useRef<ReadiumViewRef>(null);
-  const somDaVirada = useAparelhoDoLeitor(p, readium);
+  // RN-03.5: com o livro travado, nada vira a página (toque, volume, borda); a ficha salta.
+  const podeVirar = () => {
+    if (!sessao.travado) return true;
+    setChamado((n) => n + 1);
+    return false;
+  };
+  const somDaVirada = useAparelhoDoLeitor(p, readium, podeVirar);
   // A posição da leitora (RN-02.9): só muda quando ela vira a página. Um ajuste do painel
   // repagina o texto, e o Readium se reposiciona a partir da página corrente, já deslocada; em
   // vários ajustes seguidos o erro acumula. Guardar a posição de antes e voltar a ela depois de
@@ -384,10 +390,7 @@ function LeitorDaObra({ obra, checar }: { obra: Obra; checar: boolean }) {
       }
     }
     const acao = acaoDoToque(fracao, p.zonasDeToque, p.rolagem);
-    if (sessao.travado && acao !== 'controles') {
-      setChamado((n) => n + 1); // RN-03.5: a página não vira antes de iniciar
-      return;
-    }
+    if (acao !== 'controles' && !podeVirar()) return;
     if (acao === 'controles' && epub) {
       primeiroToque.current = {
         ...ponto,
@@ -446,6 +449,7 @@ function LeitorDaObra({ obra, checar }: { obra: Obra; checar: boolean }) {
       if (toque.id === toqueTratado.current) return; // outro toque já agiu sobre esta anotação
       toqueTratado.current = toque.id;
       const acao = passagemNaBorda(toque, toque.caminho, toque.rolou);
+      if (acao && !podeVirar()) return;
       if (acao === 'avancar') readium.current?.goForward();
       else if (acao === 'voltar') {
         voltouSubindo.current = true;

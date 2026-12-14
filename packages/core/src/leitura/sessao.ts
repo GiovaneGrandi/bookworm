@@ -206,7 +206,11 @@ export function abrirNoLeitor<T extends ObraNaBiblioteca>(obra: T, agora: number
   return obra.estado === 'lendo' ? { ...obra, abertoEm: agora } : obra;
 }
 
-/** A sessão começou: a obra vai a "lendo" e pousa na mesa (RN-02.6, RN-DV.4). */
+/**
+ * A sessão começou: a obra vai a "lendo" e pousa na mesa (RN-02.6, RN-DV.4). Isso vale para o
+ * livro que ela quer ler ou tinha pausado; reler um concluído ou abandonado não muda o estado.
+ */
 export function aoIniciarSessao<T extends ObraNaBiblioteca>(obra: T, agora: number): T {
+  if (obra.estado === 'concluido' || obra.estado === 'abandonado') return obra;
   return { ...obra, estado: 'lendo', abertoEm: agora };
 }

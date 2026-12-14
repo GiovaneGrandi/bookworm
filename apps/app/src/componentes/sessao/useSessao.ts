@@ -91,7 +91,7 @@ export function useSessao({
     mudar(iniciar(estado.current, { id, obraId, dia, ...r }));
     inicio.current = pagina.current();
     abrirSessao({ id, obraId, dia, iniciadaEm: r.parede, paginaInicio: inicio.current });
-    marcarLendo(obraId); // RN-02.6: a primeira sessão põe a obra em "lendo"
+    marcarLendo(obraId); // RN-02.6: a sessão põe em "lendo" a obra que ela quer ler ou pausou
   }, [checar, mudar, obraId]);
 
   /** Toque, grifo, busca: ela está ali (RN-03.10). */

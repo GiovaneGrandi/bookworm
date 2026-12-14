@@ -74,7 +74,7 @@ Leitor (primária), Autor (como origem do conteúdo).
 
 **Biblioteca**
 
-- `RN-02.6` Estados possíveis de uma obra na biblioteca: `quero_ler`, `lendo`, `concluido`, `abandonado`, `em_pausa`. A transição para `lendo` é automática na primeira sessão; as demais são manuais, exceto `concluido`, que é sugerido ao atingir 100% de progresso e confirmado pelo usuário.
+- `RN-02.6` Estados possíveis de uma obra na biblioteca: `quero_ler`, `lendo`, `concluido`, `abandonado`, `em_pausa`. A transição para `lendo` é automática na primeira sessão e ao iniciar uma sessão numa obra `em_pausa` (decidido em 14/12/2026); reler uma obra `concluido` ou `abandonado` não muda o estado. As demais transições são manuais, exceto `concluido`, que é sugerido ao atingir 100% de progresso e confirmado pelo usuário.
 - `RN-02.6a` **Biblioteca e Estante são superfícies distintas, e uma obra concluída sai da primeira.** A Biblioteca mostra **o que ainda vai ser lido**: `lendo`, `quero_ler` e `em_pausa`. A Estante (`RN-02.22a`) mostra **o que já foi lido**: `concluido`. Nenhuma obra aparece nas duas ao mesmo tempo.
   - A razão é de propósito, não de organização: uma lista de pendências e um acervo de conquistas respondem a perguntas opostas — *"o que eu leio agora?"* contra *"quem eu sou como leitor?"* (`RN-02.22b`). Misturadas, a biblioteca cresce para sempre e deixa de servir à primeira pergunta, e a conclusão de uma obra deixa de ter consequência visível.
   - **`concluido` permanece um estado válido de `ItemBiblioteca`.** O que muda é a superfície que o exibe, não o modelo de dados.
