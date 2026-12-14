@@ -1,7 +1,9 @@
 import {
   abrirNoLeitor,
   aoIniciarSessao,
+  type EscolhaDeCapa,
   type IndiceEpub,
+  type NomeDeCorDeCapa,
   obraComMesmoArquivo,
   porEmPausa,
   removerDasLeituras,
@@ -9,7 +11,6 @@ import {
 import { desc, eq } from 'drizzle-orm';
 import { useLiveQuery } from 'drizzle-orm/expo-sqlite';
 import { File } from 'expo-file-system';
-import type { EscolhaDeCapa, NomeDeCorDeCapa } from '../estante';
 import { db } from './banco';
 import { indiceCaracteres, type NovaObra, type Obra, obra } from './schema';
 

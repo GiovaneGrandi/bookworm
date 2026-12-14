@@ -4,7 +4,9 @@ import {
   AJUSTES_DA_MESA_PADRAO,
   abrirNoLeitor,
   aoIniciarSessao,
+  diaLocal,
   encerrar,
+  fimDoDia,
   HUMORES,
   IDLE_TIMEOUT_MS,
   iniciar,
@@ -13,6 +15,7 @@ import {
   irParaSegundoPlano,
   normalizarAjustesDaMesa,
   normalizarHumor,
+  paginasLidas,
   pedeComentario,
   SESSAO_MINIMA_MS,
   SESSAO_TIMEOUT_MS,
@@ -126,6 +129,25 @@ describe('sessão — fim (RN-03.6, RN-03.5b, RN-03.7)', () => {
 
   it('encerrar sem sessão não produz registro', () => {
     expect(encerrar(AGUARDANDO, { motivo: 'saida', mono: 0, parede: 0 }).encerrada).toBeNull();
+  });
+});
+
+describe('sessão — o dia e as páginas (RN-03.6, RN-03.2)', () => {
+  it('o dia é o do fuso do aparelho, com zero à esquerda', () => {
+    expect(diaLocal(new Date(2026, 0, 5, 23, 59))).toBe('2026-01-05');
+    expect(diaLocal(new Date(2026, 11, 13, 0, 1))).toBe('2026-12-13');
+  });
+
+  it('o fim do dia é o último milissegundo dele, no fuso do aparelho', () => {
+    expect(fimDoDia('2026-12-13')).toBe(new Date(2026, 11, 13, 23, 59, 59, 999).getTime());
+    expect(diaLocal(new Date(fimDoDia('2026-12-31') + 1))).toBe('2027-01-01');
+  });
+
+  it('as páginas lidas vão da página de abertura à de fechamento, nunca negativas', () => {
+    expect(paginasLidas(201, 205)).toBe(4);
+    expect(paginasLidas(205, 201)).toBe(0);
+    expect(paginasLidas(null, 205)).toBeNull();
+    expect(paginasLidas(201, null)).toBeNull();
   });
 });
 

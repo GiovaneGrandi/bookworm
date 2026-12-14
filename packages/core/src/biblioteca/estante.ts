@@ -83,3 +83,26 @@ export function contarPorEstado(
   }
   return conta;
 }
+
+/**
+ * As cores que a leitora pode escolher para a capa, pelo nome que o banco guarda. A cor em si
+ * fica no tema do app, que é conferido contra esta lista.
+ */
+export const NOMES_DE_COR_DE_CAPA = [
+  'verde',
+  'petroleo',
+  'ceu',
+  'ameixa',
+  'vinho',
+  'ferrugem',
+  'mostarda',
+  'ambar',
+  'areia',
+  'marfim',
+  'cafe',
+  'grafite',
+] as const;
+export type NomeDeCorDeCapa = (typeof NOMES_DE_COR_DE_CAPA)[number];
+
+/** Que capa a obra mostra: a do arquivo, a gerada pelo BookWorm ou uma imagem da leitora. */
+export type EscolhaDeCapa = 'arquivo' | 'gerada' | 'propria';

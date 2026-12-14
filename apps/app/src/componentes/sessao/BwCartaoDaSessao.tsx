@@ -2,6 +2,7 @@ import { HUMORES, type Humor, NOTA_MAX } from '@bookworm/core';
 import { useState } from 'react';
 import { Keyboard, Pressable, ScrollView, Text, TextInput, View } from 'react-native';
 import { StyleSheet, useUnistyles } from 'react-native-unistyles';
+import { horaCurta } from '../../formatar';
 import { minutosLidos } from '../../sessao';
 import { ALVO_MINIMO, giro } from '../../tema/geometria';
 import { tipo } from '../../tema/tipografia';
@@ -24,8 +25,7 @@ export function BwCartaoDaSessao({
   const { theme } = useUnistyles();
   const [humor, setHumor] = useState<Humor | null>(null);
   const [texto, setTexto] = useState('');
-  const fim = new Date(cartao.sessao.encerradaEm);
-  const hora = `${String(fim.getHours()).padStart(2, '0')}:${String(fim.getMinutes()).padStart(2, '0')}`;
+  const hora = horaCurta(new Date(cartao.sessao.encerradaEm));
   const responder = (r: { humor: Humor | null; texto: string } | null) => {
     Keyboard.dismiss();
     onResponder(r);

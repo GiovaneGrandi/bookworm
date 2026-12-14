@@ -3,13 +3,13 @@ import { StyleSheet, useUnistyles } from 'react-native-unistyles';
 import { posicaoNoPassador } from '../../indiceDoLivro';
 import { ALVO_MINIMO } from '../../tema/geometria';
 import { tipo } from '../../tema/tipografia';
+import { TRACO } from '../BwIcone';
 import { LUPA } from '../BwIconesDoLeitor';
 import { iconeEmImagem } from '../iconeEmImagem';
 
 const ACIMA = 'M6 15l6-6 6 6';
 const ABAIXO = 'M6 9l6 6 6-6';
 const LISTA = 'M9 6h11 M9 12h11 M9 18h11 M4 6h1 M4 12h1 M4 18h1';
-const FECHAR = 'M6 6l12 12 M18 6L6 18';
 const LADO = 20;
 
 /**
@@ -74,7 +74,7 @@ export function BwPassadorDaBusca({
         onPress={onProximo}
       />
       <Botao uri={icone(LISTA)} rotulo="Lista de achados" onPress={onLista} />
-      <Botao uri={icone(FECHAR)} rotulo="Fechar a busca" onPress={onFechar} />
+      <Botao uri={icone(TRACO.tirar)} rotulo="Fechar a busca" onPress={onFechar} />
     </View>
   );
 }

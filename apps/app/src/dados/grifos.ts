@@ -1,8 +1,9 @@
-import { aparaNota, type CorDeGrifo, gerarUlid } from '@bookworm/core';
+import { aparaNota, type CorDeGrifo, gerarUlid, posicaoEmCaracteres } from '@bookworm/core';
 import { and, asc, eq } from 'drizzle-orm';
 import { useLiveQuery } from 'drizzle-orm/expo-sqlite';
 import type { Locator } from 'react-native-readium';
 import { db } from './banco';
+import { lerLocator } from './leitura';
 import { type ConsultaDicionario, consultaDicionario, type Destaque, destaque } from './schema';
 
 // Grifos, notas e consultas do leitor (RN-02.18 a RN-02.22). Só da leitora; nada sai do aparelho.
@@ -16,6 +17,23 @@ export function useGrifos(obraId: string): Destaque[] {
     [obraId]
   );
   return data ?? NENHUM;
+}
+
+/** Os grifos na ordem do livro, cada um com o lugar e a posição em caracteres (null no PDF). */
+export function grifosEmOrdem(
+  grifos: readonly Destaque[],
+  indice: Parameters<typeof posicaoEmCaracteres>[0] | null
+): { grifo: Destaque; locator: Locator | undefined; posicao: number | null }[] {
+  return grifos
+    .map((grifo) => {
+      const locator = lerLocator(grifo.locator);
+      const posicao =
+        locator && indice
+          ? posicaoEmCaracteres(indice, locator.href, locator.locations?.progression ?? 0)
+          : null;
+      return { grifo, locator, posicao };
+    })
+    .sort((a, b) => (a.posicao ?? 0) - (b.posicao ?? 0));
 }
 
 export function grifar(

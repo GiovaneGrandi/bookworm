@@ -1,27 +1,14 @@
 import type { AjustesDaMesa } from '@bookworm/core';
+import { dois, horaCurta, MESES } from './formatar';
 
-// O que a sessão de leitura mostra: o dia a que pertence, a hora na ficha de início e o tempo
-// no cartão ao encerrar. Sem I/O: o leitor e os testes usam as mesmas funções.
-
-const dois = (n: number) => String(n).padStart(2, '0');
-
-/** O dia, no fuso do aparelho, a que a sessão pertence (RN-03.6). */
-export function diaLocal(d: Date): string {
-  return `${d.getFullYear()}-${dois(d.getMonth() + 1)}-${dois(d.getDate())}`;
-}
-
-/** O último instante do dia `aaaa-mm-dd`, no fuso do aparelho: onde a virada fecha a sessão. */
-export function fimDoDia(dia: string): number {
-  const [a = 0, m = 1, d = 1] = dia.split('-').map(Number);
-  return new Date(a, m - 1, d, 23, 59, 59, 999).getTime();
-}
+// O que a sessão de leitura mostra: a hora na ficha de início e o tempo no cartão ao encerrar.
+// O dia a que ela pertence é regra (RN-03.6) e mora no núcleo. Sem I/O.
 
 const SEMANA = ['Domingo', 'Segunda', 'Terça', 'Quarta', 'Quinta', 'Sexta', 'Sábado'];
-const MESES = ['jan', 'fev', 'mar', 'abr', 'mai', 'jun', 'jul', 'ago', 'set', 'out', 'nov', 'dez'];
 
 /** "Domingo, 13 dez · 18:42": o carimbo datado da ficha de início. */
 export function quandoNaFicha(d: Date): string {
-  return `${SEMANA[d.getDay()]}, ${d.getDate()} ${MESES[d.getMonth()]} · ${dois(d.getHours())}:${dois(d.getMinutes())}`;
+  return `${SEMANA[d.getDay()]}, ${d.getDate()} ${MESES[d.getMonth()]} · ${horaCurta(d)}`;
 }
 
 /** O tempo ativo, como o cartão o diz: segundos abaixo de um minuto, e nunca zero. */

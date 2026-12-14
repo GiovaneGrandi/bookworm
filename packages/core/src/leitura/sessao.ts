@@ -150,6 +150,24 @@ export function encerrar(s: EstadoSessao, f: { motivo: MotivoDoFim } & Relogios)
   };
 }
 
+const dois = (n: number) => String(n).padStart(2, '0');
+
+/** O dia, no fuso do aparelho, a que a sessão pertence (RN-03.6). */
+export function diaLocal(d: Date): string {
+  return `${d.getFullYear()}-${dois(d.getMonth() + 1)}-${dois(d.getDate())}`;
+}
+
+/** O último instante do dia `aaaa-mm-dd`, no fuso do aparelho: onde a virada fecha a sessão. */
+export function fimDoDia(dia: string): number {
+  const [a = 0, m = 1, d = 1] = dia.split('-').map(Number);
+  return new Date(a, m - 1, d, 23, 59, 59, 999).getTime();
+}
+
+/** As páginas que a sessão andou, da página em que abriu à em que fechou; null sem as duas. */
+export function paginasLidas(inicio: number | null, fim: number | null): number | null {
+  return inicio !== null && fim !== null ? Math.max(0, fim - inicio) : null;
+}
+
 /**
  * RN-03.6 — o dia virou com a sessão em curso. Ela fecha no fim do dia (não no tique que o
  * percebeu) e só emenda uma nova se a leitora estava lendo de fato, com o app à vista: sessão
@@ -194,7 +212,10 @@ export function normalizarAjustesDaMesa(valor: unknown): AjustesDaMesa {
 }
 
 /** O cartão só abre quando ela está ali para respondê-lo, e a leitura valeu um comentário. */
-export function pedeComentario(s: SessaoEncerrada | null, ajustes: AjustesDaMesa): boolean {
+export function pedeComentario(
+  s: SessaoEncerrada | null,
+  ajustes: Pick<AjustesDaMesa, 'pedirComentario'>
+): boolean {
   if (!s || !ajustes.pedirComentario || s.curta) return false;
   return s.motivo === 'saida' || s.motivo === 'encerrar';
 }

@@ -3,7 +3,7 @@ import { StyleSheet, useUnistyles } from 'react-native-unistyles';
 import { espelhar, giro } from '../../tema/geometria';
 import type { NomeSuperficie } from '../../tema/superficies';
 import { tipo } from '../../tema/tipografia';
-import { BwIcone } from './BwIcone';
+import { BwIcone } from '../BwIcone';
 
 const TEXTOS = {
   leituras: {

@@ -1,13 +1,14 @@
 import type {
   CorDeGrifo,
   CorDeParede,
+  EscolhaDeCapa,
   EstadoObra,
   Formato,
   Humor,
   MotivoDoFim,
+  NomeDeCorDeCapa,
 } from '@bookworm/core';
 import { integer, primaryKey, real, sqliteTable, text } from 'drizzle-orm/sqlite-core';
-import type { EscolhaDeCapa, NomeDeCorDeCapa } from '../estante';
 
 // Tudo local, em SQLite (Q8). A forma das tabelas acompanha `migracoes.ts`; mudar uma exige
 // uma migração nova, nunca editar uma antiga.

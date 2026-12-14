@@ -8,9 +8,9 @@ import { capaParaMostrar, marcaDaCapa } from '../../estante';
 import { extensaoDaObra } from '../../ficha';
 import { ALVO_MINIMO, giro } from '../../tema/geometria';
 import { tipo } from '../../tema/tipografia';
+import { BwIcone } from '../BwIcone';
 import { BwMiniaturaDeCapa } from '../estante/BwPrateleiras';
 import { BwCampoALapis } from './BwCampoALapis';
-import { BwIcone } from './BwIcone';
 import { BwLinhaDaFicha } from './BwLinhaDaFicha';
 import { BwVerTambem } from './BwVerTambem';
 

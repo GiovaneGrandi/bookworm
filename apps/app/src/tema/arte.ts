@@ -1,3 +1,4 @@
+import type { NomeDeCorDeCapa } from '@bookworm/core';
 import { pigmento } from './pigmentos';
 import { comAlfa } from './semantico';
 
@@ -202,6 +203,6 @@ export const arte = {
       marfim: { fundo: '#e8dcc4', tinta: pigmento.tinta },
       cafe: { fundo: '#553a23', tinta: pigmento.papel },
       grafite: { fundo: '#3b3a36', tinta: pigmento.papel },
-    },
+    } satisfies Record<NomeDeCorDeCapa, { fundo: string; tinta: string }>,
   },
 } as const;

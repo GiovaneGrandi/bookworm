@@ -1,8 +1,8 @@
 import { Image } from 'react-native';
-import { iconeEmImagem } from '../iconeEmImagem';
+import { iconeEmImagem } from './iconeEmImagem';
 
 /** Os traços da ficha, em caminhos SVG numa grade de 24. */
-const TRACO = {
+export const TRACO = {
   voltar: 'M14 5 7 12l7 7',
   lapis: 'M4 20l1.3-5.3L16.6 3.4l4 4L9.3 18.7z M14.2 5.8l4 4',
   tirar: 'M6 6l12 12 M18 6 6 18',

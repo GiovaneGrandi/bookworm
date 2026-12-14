@@ -1,7 +1,9 @@
 import {
   AGUARDANDO,
+  diaLocal,
   type EstadoSessao,
   encerrar,
+  fimDoDia,
   gerarUlid,
   type Humor,
   iniciar,
@@ -9,6 +11,7 @@ import {
   irParaPrimeiroPlano,
   irParaSegundoPlano,
   type MotivoDoFim,
+  paginasLidas,
   pedeComentario,
   type SessaoEncerrada,
   tempoAtivoMs,
@@ -19,7 +22,6 @@ import { useCallback, useEffect, useRef, useState } from 'react';
 import { AppState } from 'react-native';
 import { marcarLendo } from '../../dados/obras';
 import { abrirSessao, comentarSessao, fecharSessao, gravarAndamento } from '../../dados/sessoes';
-import { diaLocal, fimDoDia } from '../../sessao';
 
 /** De quanto em quanto o relógio do leitor olha o idle e a virada do dia. */
 const TIQUE_MS = 15_000;
@@ -111,15 +113,12 @@ export function useSessao({
   }, [comecar, inicioManual, mudar]);
 
   const mostrarCartao = useCallback((s: SessaoEncerrada | null, depois: (() => void) | null) => {
-    if (!pedeComentario(s, { inicioManual: true, pedirComentario: pedir.current }) || !s) {
+    if (!pedeComentario(s, { pedirComentario: pedir.current }) || !s) {
       depois?.();
       return;
     }
-    const fim = pagina.current();
-    const paginas =
-      inicio.current !== null && fim !== null ? Math.max(0, fim - inicio.current) : null;
     depoisDoCartao.current = depois;
-    setCartao({ sessao: s, paginas });
+    setCartao({ sessao: s, paginas: paginasLidas(inicio.current, pagina.current()) });
   }, []);
 
   /** Encerrar sessão, no menu (RN-03.5b). */

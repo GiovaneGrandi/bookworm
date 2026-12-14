@@ -1,4 +1,4 @@
-import type { EntradaDoSumario, Lugar } from '@bookworm/core';
+import { achatarSumario, type EntradaDoSumario, type Lugar } from '@bookworm/core';
 import type { Locator } from 'react-native-readium';
 
 // A ficha do livro no leitor (LEI-13, RN-02.9a): a lupa do cabeçalho abre Buscar, Sumário e
@@ -61,13 +61,6 @@ export function locatorDoLugar(lugar: Lugar): Locator {
 
 /** As entradas do sumário que apontam para dentro de um arquivo, para medir as âncoras (Q-02.11). */
 export function hrefsComAncora(entradas: readonly EntradaDoSumario[]): string[] {
-  const vistos = new Set<string>();
-  const percorrer = (lista: readonly EntradaDoSumario[]) => {
-    for (const e of lista) {
-      if (e.href.includes('#')) vistos.add(e.href);
-      percorrer(e.children ?? []);
-    }
-  };
-  percorrer(entradas);
-  return [...vistos];
+  const hrefs = achatarSumario(entradas).map(({ e }) => e.href);
+  return [...new Set(hrefs.filter((h) => h.includes('#')))];
 }

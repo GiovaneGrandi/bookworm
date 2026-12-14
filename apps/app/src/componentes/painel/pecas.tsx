@@ -1,4 +1,4 @@
-import type { Aba } from '@bookworm/core';
+import { type Aba, aplicar, type PreferenciasLeitura } from '@bookworm/core';
 import type { ReactNode } from 'react';
 import { Image, Pressable, Text, View } from 'react-native';
 import { StyleSheet, useUnistyles } from 'react-native-unistyles';
@@ -12,6 +12,14 @@ import { iconeEmImagem } from '../iconeEmImagem';
 // GL: sombra é boxShadow, giro é transform, cor só pelo tema.
 
 /** Vizinhos giram para lados alternados (RN-DS.9); o escolhido se endireita e se levanta. */
+/** O `mudar` de cada subficha: aplica a mudança às preferências e entrega o resultado. */
+export function mudancaDe(
+  p: PreferenciasLeitura,
+  onMudar: (p: PreferenciasLeitura) => void
+): (m: Partial<PreferenciasLeitura>) => void {
+  return (m) => onMudar(aplicar(p, m));
+}
+
 export function giroDe(i: number): string {
   return i % 2 === 0 ? giro.rotulo : espelhar(giro.plaqueta);
 }

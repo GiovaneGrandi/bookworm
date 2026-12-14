@@ -15,8 +15,7 @@ import type { SearchResult } from 'react-native-readium';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { StyleSheet, useUnistyles } from 'react-native-unistyles';
 import type { BuscaNoLivro } from '../../buscaNoLivro';
-import { useGrifos } from '../../dados/grifos';
-import { lerLocator } from '../../dados/leitura';
+import { grifosEmOrdem, useGrifos } from '../../dados/grifos';
 import type { Destaque } from '../../dados/schema';
 import {
   ABAS_DO_INDICE,
@@ -383,21 +382,14 @@ function Grifos({ obraId, indice, sumario, onAbrirGrifo }: PropsDaFicha) {
   const [cor, setCor] = useState<CorDeGrifo | null>(null);
   const emOrdem = useMemo(
     () =>
-      grifos
-        .map((g) => {
-          const l = lerLocator(g.locator);
-          const posicao =
-            l && indice ? posicaoEmCaracteres(indice, l.href, l.locations?.progression ?? 0) : null;
-          return {
-            grifo: g,
-            titulo: l
-              ? capituloDe(sumario, indice, l.href, l.locations?.progression, l.title)
-              : undefined,
-            pagina: posicao === null ? null : paginaCanonica(posicao),
-            posicao,
-          };
-        })
-        .sort((a, b) => (a.posicao ?? 0) - (b.posicao ?? 0)),
+      grifosEmOrdem(grifos, indice).map(({ grifo, locator: l, posicao }) => ({
+        grifo,
+        titulo: l
+          ? capituloDe(sumario, indice, l.href, l.locations?.progression, l.title)
+          : undefined,
+        pagina: posicao === null ? null : paginaCanonica(posicao),
+        posicao,
+      })),
     [grifos, indice, sumario]
   );
   const coresUsadas = CORES.filter((c) => grifos.some((g) => g.cor === c));

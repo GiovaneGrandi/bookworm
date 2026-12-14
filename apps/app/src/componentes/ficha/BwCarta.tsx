@@ -7,7 +7,7 @@ import { dataCurta, textosDaCarta } from '../../ficha';
 import { ALVO_MINIMO, giro } from '../../tema/geometria';
 import { tipo } from '../../tema/tipografia';
 import { BwBotao } from '../BwBotao';
-import { BwIcone } from './BwIcone';
+import { BwIcone } from '../BwIcone';
 
 /**
  * A primeira impressão, numa carta para o fim do livro: escreve-se e lacra-se no envelope, e ela
