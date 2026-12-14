@@ -69,7 +69,8 @@ export function useBuscaNoLivro(ref: RefObject<ReadiumViewRef | null>): BuscaNoL
         leitor,
         t,
         opcoes,
-        (a) => valendo() && setAchados(a),
+        // Arquivo sem achado nenhum não redesenha o leitor: a lista é a mesma.
+        (a) => valendo() && setAchados((atual) => (atual.length === a.length ? atual : a)),
         () => !valendo()
       )
         .catch(() => undefined)

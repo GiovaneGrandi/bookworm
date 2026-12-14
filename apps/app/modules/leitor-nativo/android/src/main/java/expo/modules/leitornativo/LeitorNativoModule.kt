@@ -194,29 +194,24 @@ class LeitorNativoModule : Module() {
     embrulho = null
   }
 
-  private fun paginasVisiveis(raiz: View): List<Pair<WebView, Rect>> = buildList {
+  // Todas as WebViews da árvore de visões, em ordem.
+  private fun webViews(raiz: View): List<WebView> = buildList {
     fun procurar(visao: View) {
-      if (visao is WebView) {
-        val area = Rect()
-        if (visao.isShown && visao.getGlobalVisibleRect(area)) add(visao to area)
-      } else if (visao is ViewGroup) {
-        for (i in 0 until visao.childCount) procurar(visao.getChildAt(i))
-      }
+      if (visao is WebView) add(visao)
+      else if (visao is ViewGroup) for (i in 0 until visao.childCount) procurar(visao.getChildAt(i))
     }
     procurar(raiz)
   }
 
-  // Todas as WebViews presas à janela, à vista ou não: as páginas vizinhas também recebem o tutor.
-  private fun todasAsPaginas(raiz: View): List<WebView> = buildList {
-    fun procurar(visao: View) {
-      if (visao is WebView) {
-        if (visao.isAttachedToWindow) add(visao)
-      } else if (visao is ViewGroup) {
-        for (i in 0 until visao.childCount) procurar(visao.getChildAt(i))
-      }
+  private fun paginasVisiveis(raiz: View): List<Pair<WebView, Rect>> =
+    webViews(raiz).mapNotNull { pagina ->
+      val area = Rect()
+      if (pagina.isShown && pagina.getGlobalVisibleRect(area)) pagina to area else null
     }
-    procurar(raiz)
-  }
+
+  // Todas as WebViews presas à janela, à vista ou não: as páginas vizinhas também recebem o tutor.
+  private fun todasAsPaginas(raiz: View): List<WebView> =
+    webViews(raiz).filter { it.isAttachedToWindow }
 
   private class Embrulho(
     val original: Window.Callback,

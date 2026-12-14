@@ -196,7 +196,6 @@ export function useSessao({
   }, [checar, comecar, inicioManual]);
 
   return {
-    fase,
     /** O livro abre travado até o toque em Iniciar sessão (RN-03.5). */
     travado: !checar && inicioManual && fase === 'aguardando',
     emCurso: fase !== 'aguardando',

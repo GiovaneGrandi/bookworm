@@ -62,7 +62,6 @@ export type PropsDaFicha = {
   totalDePaginas: number | null;
   onIrAPagina: (pagina: number) => void;
   onIrAoSumario: (item: ItemDoSumario) => void;
-  onComeco: () => void;
   /** Numa consulta, a página em que ela lia antes do salto. */
   paginaDaVolta: number | null;
   onVoltar: () => void;
@@ -263,7 +262,6 @@ function Sumario({
   totalDePaginas,
   onIrAPagina,
   onIrAoSumario,
-  onComeco,
   paginaDaVolta,
   onVoltar,
 }: PropsDaFicha) {
@@ -310,7 +308,7 @@ function Sumario({
           </Pressable>
         </View>
         <View style={estilos.atalhos}>
-          <Atalho rotulo="Do começo" onPress={onComeco} />
+          <Atalho rotulo="Do começo" onPress={() => onIrAPagina(1)} />
           {paginaDaVolta !== null && (
             <Atalho rotulo={`Onde eu lia · p. ${paginaDaVolta}`} onPress={onVoltar} />
           )}

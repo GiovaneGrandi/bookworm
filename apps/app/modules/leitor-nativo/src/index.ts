@@ -204,7 +204,8 @@ export type ToqueNaFolha = {
 
 /** O toque que alguma folha anotou depois da contagem `antes`, ou null se nenhuma anotou. */
 export async function toqueNovo(antes: Record<string, number>): Promise<ToqueNaFolha | null> {
-  const js = `${VIGIA}
+  // O vigia já foi posto por `toquesAnotados`: folha sem ele não tem toque anotado.
+  const js = `if (!window.__bwVigia) return '';
   var antes = ${JSON.stringify(antes)}[location.pathname] || 0;
   return window.__bwVigia.n > antes && window.__bwVigia.toque ? JSON.stringify(window.__bwVigia.toque) : '';`;
   const achado = (await rodar(js)).find((r) => r.startsWith('{'));
