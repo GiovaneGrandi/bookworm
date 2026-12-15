@@ -56,6 +56,26 @@ O `build` compila e instala o app (a primeira vez leva de 5 a 15 minutos). O scr
 - Mudança só de JavaScript não precisa disso: chega pelo Metro. Na janela do Metro, `r` recarrega.
 - `build` força a recompilação, para uma mudança nativa que a verificação não vê (como mexer à mão em `apps/app/android/`).
 - **Windows:** o script liga o emulador com renderização por software (`-gpu swiftshader_indirect`). Com a GPU do PC (modo `host`), o emulador caía de vez em quando ao trocar de tela, sem erro no app. Para testar com a GPU mesmo assim: `set BOOKWORM_GPU=host` antes de rodar o script.
+- Outro aparelho virtual: `set BOOKWORM_AVD=<nome>` (Windows) ou `BOOKWORM_AVD=<nome> ./testar-no-emulador.sh` (macOS). Com um emulador já ligado, o script só segue se for o aparelho pedido; se for outro, pede para fechá-lo.
+
+### Testar em dobráveis
+
+A pasta `dobraveis/` tem um atalho por formato de celular dobrável vendido no Brasil. O nome do arquivo diz quais modelos ele representa. Dois cliques abrem o app no aparelho virtual certo. Cada atalho aceita os mesmos argumentos do script principal (`aqui`, `build`), e o código que chega ao emulador é o mesmo: sem `aqui`, a `main` com todos os PRs abertos.
+
+| Atalho | Modelos | Aparelho virtual | Perfil no Device Manager |
+|---|---|---|---|
+| `testar-galaxy-z-fold8-e-iphone-duo.bat` | Galaxy Z Fold 8, iPhone Duo (só as medidas) | `BookWorm_Fold43_API36` | Foldable (4:3 inner display) |
+| `testar-galaxy-z-fold8-ultra-fold7-e-razr-fold.bat` | Galaxy Z Fold 8 Ultra, Z Fold 7, Razr Fold | `BookWorm_Fold11_API36` | Foldable (1:1 inner display) |
+| `testar-galaxy-z-flip8-e-razr-70.bat` | Galaxy Z Flip 8, Z Flip 7 FE, Razr 70, Razr 70 Ultra | `BookWorm_Flip_API36` | 6.7" Horizontal Fold-in |
+| `testar-redimensionavel-todos-os-formatos.bat` | celular, dobrável, tablet e desktop | `BookWorm_Resizable_API36` | Resizable (Experimental) |
+
+Os aparelhos virtuais não vão para o git: crie cada um no Device Manager com o perfil da tabela, a imagem **Android 16 (API 36)** com Google Play e o nome exato da coluna "Aparelho virtual". Ou, pela linha de comando (cmdline-tools 24 ou mais nova, que conhece os perfis 4:3 e 1:1):
+
+```sh
+avdmanager create avd -n BookWorm_Fold43_API36 -k "system-images;android-36;google_apis_playstore;x86_64" -d foldable_4_3
+```
+
+Troque o nome e o `-d` por `foldable_1_1`, `"6.7in Foldable"` ou `resizable`. Dobrar e abrir: botões da barra lateral do emulador. No Flip, dobrar só apaga a tela, porque o emulador não simula a telinha externa. No Redimensionável, a troca de formato é pelo botão de modo de exibição.
 
 ### Testes e qualidade
 
