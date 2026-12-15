@@ -490,10 +490,10 @@ São os riscos registrados pela própria direção, mais o que §10 de `design-s
   - **Leitor:** duas páginas, como um livro aberto. O que se abre durante a leitura (ajustes de leitura, busca, sumário, grifos) pousa na página da direita, e a da esquerda continua visível. Dicionário, nota e tradução pousam na página oposta à palavra.
   - **Estante:** quatro capas por prateleira em cada metade, e o fichário abre na metade direita.
   - **Ficha do livro, fim da sessão, Jardim e Meu desempenho:** tela cheia, uma folha em cada metade, com a barra de navegação no rodapé.
-- `RN-DV.15` **Quem decide o arranjo é a janela, não o modelo do aparelho.** Valem as duas metades quando a janela tem 840 dp *(a validar)* ou mais de largura e está deitada, ou quando o sistema informa uma dobra vertical no meio de uma janela quase quadrada (`RN-DV.17`). Nos outros casos vale uma folha só, e a mesa usa o arranjo do aparelho fechado. Fechar ou abrir o aparelho mantém o livro na mesma linha e a mesma tela aberta.
+- `RN-DV.15` **Quem decide o arranjo é a janela, não o modelo do aparelho.** Valem as duas metades quando a janela tem 840 dp *(a validar)* ou mais de largura e está deitada, ou quando o sistema informa uma dobra vertical no meio de uma janela quase quadrada (`RN-DV.17`). Com uma dobra horizontal no meio de uma janela em pé e estreita, vale `RN-DV.19`. Nos outros casos vale uma folha só, e a mesa usa o arranjo do aparelho fechado. Fechar ou abrir o aparelho mantém o livro na mesma linha e a mesma tela aberta.
 - `RN-DV.16` **Fechado, o passaporte tem composição própria.** A tela 10:16 é mais larga e mais baixa que a do celular comum. O livro usa quase toda a largura e os quatro objetos ficam numa fileira só, perto do polegar.
 
-A tela interna quase quadrada do Fold 8 Ultra está em §9.9. Os dobráveis do tipo flip e o iPhone Duo não entram nesta decisão.
+A tela interna quase quadrada do Fold 8 Ultra está em §9.9. O Galaxy Z Flip 8 está em §9.10. O iPhone Duo não entra nesta decisão.
 
 ### 9.9 A mesa no dobrável alto aberto (Galaxy Z Fold 8 Ultra)
 
@@ -503,3 +503,14 @@ A tela interna quase quadrada do Fold 8 Ultra está em §9.9. Os dobráveis do t
 - `RN-DV.18` **As outras telas seguem `RN-DV.13` e `RN-DV.14`**, com estas diferenças: em meia tela, a metade esquerda mostra a mesa do celular inteira; o leitor tem duas páginas mais estreitas e mais altas; a estante tem três capas por prateleira em cada metade. Fechado, vale a composição do celular comum.
 
 Em aberto: com o aparelho girado, a dobra fica na horizontal. A proposta é manter a mesa e o leitor em duas páginas *(a validar)*.
+
+### 9.10 A mesa no dobrável vertical (Galaxy Z Flip 8)
+
+**Decisão de 15/12/2026, ainda não implementada.** Aberto, o aparelho tem a forma de um celular comum, com a dobra na horizontal, no meio da altura. Medidas de referência, estimadas: **360 × 840 dp** aberto, **316 × 350 dp** na tela externa *(a validar no aparelho)*. Protótipo navegável: [`flip8.html`](../mockups/ideacao/flip8.html), arranjo "Livro embaixo". Os arranjos "Livro em cima" e "Bloco na dobra", no mesmo arquivo, ficam só como comparação.
+
+- `RN-DV.19` **O livro fica na metade de baixo, e os objetos, na de cima.** O livro usa quase toda a largura, perto do polegar, e as capas vizinhas aparecem na borda de baixo, cortadas: a anterior à esquerda, a próxima à direita. Jardim e Desempenho ficam em cima, com Biblioteca e Importar logo abaixo deles. Ajustes fica no canto superior esquerdo e a luminária, no direito. Nenhum objeto cruza a dobra. O arranjo é o mesmo com o aparelho aberto ou meio dobrado. Trocar de livro funciona como em `RN-DV.12`.
+- `RN-DV.20` **O que abre por cima ocupa a metade de baixo.** Importar e Ajustes cobrem o livro, e os objetos continuam à vista em cima; o comportamento é o de `RN-DV.13`. Ajustes de leitura, busca, sumário e grifos também abrem embaixo, com o texto visível em cima. Dicionário, nota e tradução pousam sem cobrir a palavra. Nenhum botão fica sobre a dobra.
+- `RN-DV.21` **Meio dobrado, o leitor se divide.** O texto fica na metade de cima. A de baixo tem botões grandes de voltar e virar, o tempo da sessão, Ajustes e Encerrar. Aberto, o leitor tem uma página só, e o texto passa pela dobra. Dobrar ou abrir mantém o ponto da leitura.
+- `RN-DV.22` **Ficha do livro, fim da sessão, Jardim e Meu desempenho usam uma folha em cada metade**, uma em cima e outra embaixo. A estante tem três capas por prateleira, e nenhuma capa cruza a dobra.
+
+Para depois: a tela externa, começando por um widget com o livro atual e os minutos do dia. O que a Samsung exige para ele aparecer ali está *(a validar)*. O leitor e o fim da sessão nessa tela, que estão no protótipo, dependem de a pessoa liberar o app nela.
