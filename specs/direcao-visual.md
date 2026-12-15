@@ -490,7 +490,16 @@ São os riscos registrados pela própria direção, mais o que §10 de `design-s
   - **Leitor:** duas páginas, como um livro aberto. O que se abre durante a leitura (ajustes de leitura, busca, sumário, grifos) pousa na página da direita, e a da esquerda continua visível. Dicionário, nota e tradução pousam na página oposta à palavra.
   - **Estante:** quatro capas por prateleira em cada metade, e o fichário abre na metade direita.
   - **Ficha do livro, fim da sessão, Jardim e Meu desempenho:** tela cheia, uma folha em cada metade, com a barra de navegação no rodapé.
-- `RN-DV.15` **Quem decide o arranjo é a janela, não o modelo do aparelho.** Com 840 dp *(a validar)* ou mais de largura e a janela deitada, valem as duas metades. Abaixo disso, ou com o aparelho aberto em pé, vale uma folha só, e a mesa usa o arranjo do aparelho fechado. Fechar ou abrir o aparelho mantém o livro na mesma linha e a mesma tela aberta.
+- `RN-DV.15` **Quem decide o arranjo é a janela, não o modelo do aparelho.** Valem as duas metades quando a janela tem 840 dp *(a validar)* ou mais de largura e está deitada, ou quando o sistema informa uma dobra vertical no meio de uma janela quase quadrada (`RN-DV.17`). Nos outros casos vale uma folha só, e a mesa usa o arranjo do aparelho fechado. Fechar ou abrir o aparelho mantém o livro na mesma linha e a mesma tela aberta.
 - `RN-DV.16` **Fechado, o passaporte tem composição própria.** A tela 10:16 é mais larga e mais baixa que a do celular comum. O livro usa quase toda a largura e os quatro objetos ficam numa fileira só, perto do polegar.
 
-Os outros formatos de dobrável (tela interna quase quadrada, como a do Fold 8 Ultra, e os do tipo flip) não entram nesta decisão.
+A tela interna quase quadrada do Fold 8 Ultra está em §9.9. Os dobráveis do tipo flip e o iPhone Duo não entram nesta decisão.
+
+### 9.9 A mesa no dobrável alto aberto (Galaxy Z Fold 8 Ultra)
+
+**Decisão de 15/12/2026, ainda não implementada.** Aberta, a tela é quase quadrada e em pé, e cada metade tem a forma de um celular. Medidas de referência, estimadas da resolução divulgada na imprensa: **864 × 960 dp** aberto, **432 × 1008 dp** fechado *(a validar no aparelho)*. O emulador do projeto para este formato é um quadrado de 864 × 864 dp, mais baixo que a tela real. Protótipo navegável: [`fold8-ultra.html`](../mockups/ideacao/fold8-ultra.html), arranjo "Livro na dobra".
+
+- `RN-DV.17` **Aberto, o livro fica sobre a dobra e os objetos, numa fileira embaixo.** O livro fica grande e reto, com a lombada na dobradiça, e as capas vizinhas aparecem nas bordas laterais. Jardim, Desempenho, Biblioteca e Importar ficam na fileira de baixo, dois em cada metade. Ajustes fica no canto superior esquerdo e a luminária, no direito. Trocar de livro e abrir o leitor funcionam como em `RN-DV.12`.
+- `RN-DV.18` **As outras telas seguem `RN-DV.13` e `RN-DV.14`**, com estas diferenças: em meia tela, a metade esquerda mostra a mesa do celular inteira; o leitor tem duas páginas mais estreitas e mais altas; a estante tem três capas por prateleira em cada metade. Fechado, vale a composição do celular comum.
+
+Em aberto: com o aparelho girado, a dobra fica na horizontal. A proposta é manter a mesa e o leitor em duas páginas *(a validar)*.
