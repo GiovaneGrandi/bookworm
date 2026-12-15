@@ -15,7 +15,8 @@ fecharOrfas();
 
 /**
  * Quem já se ergueu da mesa pela folha que cresce do objeto (BwTransicaoDaMesa) entra sem a
- * animação do sistema; quem vem de outra folha (o livro aberto da gaveta) entra com ela.
+ * animação do sistema; quem vem de outra folha (o livro aberto da gaveta) entra com ela. A barra
+ * de navegação e a mesa do aparelho aberto, que segue à vista em meia tela, trocam com um fade.
  */
 const entrada =
   (padrao: 'slide_from_bottom' | 'fade') =>
@@ -23,7 +24,7 @@ const entrada =
     ({
       animation: (route.params as { erguido?: string } | undefined)?.erguido
         ? 'none'
-        : (route.params as { via?: string } | undefined)?.via === 'barra'
+        : ['barra', 'mesa'].includes((route.params as { via?: string } | undefined)?.via ?? '')
           ? 'fade'
           : padrao,
     }) as const;
@@ -71,7 +72,7 @@ export default function Raiz() {
               }
             />
             <Stack.Screen name="info/[id]" options={{ animation: 'slide_from_bottom' }} />
-            <Stack.Screen name="ajustes" options={{ animation: 'slide_from_bottom' }} />
+            <Stack.Screen name="ajustes" options={entrada('slide_from_bottom')} />
             <Stack.Screen name="leitor/[id]" options={entrada('fade')} />
           </Stack>
         </BwTransicaoDaMesa>

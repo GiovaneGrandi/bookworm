@@ -25,6 +25,7 @@ import { BwFichario, BwGavetaDoFichario } from '../src/componentes/estante/BwFic
 import { ALTURA_DA_JIBOIA, BwJiboia, LARGURA_DA_JIBOIA } from '../src/componentes/estante/BwJiboia';
 import { BwParedeNova } from '../src/componentes/estante/BwParedeNova';
 import { BwCapaNaParede, BwPrateleiras } from '../src/componentes/estante/BwPrateleiras';
+import { useMetades } from '../src/componentes/useMetades';
 import { usePousarNaMesa } from '../src/componentes/usePousarNaMesa';
 import {
   escolherCapa,
@@ -92,6 +93,7 @@ export default function Gaveta() {
   const [criando, setCriando] = useState(false);
   const [segurada, setSegurada] = useState<Segurada | null>(null);
   const estiloDaParede = useParedeDaCamera('estante');
+  const { metades } = useMetades();
 
   // Aberta pela mesa, a estante é a parede da esquerda e volta com a câmera girando de volta.
   const pousar = usePousarNaMesa(theme.sup.papel.fundo, virada ? desvirar : undefined);
@@ -286,17 +288,22 @@ export default function Gaveta() {
             style={estilos.campo}
           />
         </View>
-        {parede && (
-          <Text numberOfLines={1} style={estilos.placa}>
-            {parede.nome}
-          </Text>
+        {/* Com o aparelho aberto, a busca fica na metade esquerda e a placa na direita. */}
+        {(parede || metades) && (
+          <View style={metades ? estilos.metadeDaPlaca : estilos.lugarDaPlaca}>
+            {parede && (
+              <Text numberOfLines={1} style={estilos.placa}>
+                {parede.nome}
+              </Text>
+            )}
+          </View>
         )}
       </View>
 
       <View style={estilos.vao}>
         <ScrollView
           accessibilityLabel="Prateleiras da estante"
-          contentContainerStyle={estilos.trilho}
+          contentContainerStyle={[estilos.trilho, metades && estilos.trilhoAberto]}
         >
           {vazia ? (
             <View style={estilos.convite}>
@@ -450,12 +457,14 @@ const estilos = StyleSheet.create((theme) => ({
   },
   placa: {
     ...tipo.microcopy,
-    maxWidth: '40%',
+    alignSelf: 'flex-start',
     paddingHorizontal: theme.esp[3],
     borderWidth: 2,
     borderColor: theme.arte.fichario.latao,
     color: theme.sup.mesa.tinta,
   },
+  lugarDaPlaca: { maxWidth: '40%' },
+  metadeDaPlaca: { flex: 1, paddingLeft: theme.esp[4] },
   vao: { flex: 1 },
   trilho: {
     paddingTop: theme.esp[7],
@@ -464,6 +473,8 @@ const estilos = StyleSheet.create((theme) => ({
     paddingBottom: ALTURA_DO_PE,
     gap: theme.esp[6],
   },
+  // A margem da jiboia dos dois lados: o vão entre as tábuas cai sobre a dobra.
+  trilhoAberto: { paddingLeft: LARGURA_DA_JIBOIA },
   pe: {
     position: 'absolute',
     left: 0,

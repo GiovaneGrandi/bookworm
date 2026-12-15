@@ -1,5 +1,5 @@
 import { useLocalSearchParams, useRouter } from 'expo-router';
-import { useEffect, useRef, useState } from 'react';
+import { useEffect, useState } from 'react';
 import { Keyboard, Pressable, ScrollView, Text, View } from 'react-native';
 import Animated, {
   FadeInDown,
@@ -11,6 +11,7 @@ import Animated, {
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { StyleSheet, useUnistyles } from 'react-native-unistyles';
 import { scheduleOnRN } from 'react-native-worklets';
+import { BwBarraDeNavegacao } from '../../src/componentes/BwBarraDeNavegacao';
 import { BwBotao } from '../../src/componentes/BwBotao';
 import { BwIcone } from '../../src/componentes/BwIcone';
 import { BwAbasDaFicha, PAPEL_DA_ABA } from '../../src/componentes/ficha/BwAbasDaFicha';
@@ -21,6 +22,7 @@ import { BwLeiturasDaFicha } from '../../src/componentes/ficha/BwLeiturasDaFicha
 import { BwResenha } from '../../src/componentes/ficha/BwResenha';
 import { BwVersoDaFicha } from '../../src/componentes/ficha/BwVersoDaFicha';
 import { useAlturaDoTeclado } from '../../src/componentes/useAlturaDoTeclado';
+import { useMetades } from '../../src/componentes/useMetades';
 import { useFicha, useFichaDoArquivo } from '../../src/dados/ficha';
 import { marcarAberta, useObra } from '../../src/dados/obras';
 import type { Obra } from '../../src/dados/schema';
@@ -33,6 +35,12 @@ import { tipo } from '../../src/tema/tipografia';
 /** Quanto tempo o "Desfazer" fica à mão. */
 const AVISO_MS = 7000;
 const MEIA_VIRADA_MS = 150;
+
+/** Com o aparelho aberto, duas abas em cada folha: o livro à esquerda, o que se leu à direita. */
+const ABAS_DAS_METADES = [
+  ['ficha', 'impressoes'],
+  ['leituras', 'grifos'],
+] as const satisfies readonly (readonly AbaDaFicha[])[];
 
 type Aviso = { texto: string; desfazer: () => void };
 
@@ -53,10 +61,13 @@ function FichaDaObra({ obra }: { obra: Obra }) {
   const { top, bottom } = useSafeAreaInsets();
   const [ficha, mudar] = useFicha(obra.id);
   const arquivo = useFichaDoArquivo(obra);
+  const { metades } = useMetades();
+  // A última aba tocada; aberta em duas folhas, a outra folha guarda a dela.
   const [aba, setAba] = useState<AbaDaFicha>('ficha');
+  const [naEsquerda, setNaEsquerda] = useState<AbaDaFicha>('ficha');
+  const [naDireita, setNaDireita] = useState<AbaDaFicha>('leituras');
   const [verso, setVerso] = useState(false);
   const [aviso, setAviso] = useState<Aviso | null>(null);
-  const rolagem = useRef<ScrollView>(null);
   const teclado = useAlturaDoTeclado();
   const { pagina } = textosDoLivro(obra, obra.totalCaracteres);
 
@@ -74,7 +85,6 @@ function FichaDaObra({ obra }: { obra: Obra }) {
   }));
   function trocarDeFace() {
     setVerso((v) => !v);
-    rolagem.current?.scrollTo({ y: 0, animated: false });
     if (reduzir) return;
     angulo.value = -90;
     angulo.value = withTiming(0, { duration: MEIA_VIRADA_MS });
@@ -90,7 +100,92 @@ function FichaDaObra({ obra }: { obra: Obra }) {
   }
 
   const avisar = (texto: string, desfazer: () => void) => setAviso({ texto, desfazer });
-  const superficie: NomeSuperficie = aba === 'ficha' && verso ? 'papelFundo' : PAPEL_DA_ABA[aba];
+
+  function abrirAba(nova: AbaDaFicha) {
+    Keyboard.dismiss();
+    setAba(nova);
+    if (ABAS_DAS_METADES[0].some((a) => a === nova)) setNaEsquerda(nova);
+    else setNaDireita(nova);
+    setVerso(false);
+  }
+
+  const folhas = metades
+    ? [
+        { aba: naEsquerda, abas: ABAS_DAS_METADES[0] },
+        { aba: naDireita, abas: ABAS_DAS_METADES[1] },
+      ]
+    : [{ aba, abas: undefined }];
+
+  const botaoDeContinuar = (
+    <BwBotao
+      rotulo={botaoDeLer(obra.estado, obra.progresso, pagina)}
+      onPress={() => {
+        marcarAberta(obra.id);
+        router.push(`/leitor/${obra.id}`);
+      }}
+    />
+  );
+
+  function folha(daFolha: AbaDaFicha, abas: readonly AbaDaFicha[] | undefined) {
+    const superficie: NomeSuperficie =
+      daFolha === 'ficha' && verso ? 'papelFundo' : PAPEL_DA_ABA[daFolha];
+    return (
+      <>
+        <BwAbasDaFicha abas={abas} aba={daFolha} papelDaAberta={superficie} onAba={abrirAba} />
+        <ScrollView
+          // Aba nova ou verso começam do alto.
+          key={`${daFolha}${daFolha === 'ficha' && verso}`}
+          style={estilos.vao}
+          keyboardShouldPersistTaps="handled"
+          contentContainerStyle={estilos.trilho}
+        >
+          <Animated.View
+            style={[estilos.cartao(superficie), daFolha === 'ficha' && estiloDaVirada]}
+          >
+            {daFolha === 'ficha' && (
+              <>
+                {verso ? (
+                  <BwVersoDaFicha obra={obra} arquivo={arquivo} />
+                ) : (
+                  <BwFrenteDaFicha
+                    obra={obra}
+                    ficha={ficha}
+                    onMudar={mudar}
+                    onAviso={avisar}
+                    onAbrirFicha={(id) => router.push(`/info/${id}`)}
+                  />
+                )}
+                <View style={estilos.peDaFicha}>
+                  <View style={estilos.furo} />
+                  <Pressable onPress={virar} accessibilityRole="button" style={estilos.virar}>
+                    <BwIcone traco="virar" cor={theme.sup.papel.acento} />
+                    <Text style={estilos.virarTexto}>
+                      {verso ? 'Voltar à frente' : 'Ver o verso'}
+                    </Text>
+                  </Pressable>
+                </View>
+              </>
+            )}
+            {daFolha === 'leituras' && (
+              <BwLeiturasDaFicha obraId={obra.id} superficie={superficie} />
+            )}
+            {daFolha === 'grifos' && <BwGrifosDaFicha obraId={obra.id} superficie={superficie} />}
+            {daFolha === 'impressoes' && (
+              <>
+                <BwCarta obra={obra} ficha={ficha} onMudar={mudar} onAviso={avisar} />
+                <View style={estilos.divisa} />
+                <BwResenha
+                  ficha={ficha}
+                  pagina={obra.progresso > 0 ? pagina : null}
+                  onMudar={mudar}
+                />
+              </>
+            )}
+          </Animated.View>
+        </ScrollView>
+      </>
+    );
+  }
 
   return (
     <View style={[estilos.mesa, teclado > 0 && { paddingBottom: teclado + bottom }]}>
@@ -107,62 +202,14 @@ function FichaDaObra({ obra }: { obra: Obra }) {
         <Text style={estilos.segredo}>só você lê isto</Text>
       </View>
 
-      <BwAbasDaFicha
-        aba={aba}
-        papelDaAberta={superficie}
-        onAba={(nova) => {
-          Keyboard.dismiss();
-          setAba(nova);
-          setVerso(false);
-          rolagem.current?.scrollTo({ y: 0, animated: false });
-        }}
-      />
-      <ScrollView
-        ref={rolagem}
-        style={estilos.vao}
-        keyboardShouldPersistTaps="handled"
-        contentContainerStyle={estilos.trilho}
-      >
-        <Animated.View style={[estilos.cartao(superficie), estiloDaVirada]}>
-          {aba === 'ficha' && (
-            <>
-              {verso ? (
-                <BwVersoDaFicha obra={obra} arquivo={arquivo} />
-              ) : (
-                <BwFrenteDaFicha
-                  obra={obra}
-                  ficha={ficha}
-                  onMudar={mudar}
-                  onAviso={avisar}
-                  onAbrirFicha={(id) => router.push(`/info/${id}`)}
-                />
-              )}
-              <View style={estilos.peDaFicha}>
-                <View style={estilos.furo} />
-                <Pressable onPress={virar} accessibilityRole="button" style={estilos.virar}>
-                  <BwIcone traco="virar" cor={theme.sup.papel.acento} />
-                  <Text style={estilos.virarTexto}>
-                    {verso ? 'Voltar à frente' : 'Ver o verso'}
-                  </Text>
-                </Pressable>
-              </View>
-            </>
-          )}
-          {aba === 'leituras' && <BwLeiturasDaFicha obraId={obra.id} superficie={superficie} />}
-          {aba === 'grifos' && <BwGrifosDaFicha obraId={obra.id} superficie={superficie} />}
-          {aba === 'impressoes' && (
-            <>
-              <BwCarta obra={obra} ficha={ficha} onMudar={mudar} onAviso={avisar} />
-              <View style={estilos.divisa} />
-              <BwResenha
-                ficha={ficha}
-                pagina={obra.progresso > 0 ? pagina : null}
-                onMudar={mudar}
-              />
-            </>
-          )}
-        </Animated.View>
-      </ScrollView>
+      <View style={estilos.folhas}>
+        {folhas.map((f, i) => (
+          // biome-ignore lint/suspicious/noArrayIndexKey: a folha é o lugar, esquerda ou direita
+          <View key={i} style={estilos.vao}>
+            {folha(f.aba, f.abas)}
+          </View>
+        ))}
+      </View>
 
       {aviso && (
         <Animated.View
@@ -185,15 +232,19 @@ function FichaDaObra({ obra }: { obra: Obra }) {
       )}
 
       {teclado === 0 && (
-        <View style={[estilos.pe, { paddingBottom: bottom + theme.esp[4] }]}>
-          <BwBotao
-            rotulo={botaoDeLer(obra.estado, obra.progresso, pagina)}
-            onPress={() => {
-              marcarAberta(obra.id);
-              router.push(`/leitor/${obra.id}`);
-            }}
-          />
+        <View
+          style={[estilos.pe, { paddingBottom: metades ? theme.esp[4] : bottom + theme.esp[4] }]}
+        >
+          {metades ? (
+            <View style={estilos.peDaEsquerda}>{botaoDeContinuar}</View>
+          ) : (
+            botaoDeContinuar
+          )}
         </View>
+      )}
+      {/* RN-DV.14: aberta, a ficha do livro leva a barra de navegação no rodapé. */}
+      {metades && teclado === 0 && (
+        <BwBarraDeNavegacao atual="info" onMesa={() => router.dismissAll()} />
       )}
     </View>
   );
@@ -217,7 +268,10 @@ const estilos = StyleSheet.create((theme) => ({
   },
   voltarTexto: { ...tipo.kickerAbertura, color: theme.sup.mesa.tinta },
   segredo: { ...tipo.marginalia, color: theme.sup.mesa.tinta },
+  folhas: { flex: 1, flexDirection: 'row' },
   vao: { flex: 1 },
+  // O botão cabe na metade esquerda, sem atravessar a dobra.
+  peDaEsquerda: { width: '50%', paddingRight: theme.esp[8] },
   trilho: { paddingHorizontal: theme.esp[5], paddingBottom: theme.esp[7] },
   cartao: (s: NomeSuperficie) => ({
     paddingTop: theme.esp[6],

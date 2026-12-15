@@ -45,11 +45,13 @@ import { StyleSheet, useUnistyles } from 'react-native-unistyles';
 import { useBuscaNoLivro } from '../../src/buscaNoLivro';
 import { BwAncora } from '../../src/componentes/BwAncora';
 import { BwBarraDeNavegacao } from '../../src/componentes/BwBarraDeNavegacao';
+import { BwDobraDaPagina } from '../../src/componentes/BwDobraDaPagina';
 import {
   BwIconeDeAjustes,
   BwIconeDeBusca,
   BwIconeDeEstudo,
 } from '../../src/componentes/BwIconesDoLeitor';
+import { BwLugarNoLeitor, type LugarNoLeitor } from '../../src/componentes/BwLugarNoLeitor';
 import { BwPainelLeitura } from '../../src/componentes/BwPainelLeitura';
 import { useTransicaoDaMesa } from '../../src/componentes/BwTransicaoDaMesa';
 import { BwBalaoDaNota } from '../../src/componentes/estojo/BwBalaoDaNota';
@@ -81,6 +83,7 @@ import {
 import { tirarDaGaveta, useObra } from '../../src/dados/obras';
 import type { Destaque, Obra } from '../../src/dados/schema';
 import { type AbaDoIndice, hrefsComAncora, locatorDoLugar } from '../../src/indiceDoLivro';
+import { arranjoDoLeitor, COLUNA_DE_UMA_PAGINA, ladoOposto } from '../../src/janela';
 import { abrirAjustes, ondeReabrir } from '../../src/leitor';
 import { corDaCamadaDeBrilho, corDaCamadaDeLuz, tintaDoTrecho } from '../../src/tema/leitura';
 import { tipo } from '../../src/tema/tipografia';
@@ -238,9 +241,23 @@ function LeitorDaObra({ obra, checar }: PropsDoLeitor) {
     animado: p.retornoSensorial,
     centro: { x: width / 2, y: height / 2 },
   });
+  const epub = obra.formato === 'epub';
+  // RN-DV.14 e RN-DV.25: com o aparelho aberto, duas páginas, ou uma coluna por cima da dobra. O
+  // que se abre durante a leitura pousa na página da direita, ou embaixo com uma página só.
+  const arranjo = arranjoDoLeitor({ largura: width, altura: height }, p, epub);
+  const duasPaginas = arranjo === 'duas_paginas';
+  const umaPagina = arranjo === 'uma_pagina';
+  const aberto = arranjo !== 'folha';
+  const lugarDoPainel: LugarNoLeitor = !aberto ? 'tela' : umaPagina ? 'baixo' : 'direita';
+  const lugarDaPeca: LugarNoLeitor = !aberto ? 'tela' : umaPagina ? 'coluna' : 'direita';
+  const lugarDoEstojo: LugarNoLeitor = duasPaginas
+    ? ladoOposto(estojo.aberto?.x, width)
+    : lugarDaPeca;
+
   // Se o estojo fosse cobrir o trecho, a página sobe o que falta para ele continuar à vista.
   const [alturaDoEstojo, setAlturaDoEstojo] = useState(0);
-  const fundoDoTrecho = estojo.aberto?.fundo ?? 0;
+  // Na página oposta, ele nunca cobre (RN-DV.14).
+  const fundoDoTrecho = duasPaginas ? 0 : (estojo.aberto?.fundo ?? 0);
   const subida = Math.max(
     0,
     Math.min(
@@ -263,7 +280,6 @@ function LeitorDaObra({ obra, checar }: PropsDoLeitor) {
     []
   );
 
-  const epub = obra.formato === 'epub';
   const indice = useMemo(() => (epub ? carregarIndice(obra.id) : null), [epub, obra.id]);
   // A página canônica da leitora (RN-03.2), para a sessão saber onde começou e onde parou.
   // Numa consulta (RN-02.9a) ela ainda lê no marcador: as páginas saltadas não contam.
@@ -538,16 +554,19 @@ function LeitorDaObra({ obra, checar }: PropsDoLeitor) {
   // Só os ajustes que redesenham o texto mexem no navegador EPUB. Luz, brilho e grão são
   // camadas por cima da página: reaplicar as preferências e repaginar a cada passo do
   // deslizante era trabalho jogado fora, dezenas de vezes por segundo.
-  const texto = assinaturaDoTexto(p, temaAgora);
+  const texto = assinaturaDoTexto(p, temaAgora, duasPaginas);
 
   // RN-02.16e: depois de cada ajuste do texto, a leitora volta exatamente para onde estava.
   const primeiroAjuste = useRef(true);
-  // biome-ignore lint/correctness/useExhaustiveDependencies: `texto` é o gatilho (roda a cada ajuste que repagina), não um valor lido.
+  // Abrir, fechar ou girar o aparelho também repagina, e vale a mesma volta (RN-DV.15).
+  // biome-ignore lint/correctness/useExhaustiveDependencies: `texto` e `width` são os gatilhos (o que repagina), não valores lidos.
   useEffect(() => {
     if (primeiroAjuste.current) {
       primeiroAjuste.current = false;
       return undefined;
     }
+    // As posições que o Readium emitir enquanto repagina são dele, não da leitora.
+    repaginandoAte.current = Date.now() + REPAGINACAO_MS;
     const espera = setTimeout(() => {
       const fixa = posicaoDaLeitora.current;
       if (!fixa) return;
@@ -555,7 +574,7 @@ function LeitorDaObra({ obra, checar }: PropsDoLeitor) {
       readium.current?.goTo(fixa);
     }, REPAGINACAO_MS);
     return () => clearTimeout(espera);
-  }, [texto]);
+  }, [texto, width]);
 
   // RN-02.29: o tutor, tiras de papel vegetal (carvão nos temas escuros) com a tradução de cada
   // frase. Olha a página de novo a cada virada, ajuste do texto ou troca de tema.
@@ -569,14 +588,14 @@ function LeitorDaObra({ obra, checar }: PropsDoLeitor) {
       tinta: papelDoTutor.tintaFraca,
       sombra: papelDoTutor.sombra.pousado,
     },
-    gatilho: `${locator?.href}|${locator?.locations?.progression}|${texto}|${temaAgora}`,
+    gatilho: `${locator?.href}|${locator?.locations?.progression}|${texto}|${temaAgora}|${width}`,
   });
-  // biome-ignore lint/correctness/useExhaustiveDependencies: `texto` resume de `p` e `temaAgora` só o que o navegador EPUB lê.
+  // biome-ignore lint/correctness/useExhaustiveDependencies: `texto` resume de `p`, `temaAgora` e `duasPaginas` só o que o navegador EPUB lê.
   const preferenciasReadium = useMemo(
     () =>
       epub
         ? {
-            ...paraReadium(p, temaAgora),
+            ...paraReadium(p, temaAgora, duasPaginas),
             theme: tema.escuro ? ('dark' as const) : ('light' as const),
             backgroundColor: tema.fundo,
             textColor: tema.tinta,
@@ -673,7 +692,7 @@ function LeitorDaObra({ obra, checar }: PropsDoLeitor) {
               decorations={decoracoes}
               selectionActions={epub ? SEM_MENU_DO_SISTEMA : undefined}
               onSelectionChange={estojo.selecaoMudou}
-              style={estilos.readium}
+              style={[estilos.readium, umaPagina && estilos.coluna]}
             />
           </View>
         </GestureDetector>
@@ -686,8 +705,16 @@ function LeitorDaObra({ obra, checar }: PropsDoLeitor) {
       )}
 
       <View style={{ paddingBottom: bottom }}>
-        <BwAncora nivel={p.ancora} tema={temaAgora} fracao={progresso} rotulo={rotuloDaAncora} />
+        <BwAncora
+          nivel={p.ancora}
+          tema={temaAgora}
+          fracao={progresso}
+          rotulo={rotuloDaAncora}
+          duasPaginas={duasPaginas}
+        />
       </View>
+
+      {duasPaginas && <BwDobraDaPagina />}
 
       {/* O grão do papel, só nos temas claros: no escuro ele viraria poeira. */}
       {p.grao && !tema.escuro && (
@@ -724,7 +751,7 @@ function LeitorDaObra({ obra, checar }: PropsDoLeitor) {
 
       {/* Toque fora dos controles volta ao texto. A camada cobre a tela inteira, então o alvo
           é sempre maior que ALVO_MINIMO. */}
-      {(controles || painel) && (
+      {(controles || painel || (aberto && fichaDoLivro)) && (
         <Pressable
           style={estilos.camada}
           onPress={fecharControles}
@@ -753,7 +780,9 @@ function LeitorDaObra({ obra, checar }: PropsDoLeitor) {
               <BwIconeDeAjustes onTocar={() => verFicha(abrirAjustes(ultimaFicha.current))} />
             </View>
             {fichaEstudo && (
-              <BwFichaEstudo modo={estudo} idiomaDoLivro={idioma} alturaMaxima={height * 0.7} />
+              <View style={lugarDaPeca === 'direita' && estilos.naDireita}>
+                <BwFichaEstudo modo={estudo} idiomaDoLivro={idioma} alturaMaxima={height * 0.7} />
+              </View>
             )}
           </View>
           {/* RN-DV.11: no leitor, a barra só aparece junto do menu. Checando, não há para onde
@@ -777,23 +806,27 @@ function LeitorDaObra({ obra, checar }: PropsDoLeitor) {
 
       {/* Depois de um salto: de onde ela saiu, e a busca no rodapé com o achado aberto. */}
       {consulta && textoLivre && (
-        <BwTiraDeVolta
-          pagina={paginaDaVolta}
-          topo={top + theme.esp[3]}
-          onVoltar={voltarAoMarcador}
-        />
+        <BwLugarNoLeitor lugar={lugarDaPeca}>
+          <BwTiraDeVolta
+            pagina={paginaDaVolta}
+            topo={top + theme.esp[3]}
+            onVoltar={voltarAoMarcador}
+          />
+        </BwLugarNoLeitor>
       )}
       {achado !== null && textoLivre && (
-        <BwPassadorDaBusca
-          termo={busca.termo}
-          indice={achado}
-          total={busca.achados.length}
-          bottom={bottom}
-          onAnterior={() => abrirAchado(achado - 1)}
-          onProximo={proximoAchado}
-          onLista={() => abrirFichaDoLivro('buscar')}
-          onFechar={fecharBusca}
-        />
+        <BwLugarNoLeitor lugar={lugarDaPeca}>
+          <BwPassadorDaBusca
+            termo={busca.termo}
+            indice={achado}
+            total={busca.achados.length}
+            bottom={bottom}
+            onAnterior={() => abrirAchado(achado - 1)}
+            onProximo={proximoAchado}
+            onLista={() => abrirFichaDoLivro('buscar')}
+            onFechar={fecharBusca}
+          />
+        </BwLugarNoLeitor>
       )}
 
       {/* Tocar na página guarda o estojo. Enquanto há um trecho sendo escolhido, a camada sai do
@@ -814,51 +847,56 @@ function LeitorDaObra({ obra, checar }: PropsDoLeitor) {
           toque={estojo.balao.toque}
           topo={top + theme.esp[5]}
           base={height - bottom - theme.esp[5]}
+          duasPaginas={duasPaginas}
           onEditar={estojo.editarDoBalao}
           onFechar={estojo.fecharBalao}
         />
       )}
       {estojo.aberto && (
-        <BwEstojo
-          aberto={estojo.aberto}
-          grifo={estojo.grifo}
-          idioma={idioma}
-          escuro={tema.escuro}
-          bottom={bottom}
-          onAltura={setAlturaDoEstojo}
-          onFolha={estojo.abrirFolha}
-          onGrifar={estojo.marcar}
-          onSomarNota={estojo.somarNota}
-          onEscreverNota={estojo.escreverNota}
-          onApagar={estojo.apagar}
-          onEntendiGuia={estojo.entendiGuia}
-          onFechar={estojo.fechar}
-          onDigitar={sessao.tocou}
-        />
+        <BwLugarNoLeitor lugar={lugarDoEstojo}>
+          <BwEstojo
+            aberto={estojo.aberto}
+            grifo={estojo.grifo}
+            idioma={idioma}
+            escuro={tema.escuro}
+            bottom={bottom}
+            onAltura={setAlturaDoEstojo}
+            onFolha={estojo.abrirFolha}
+            onGrifar={estojo.marcar}
+            onSomarNota={estojo.somarNota}
+            onEscreverNota={estojo.escreverNota}
+            onApagar={estojo.apagar}
+            onEntendiGuia={estojo.entendiGuia}
+            onFechar={estojo.fechar}
+            onDigitar={sessao.tocou}
+          />
+        </BwLugarNoLeitor>
       )}
       {fichaDoLivro && (
-        <BwFichaDoLivro
-          aba={fichaDoLivro}
-          onTrocarAba={abrirFichaDoLivro}
-          onFechar={fecharControles}
-          obraId={obra.id}
-          epub={epub}
-          indice={indice}
-          busca={busca}
-          termo={termo}
-          onTermo={mudarTermo}
-          onAbrirAchado={abrirAchado}
-          sumario={sumario}
-          posicao={posicaoAgora}
-          totalDePaginas={
-            epub ? (indice ? totalDePaginas(indice.total) : null) : paginasPdf || null
-          }
-          onIrAPagina={irAPagina}
-          onIrAoSumario={irAoSumario}
-          paginaDaVolta={paginaDaVolta}
-          onVoltar={voltarAoMarcador}
-          onAbrirGrifo={abrirGrifo}
-        />
+        <BwLugarNoLeitor lugar={lugarDoPainel}>
+          <BwFichaDoLivro
+            aba={fichaDoLivro}
+            onTrocarAba={abrirFichaDoLivro}
+            onFechar={fecharControles}
+            obraId={obra.id}
+            epub={epub}
+            indice={indice}
+            busca={busca}
+            termo={termo}
+            onTermo={mudarTermo}
+            onAbrirAchado={abrirAchado}
+            sumario={sumario}
+            posicao={posicaoAgora}
+            totalDePaginas={
+              epub ? (indice ? totalDePaginas(indice.total) : null) : paginasPdf || null
+            }
+            onIrAPagina={irAPagina}
+            onIrAoSumario={irAoSumario}
+            paginaDaVolta={paginaDaVolta}
+            onVoltar={voltarAoMarcador}
+            onAbrirGrifo={abrirGrifo}
+          />
+        </BwLugarNoLeitor>
       )}
       {/* RN-03.5: a ficha datada sobre o pé do texto, até o toque em Iniciar sessão. */}
       {sessao.travado &&
@@ -867,35 +905,42 @@ function LeitorDaObra({ obra, checar }: PropsDoLeitor) {
         !fichaDoLivro &&
         achado === null &&
         !estojo.aberto && (
-          <BwFichaDeInicio
-            pagina={rotuloDaFicha}
-            consultando={!!consulta}
-            base={bottom + theme.esp[7]}
-            chamado={chamado}
-            onIniciar={sessao.comecar}
-          />
+          <BwLugarNoLeitor lugar={lugarDaPeca}>
+            <BwFichaDeInicio
+              pagina={rotuloDaFicha}
+              consultando={!!consulta}
+              base={bottom + theme.esp[7]}
+              chamado={chamado}
+              onIniciar={sessao.comecar}
+            />
+          </BwLugarNoLeitor>
         )}
       {checar && !controles && !painel && !fichaDoLivro && (
-        <BwRodapeDoChecar
-          base={bottom}
-          onCerto={() => router.back()}
-          onCancelar={() => {
-            router.back();
-            tirarDaGaveta(obra.id);
-          }}
-        />
+        <BwLugarNoLeitor lugar={lugarDaPeca}>
+          <BwRodapeDoChecar
+            base={bottom}
+            onCerto={() => router.back()}
+            onCancelar={() => {
+              router.back();
+              tirarDaGaveta(obra.id);
+            }}
+          />
+        </BwLugarNoLeitor>
       )}
-      {/* Os ajustes ocupam a tela inteira: cada controle já é a prévia do que muda no texto. */}
+      {/* Os ajustes ocupam a tela inteira, ou a página da direita com o aparelho aberto; cada
+          controle já é a prévia do que muda no texto. */}
       {painel && (
-        <BwPainelLeitura
-          key={painel}
-          aba={painel}
-          onTrocarAba={verFicha}
-          onFechar={fecharControles}
-          preferencias={p}
-          onMudar={mudarPreferencias}
-          temperaturaAgora={temperaturaAgora}
-        />
+        <BwLugarNoLeitor lugar={lugarDoPainel}>
+          <BwPainelLeitura
+            key={painel}
+            aba={painel}
+            onTrocarAba={verFicha}
+            onFechar={fecharControles}
+            preferencias={p}
+            onMudar={mudarPreferencias}
+            temperaturaAgora={temperaturaAgora}
+          />
+        </BwLugarNoLeitor>
       )}
       {sessao.cartao && (
         <BwCartaoDaSessao
@@ -918,6 +963,11 @@ const estilos = StyleSheet.create((theme) => ({
   readium: {
     flex: 1,
   },
+  coluna: {
+    width: COLUNA_DE_UMA_PAGINA,
+    alignSelf: 'center',
+  },
+  naDireita: { marginLeft: '50%' },
   camada: {
     position: 'absolute',
     left: 0,

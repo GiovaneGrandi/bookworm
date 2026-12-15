@@ -212,6 +212,7 @@ describe('paraReadium · tradução para as preferências do navegador EPUB', ()
       paragraphSpacing: 0,
       paragraphIndent: 1,
       scroll: false,
+      columnCount: 'one',
     });
     const justificado = paraReadium(
       aplicar(PADRAO_LEITURA, { alinhamento: 'justificado', margem: 'estreita' })
@@ -283,6 +284,7 @@ describe('Segunda camada do painel ("Mais")', () => {
         'viraComVolume',
         'somDoPapel',
         'telaAcesa',
+        'paginasAbertas',
       ],
     });
     const todos = [
@@ -564,5 +566,24 @@ describe('rolando, a borda do capítulo passa ao vizinho (RN-02.16h)', () => {
     const curto = { noFim: true, noComeco: true };
     expect(passagemNaBorda(curto, -120)).toBe('avancar');
     expect(passagemNaBorda(curto, 120)).toBe('voltar');
+  });
+});
+
+describe('RN-DV.25 · uma ou duas páginas com a tela aberta', () => {
+  it('o padrão é duas, para a lombada ficar na dobra', () => {
+    expect(PADRAO_LEITURA.paginasAbertas).toBe('duas');
+    expect(normalizarPreferencias({ paginasAbertas: 'tres' }).paginasAbertas).toBe('duas');
+    expect(normalizarPreferencias({ paginasAbertas: 'uma' }).paginasAbertas).toBe('uma');
+  });
+
+  it('o navegador recebe duas colunas só quando o leitor está em duas páginas', () => {
+    expect(paraReadium(PADRAO_LEITURA).columnCount).toBe('one');
+    expect(paraReadium(PADRAO_LEITURA, 'claro', true).columnCount).toBe('two');
+  });
+
+  it('abrir o aparelho repagina: a assinatura do texto muda', () => {
+    expect(assinaturaDoTexto(PADRAO_LEITURA, 'claro', true)).not.toBe(
+      assinaturaDoTexto(PADRAO_LEITURA, 'claro', false)
+    );
   });
 });

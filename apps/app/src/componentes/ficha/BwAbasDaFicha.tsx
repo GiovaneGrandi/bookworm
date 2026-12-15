@@ -17,10 +17,13 @@ const LARGURA: Record<AbaDaFicha, number> = { ficha: 1, leituras: 1.2, grifos: 1
 
 /** As abas da ficha de Info: as recortadas, com as quatro abas do livro. */
 export function BwAbasDaFicha({
+  abas,
   aba,
   papelDaAberta,
   onAba,
 }: {
+  /** Quais das quatro esta folha mostra: com o aparelho aberto, são duas em cada (RN-DV.14). */
+  abas?: readonly AbaDaFicha[];
   aba: AbaDaFicha;
   /** O papel do cartão à mostra: o verso da ficha é de outro tom que a frente. */
   papelDaAberta: NomeSuperficie;
@@ -28,7 +31,10 @@ export function BwAbasDaFicha({
 }) {
   return (
     <BwAbasRecortadas
-      abas={ABAS_DA_FICHA.map((a) => ({ ...a, largura: LARGURA[a.id] }))}
+      abas={ABAS_DA_FICHA.filter(({ id }) => !abas || abas.includes(id)).map((a) => ({
+        ...a,
+        largura: LARGURA[a.id],
+      }))}
       aba={aba}
       papelDaAberta={papelDaAberta}
       onAba={onAba}

@@ -1,26 +1,23 @@
-import { Pressable, View, type ViewStyle } from 'react-native';
+import { Pressable, View } from 'react-native';
 import { StyleSheet } from 'react-native-unistyles';
+import type { Lugar } from '../../mesa';
 import { ALVO_MINIMO } from '../../tema/geometria';
-import { BwCapaFechada, CAPA } from './BwCapaFechada';
-
-/** Quanto da capa vizinha aparece na borda da mesa: o bastante para ver e para tocar. */
-export const PONTA_NA_BORDA = 50;
+import { BwCapaFechada } from './BwCapaFechada';
 
 /**
  * Deslizar o livro: o livro em leitura ao lado do aberto, fechado e pela metade na borda da mesa,
- * como quem diz "tem mais aqui". Tocar nele traz esse livro para a mesa.
+ * como quem diz "tem mais aqui"; com o aparelho aberto, inteiro, na linha do livro (RN-DV.12).
+ * Tocar nele traz esse livro para a mesa.
  */
 export function BwVizinhoNaBorda({
   titulo,
   rotulo,
-  posicao,
-  rotacao,
+  lugar,
   onTrazer,
 }: {
   titulo: string;
   rotulo: string;
-  posicao: ViewStyle;
-  rotacao: string;
+  lugar: Lugar;
   onTrazer: () => void;
 }) {
   return (
@@ -29,11 +26,16 @@ export function BwVizinhoNaBorda({
       accessibilityRole="button"
       accessibilityLabel={rotulo}
       hitSlop={ALVO_MINIMO / 4}
-      style={[estilos.lugar, posicao]}
+      style={[
+        estilos.lugar,
+        { left: lugar.left, top: lugar.top, width: lugar.largura, height: lugar.altura },
+      ]}
     >
       {({ pressed }) => (
-        <View style={[{ transform: [{ rotate: rotacao }] }, pressed && estilos.pressionado]}>
-          <BwCapaFechada titulo={titulo} />
+        <View style={[{ transform: [{ rotate: lugar.rotacao }] }, pressed && estilos.pressionado]}>
+          <View style={[estilos.escala, { transform: [{ scale: lugar.escala }] }]}>
+            <BwCapaFechada titulo={titulo} />
+          </View>
         </View>
       )}
     </Pressable>
@@ -43,9 +45,9 @@ export function BwVizinhoNaBorda({
 const estilos = StyleSheet.create({
   lugar: {
     position: 'absolute',
-    width: CAPA.largura,
-    height: CAPA.altura,
+    zIndex: 3,
     minHeight: ALVO_MINIMO,
   },
+  escala: { transformOrigin: 'left top' },
   pressionado: { transform: [{ translateY: 2 }] },
 });

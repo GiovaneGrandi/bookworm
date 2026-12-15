@@ -102,14 +102,16 @@ type Contagens = { lendo: number; em_pausa: number; quero_ler: number; total: nu
 
 /**
  * A biblioteca, desenhada como três lombadas: o total de livros vai na etiqueta, e o leitor de
- * tela ouve as três contagens (RN-DV.3, RN-DV.4).
+ * tela ouve as três contagens (RN-DV.3, RN-DV.4). `curta`: na fileira compacta o total não cabe.
  */
-export function textosDaBiblioteca(c: Contagens): Textos {
+export function textosDaBiblioteca(c: Contagens, curta = false): Textos {
   if (c.total === 0) {
-    return { etiqueta: 'Biblioteca · vazia', rotulo: 'Biblioteca, vazia' };
+    return { etiqueta: curta ? 'Biblioteca' : 'Biblioteca · vazia', rotulo: 'Biblioteca, vazia' };
   }
   return {
-    etiqueta: `Biblioteca · ${c.total} ${c.total === 1 ? 'livro' : 'livros'}`,
+    etiqueta: curta
+      ? 'Biblioteca'
+      : `Biblioteca · ${c.total} ${c.total === 1 ? 'livro' : 'livros'}`,
     rotulo: `Biblioteca: ${c.lendo} lendo, ${c.em_pausa} em pausa, ${c.quero_ler} quero ler`,
   };
 }
@@ -127,22 +129,181 @@ export function textosDaBandeja(mesaVazia: boolean): Textos {
       };
 }
 
+/** Onde um objeto fica na composição, o tamanho final dele e a etiqueta presa a ele. */
+export type Lugar = {
+  left: number;
+  top: number;
+  largura: number;
+  altura: number;
+  /** O desenho sobre o tamanho original dele. */
+  escala: number;
+  rotacao: string;
+  etiquetaEm: { left?: number; right?: number; top?: number; bottom?: number };
+};
+
+type Caixa = { x: number; y: number; w: number; h: number };
+
 /**
- * A composição da mesa (v2): o mockup desenha a mesa numa prancha de 390 × 836, e ela é escalada
- * para caber entre a barra de status e a de gestos, centrada na sobra.
+ * Uma composição da mesa: a prancha em que os objetos são desenhados, escalada para caber entre a
+ * barra de status e a de gestos e centrada na sobra.
  */
-export const COMPOSICAO = { largura: 390, altura: 836 } as const;
+export type Composicao = {
+  largura: number;
+  altura: number;
+  cabeca: { left: number; top: number };
+  ajustes: Lugar;
+  livro: Lugar;
+  anterior: Lugar;
+  proximo: Lugar;
+  /** A altura das fitas marcadoras, centradas sobre o livro. */
+  fitas: number;
+  jardim: Lugar;
+  desempenho: Lugar;
+  biblioteca: Lugar;
+  bandeja: Lugar;
+  /** Na mesa vazia, a bandeja cresce, vai para o lugar do livro, sob a luz, e é o convite (Q13). */
+  bandejaVazia: Lugar;
+  /** A etiqueta da Biblioteca sem o total, e as lombadas sem a margem em volta do desenho. */
+  fileira: boolean;
+  /** Trocando de livro, o aberto se fecha sobre a capa vizinha, que está inteira (RN-DV.12). */
+  fechaAoTrocar: boolean;
+  /** Quanto o livro anda ao ser trocado. */
+  percurso: number;
+  /** Quanto a luminária se desloca do lugar dela na prancha do celular. */
+  luminaria: { dx: number; dy: number };
+  luz: {
+    /** Quanto a penumbra passa da composição, para cobrir a mesa toda. */
+    folga: number;
+    penumbra: { cx: number; cy: number; rx: number; ry: number };
+    feixe: Caixa;
+    poca: Caixa;
+  };
+};
+
+// O tamanho original de cada desenho, o das peças em componentes/mesa.
+export const LIVRO = { largura: 330, altura: 236 };
+export const CAPA = { largura: 118, altura: 150 };
+export const PLACA = { largura: 160, altura: 82 };
+export const LOMBADAS = { largura: 200, altura: 150 };
+/** As lombadas sem a margem do desenho, para não invadirem o vizinho na fileira. */
+export const LOMBADAS_JUSTAS = { largura: 116, altura: 110 };
+export const BANDEJA = { largura: 156, altura: 104 };
+
+const pousar = (
+  desenho: { largura: number; altura: number },
+  escala: number,
+  left: number,
+  top: number,
+  rotacao: string,
+  etiquetaEm: Lugar['etiquetaEm'] = {}
+): Lugar => ({
+  left,
+  top,
+  largura: desenho.largura * escala,
+  altura: desenho.altura * escala,
+  escala,
+  rotacao,
+  etiquetaEm,
+});
+
+/**
+ * As três mesas. `prancha` é a do celular (mockup B v2, 390 × 836). `compacta` é a do passaporte
+ * fechado e da meia tela (RN-DV.13, RN-DV.16). `dobra` é a do aparelho aberto, com a lombada do
+ * livro na dobradiça e os objetos numa fileira embaixo, dois em cada metade (RN-DV.12); as duas
+ * vêm de mockups/ideacao/fold8-passaporte.html.
+ */
+export const COMPOSICOES: Record<'prancha' | 'compacta' | 'dobra', Composicao> = {
+  prancha: {
+    largura: 390,
+    altura: 836,
+    cabeca: { left: 18, top: 18 },
+    ajustes: pousar(PLACA, 0.86, 0, 96, '-2deg', { left: 2, bottom: -6 }),
+    livro: pousar(LIVRO, 1, 30, 198, '-2deg', { left: 18, bottom: -14 }),
+    anterior: pousar(CAPA, 1, -68, 241, '6deg'),
+    proximo: pousar(CAPA, 1, 340, 241, '-5deg'),
+    fitas: 171,
+    jardim: pousar({ largura: 156, altura: 156 }, 1, 24, 452, '0deg', { left: 84, top: 118 }),
+    desempenho: pousar({ largura: 146, altura: 176 }, 1, 214, 454, '2deg', {
+      left: -6,
+      bottom: 2,
+    }),
+    biblioteca: pousar(LOMBADAS, 0.93, 16, 636, '-1.5deg', { left: 4, top: 124 }),
+    bandeja: pousar(BANDEJA, 0.94, 212, 654, '2deg', { left: 12, bottom: -12 }),
+    bandejaVazia: pousar(BANDEJA, 1.35, 89.7, 230, '-2deg', { left: 12, bottom: -12 }),
+    fileira: false,
+    fechaAoTrocar: false,
+    percurso: 220,
+    luminaria: { dx: 0, dy: 0 },
+    luz: {
+      folga: 400,
+      penumbra: { cx: 195, cy: 308, rx: 216, ry: 293 },
+      feixe: { x: -38, y: 4, w: 420, h: 440 },
+      poca: { x: -30, y: 76, w: 450, h: 440 },
+    },
+  },
+  compacta: {
+    largura: 480,
+    altura: 696,
+    cabeca: { left: 22, top: 18 },
+    ajustes: pousar(PLACA, 0.825, 20, 60, '-2deg', { left: 4, bottom: -9 }),
+    livro: pousar(LIVRO, 400 / LIVRO.largura, 40, 170, '-1.5deg', { left: 22, bottom: -14 }),
+    anterior: pousar(CAPA, 1, -52, 226, '6deg'),
+    proximo: pousar(CAPA, 1, 414, 226, '-5deg'),
+    fitas: 142,
+    jardim: pousar({ largura: 110, altura: 110 }, 1, 16, 536, '0deg', { left: 22, top: 114 }),
+    desempenho: pousar({ largura: 94, altura: 113 }, 1, 142, 532, '2deg', { left: 0, top: 118 }),
+    biblioteca: pousar(LOMBADAS_JUSTAS, 0.95, 243, 544, '-1deg', { left: 12, top: 107 }),
+    bandeja: pousar(BANDEJA, 0.72, 356, 558, '2deg', { left: 14, top: 92 }),
+    bandejaVazia: pousar(BANDEJA, 1.6, 115, 210, '-2deg', { left: 12, bottom: -12 }),
+    fileira: true,
+    fechaAoTrocar: false,
+    percurso: 270,
+    luminaria: { dx: 106, dy: -24 },
+    luz: {
+      folga: 200,
+      penumbra: { cx: 240, cy: 330, rx: 330, ry: 430 },
+      feixe: { x: 20, y: -20, w: 470, h: 440 },
+      poca: { x: -10, y: 60, w: 500, h: 480 },
+    },
+  },
+  dobra: {
+    largura: 1024,
+    altura: 712,
+    cabeca: { left: 30, top: 20 },
+    ajustes: pousar(PLACA, 0.94, 30, 66, '-2deg', { left: 6, bottom: -9 }),
+    livro: pousar(LIVRO, 580 / LIVRO.largura, 222, 48, '0deg', { left: 32, bottom: -14 }),
+    anterior: pousar(CAPA, 1.4, 28, 204, '-4deg'),
+    proximo: pousar(CAPA, 1.4, 831, 204, '4deg'),
+    fitas: 18,
+    jardim: pousar({ largura: 142, altura: 142 }, 1, 92, 538, '0deg', { left: 24, top: 146 }),
+    desempenho: pousar({ largura: 128, altura: 154 }, 1, 332, 528, '2deg', { left: 12, top: 158 }),
+    biblioteca: pousar(LOMBADAS_JUSTAS, 1.35, 565, 541, '-1deg', { left: 2, top: 147 }),
+    bandeja: pousar(BANDEJA, 1.077, 782, 556, '2deg', { left: 30, top: 124 }),
+    bandejaVazia: pousar(BANDEJA, 2.2, 340, 130, '0deg', { left: 24, bottom: -14 }),
+    fileira: false,
+    fechaAoTrocar: true,
+    percurso: 402,
+    luminaria: { dx: 646, dy: -24 },
+    luz: {
+      folga: 160,
+      penumbra: { cx: 512, cy: 340, rx: 760, ry: 520 },
+      feixe: { x: 330, y: -20, w: 690, h: 520 },
+      poca: { x: 112, y: -30, w: 800, h: 580 },
+    },
+  },
+};
 
 export function encaixarComposicao(
   tela: { largura: number; altura: number },
-  seguro: { topo: number; baixo: number }
+  seguro: { topo: number; baixo: number },
+  composicao: { largura: number; altura: number } = COMPOSICOES.prancha
 ): { escala: number; x: number; y: number } {
   const util = tela.altura - seguro.topo - seguro.baixo;
-  const escala = Math.min(tela.largura / COMPOSICAO.largura, util / COMPOSICAO.altura);
+  const escala = Math.min(tela.largura / composicao.largura, util / composicao.altura);
   return {
     escala,
-    x: (tela.largura - COMPOSICAO.largura * escala) / 2,
-    y: seguro.topo + (util - COMPOSICAO.altura * escala) / 2,
+    x: (tela.largura - composicao.largura * escala) / 2,
+    y: seguro.topo + (util - composicao.altura * escala) / 2,
   };
 }
 

@@ -15,6 +15,8 @@ export type EstojoAberto = {
   viva?: boolean;
   /** Onde o trecho acaba na tela (dp), para a página subir se o estojo fosse cobri-lo. */
   fundo?: number;
+  /** O meio do trecho na largura da tela (dp): com duas páginas, o estojo pousa na oposta. */
+  x?: number;
 };
 
 /**
@@ -30,8 +32,8 @@ export function aoSelecionar(
   if (atual && atual.folha !== 'menu') {
     return atual.locator ? atual : { ...atual, ...selecao };
   }
-  const fundo = atual?.viva ? atual.fundo : undefined;
-  return { folha: viuGuia ? 'menu' : 'guia', ...selecao, viva: true, fundo };
+  const { fundo, x } = atual?.viva ? atual : {};
+  return { folha: viuGuia ? 'menu' : 'guia', ...selecao, viva: true, fundo, x };
 }
 
 export const NOME_DO_MARCADOR: Record<CorDeGrifo, string> = {
