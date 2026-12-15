@@ -375,6 +375,8 @@ Prefixo novo, `Q-DV`, conforme a convenção de IDs de [`00-overview.md`](00-ove
 | `Q-DV.14` | **Qual a ordem de leitura da mesa para leitor de tela?** A navegação espacial vira uma lista de 7 botões. Funciona, mas a ordem precisa ser desenhada à parte da composição visual, e essa ordem não existe ainda |
 | `Q-DV.15` | **Que objeto é o Caderno de destaques?** [`design-system.md`](design-system.md) §10 fazia do Caderno um destino de primeiro nível. A rodada de ideação não o incluiu, e a mesa da Escrivaninha não tem objeto para ele. O caderninho já é o Desempenho |
 | `Q-DV.16` | **Qual o inventário fechado de adereços?** Luminária, elástico e lápis já estão no limite. Mais um adereço e a mesa vira skeuomorfismo de 2010. É preciso fechar a lista de objetos e adereços permitidos, como `mvp.md` §9 fez com o jardim |
+| `Q-DV.17` | **O leitor roda no navegador?** `react-native-readium` foi escolhido para celular (`stack.md`). Antes da fase 3 é preciso verificar se ele atende o site ou se o site precisa de outro leitor. Posição, grifos e contagem de caracteres têm de bater entre os dois |
+| `Q-DV.18` | **O site funciona sem internet?** A premissa de `00-overview.md` §4 é leitura offline, sem distinguir as superfícies. No navegador isso depende de guardar os livros no computador, que pode ser compartilhado |
 
 ---
 
@@ -417,7 +419,7 @@ A vitrine com as três e a folha comparativa está em [`../mockups/ideacao/index
 
 ### 9.3 Regras
 
-- `RN-DV.1` **A mesa é a tela inicial e o hub.** É a primeira coisa que se vê depois do login e o lugar para onde o item Mesa da barra e o voltar do sistema sempre levam. Desde 22/11/2026 deixou de ser o *único* caminho entre telas: a barra de navegação (`RN-DV.11`) liga as outras telas entre si.
+- `RN-DV.1` **A mesa é a tela inicial e o hub.** É a primeira coisa que se vê depois do login e o lugar para onde o item Mesa da barra e o voltar do sistema sempre levam. Desde 22/11/2026 deixou de ser o *único* caminho entre telas: a barra de navegação (`RN-DV.11`) liga as outras telas entre si. No site em tela de computador, a tela inicial é a Bancada (`RN-DV.28`).
 - `RN-DV.2` **Não há seta de voltar.** Toda tela é uma folha erguida da mesa, que ocupa a tela inteira. Para voltar, toca-se **Mesa** na barra de navegação (`RN-DV.11`) ou usa-se o gesto de voltar do sistema, e a folha volta ao lugar. A faixa de feltro no alto da folha ("pousar na mesa") saiu em 25/11/2026: com a barra, ela era uma segunda saída para o mesmo lugar.
 - `RN-DV.3` **Cada objeto é uma porta, e o objeto mostra o estado da função.** Um objeto sem estado visível (só um ícone que abre uma tela) não pertence à mesa.
 - `RN-DV.4` **A mesa guarda só o que está em uso.** Um livro em leitura fica aberto na mesa. Os outros em leitura se alcançam deslizando o livro para os lados: os vizinhos aparecem fechados, pela metade, nas bordas da mesa, e marcadores acima do livro dizem quantos são e qual está aberto. Trocar o livro aberto não abre o leitor, e o menu do livro também traz "Próximo" e "Anterior" para quem não arrasta. O resto mora na biblioteca, e os concluídos sobem para a pilha. Uma mesa com 200 livros fica tão limpa quanto uma com 9.
@@ -558,3 +560,23 @@ Os dois primeiros têm a mesma proporção do Flip 3 ao 6 (2,44). O Razr Fold te
 A validar num aparelho: a largura em dp com o tamanho de exibição de fábrica, se a dobra fica no meio da tela e se o sistema informa que o aparelho está meio dobrado.
 
 Para depois: a tela externa, como no Flip. Nos modelos com tela externa grande, o sistema permite abrir quase qualquer app nela, com uma permissão por app, o que torna o leitor nessa tela mais viável que no Flip. O desenho precisa desviar das câmeras, que ficam em outra posição.
+
+### 9.13 A versão de computador: **a Bancada**
+
+**Decisão de 15/12/2026, ainda não implementada.** A versão de computador é um **site**, não um programa instalado, e continua na fase 3 (`mvp.md`). A página inicial é a Bancada. A mesa do celular, deitada, foi testada e recusada: os objetos ficam longe uns dos outros e sobra feltro. Protótipo navegável, em janelas de 1440 × 900 e 1120 × 720: [`desktop.html`](../mockups/ideacao/desktop.html), formato "Bancada". "Mesa", "Folha do dia" e "Estante", no mesmo arquivo, ficam só como comparação.
+
+- `RN-DV.28` **No computador, a tela inicial é a Bancada.** É a exceção a `RN-DV.1`. São três faixas:
+  - **Menu, à esquerda, sobre o feltro:** Início, Ler, Biblioteca, Jardim, Desempenho, Importar e Ajustes. Embaixo, "Lendo agora", com os livros em leitura e a página de cada um.
+  - **Livro, no meio, sobre o papel:** o texto do livro escolhido, no ponto em que a leitura parou. Clicar no texto ou em "Ler em tela cheia" abre o leitor.
+  - **Margem, à direita:** os grifos recentes, de qualquer livro, e as sessões, em duas abas. No pé, os minutos do dia e a meta.
+- `RN-DV.29` **O texto da tela inicial é uma amostra** *(a validar)*. Ele não vira página, não inicia sessão, não conta tempo nem muda a posição salva. A leitura só conta no leitor.
+- `RN-DV.30` **O menu lateral substitui a régua de feltro** (`RN-DV.11`) no computador. Fica em todas as telas, com a atual em latão, e some no leitor.
+- `RN-DV.31` **As demais telas aproveitam a largura.**
+  - **Leitor:** duas páginas, ou uma, à escolha da pessoa, com as notas na margem, ao lado do texto. Os ajustes de leitura abrem à direita e valem na hora.
+  - **Biblioteca:** lista com busca e filtros.
+  - **Importar e Ajustes:** uma folha que entra pela direita, com a tela inicial à vista. O comportamento é o de `RN-DV.13`. Importar também aceita um arquivo solto em qualquer ponto da janela.
+  - **Jardim e Meu desempenho:** o desenho à esquerda, os números à direita.
+- `RN-DV.32` **Tudo se alcança pelo teclado.** As setas para os lados trocam de livro na tela inicial. Esc fecha a folha aberta ou, sem folha, volta ao início. No leitor, as setas viram a página *(a validar, fora do protótipo)*.
+- `RN-DV.33` **Na janela estreita, a Bancada se recolhe** *(a validar, sem protótipo)*. Primeiro some a margem, depois o menu vira só ícones. Na largura de um celular, o site usa a mesa do celular. Quem decide é a janela, nunca o aparelho (`RN-DV.15`).
+
+A desenhar: a Bancada sem nenhum livro em leitura, que é o primeiro dia de uso, e a janela estreita. Em aberto: `Q-DV.17` e `Q-DV.18`.
