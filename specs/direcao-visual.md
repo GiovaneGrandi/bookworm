@@ -539,3 +539,22 @@ Medidas estimadas da resolução e da densidade de fábrica *(a validar nos apar
 - `RN-DV.25` **No leitor do dobrável que abre na horizontal, a pessoa escolhe entre uma e duas páginas** *(a validar)*. Vale para a linha Fold, e para o iPhone Duo quando ele entrar no plano. A opção fica nos ajustes de leitura, é uma preferência como as de `RN-02.16` e só aparece com a tela aberta. O padrão proposto é duas páginas, para a lombada continuar na dobra.
   - **Com uma página**, o texto passa por cima da dobra, numa coluna de até 530 dp *(a validar)*, centralizada. Ajustes de leitura, busca, sumário e grifos abrem na metade de baixo, e o texto continua inteiro em cima. Dicionário, nota e tradução pousam sem cobrir a palavra.
   - Trocar a opção mantém o ponto da leitura.
+
+### 9.12 Linha Motorola Razr
+
+**Decisão de 15/12/2026, ainda não implementada.** Os Razr entram no plano com as mesas já decididas, sem composição própria. Não há protótipo específico.
+
+| Modelo | Tela interna (px) | Mesa que usa |
+|---|---|---|
+| Razr 2026 | 1080 × 2640 | a do Flip (`RN-DV.19` a `RN-DV.22`) |
+| Razr 60 Ultra e Razr Ultra 2026 | 1224 × 2992 | a do Flip (`RN-DV.19` a `RN-DV.22`) |
+| Razr Fold | 2232 × 2484 | a do Fold 8 Ultra (`RN-DV.17` e `RN-DV.18`) |
+
+Os dois primeiros têm a mesma proporção do Flip 3 ao 6 (2,44). O Razr Fold tem quase a mesma tela do Fold 8 Ultra, por dentro e por fora.
+
+- `RN-DV.26` **O Razr usa as mesas do Flip e do Fold 8 Ultra.** Quem decide é a janela e a dobra (`RN-DV.15`), nunca a marca. A escolha entre uma e duas páginas (`RN-DV.25`) vale para o Razr Fold.
+- `RN-DV.27` **A mesa do Flip acompanha a largura da janela.** O desenho de referência tem 360 dp. Numa janela mais larga, o livro e os objetos crescem na mesma proporção, e as etiquetas seguem `RN-DV.24`.
+
+A validar num aparelho: a largura em dp com o tamanho de exibição de fábrica, se a dobra fica no meio da tela e se o sistema informa que o aparelho está meio dobrado.
+
+Para depois: a tela externa, como no Flip. Nos modelos com tela externa grande, o sistema permite abrir quase qualquer app nela, com uma permissão por app, o que torna o leitor nessa tela mais viável que no Flip. O desenho precisa desviar das câmeras, que ficam em outra posição.
