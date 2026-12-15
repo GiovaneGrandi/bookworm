@@ -475,3 +475,22 @@ A escolha da Escrivaninha não adota nada de A nem de C. As ideias abaixo foram 
 ### 9.7 O que a Escrivaninha ainda não resolve
 
 São os riscos registrados pela própria direção, mais o que §10 de `design-system.md` já tinha apontado quando adiou "a mesa como navegação". Ver `Q-DV.11` a `Q-DV.16` em §7.
+
+### 9.8 A mesa no dobrável aberto (Galaxy Z Fold 8, "passaporte")
+
+**Decisão de 15/12/2026, ainda não implementada.** É o desenho desejado para o dobrável de tela interna 4:3, a executar no futuro. Medidas de referência, as do emulador: **1024 × 768 dp** aberto, **480 × 768 dp** fechado. Hoje a prancha de 390 × 836 encolhe até caber na altura e ocupa cerca de um terço da largura aberta. Protótipo navegável: [`fold8-passaporte.html`](../mockups/ideacao/fold8-passaporte.html), arranjo "Livro na dobra". Os arranjos "Duas metades" e "Mesa e folha", no mesmo arquivo, ficam só como comparação.
+
+- `RN-DV.12` **Aberto, o livro da mesa fica sobre a dobra.** O livro em leitura fica grande no centro, reto, com a lombada na dobradiça. Jardim, Biblioteca e Ajustes ficam à esquerda; Desempenho, Importar e a luminária, à direita. Regras:
+  - **Trocar de livro** é arrastar o livro aberto para os lados ou tocar numa capa vizinha. As vizinhas aparecem fechadas na borda de baixo: a anterior à esquerda, a próxima à direita. O livro aberto se fecha e vai para a borda, e a capa escolhida se abre na dobra. Os marcadores de fita dizem quantos são e qual está aberto (`RN-DV.4`).
+  - **Tocar no livro abre o leitor em duas páginas**, com a lombada no mesmo lugar.
+- `RN-DV.13` **Importar e Ajustes abrem em meia tela.** A folha entra pela metade direita. A mesa se junta na metade esquerda, no mesmo arranjo do aparelho fechado, e continua funcionando. Fecha-se no × ou tocando no feltro. Essas duas telas não têm barra de navegação, porque a mesa está à vista.
+  - **Importar em repouso só convida a escolher um arquivo.** O livro recebido aparece depois da escolha, até a leitora decidir o que fazer com ele. Fechar a folha antes disso deixa o livro na biblioteca, e a tela reabre em repouso: nunca mostra o último livro importado.
+  - **Ajustes é uma lista que rola, em grupos**, com a chave riscada que o app já usa (o quadrado que recebe um ×). Precisa aguentar crescer. A placa da mesa é a porta e mostra só as duas chaves da sessão, que se movem junto com a lista. Os grupos marcados "exemplo" no protótipo não são inventário decidido.
+- `RN-DV.14` **As demais telas usam as duas metades**, cada uma uma folha de 2:3. Uma faixa de 24 dp no centro fica livre de texto e de toque; só o livro aberto mora nela.
+  - **Leitor:** duas páginas, como um livro aberto. O que se abre durante a leitura (ajustes de leitura, busca, sumário, grifos) pousa na página da direita, e a da esquerda continua visível. Dicionário, nota e tradução pousam na página oposta à palavra.
+  - **Estante:** quatro capas por prateleira em cada metade, e o fichário abre na metade direita.
+  - **Ficha do livro, fim da sessão, Jardim e Meu desempenho:** tela cheia, uma folha em cada metade, com a barra de navegação no rodapé.
+- `RN-DV.15` **Quem decide o arranjo é a janela, não o modelo do aparelho.** Com 840 dp *(a validar)* ou mais de largura e a janela deitada, valem as duas metades. Abaixo disso, ou com o aparelho aberto em pé, vale uma folha só, e a mesa usa o arranjo do aparelho fechado. Fechar ou abrir o aparelho mantém o livro na mesma linha e a mesma tela aberta.
+- `RN-DV.16` **Fechado, o passaporte tem composição própria.** A tela 10:16 é mais larga e mais baixa que a do celular comum. O livro usa quase toda a largura e os quatro objetos ficam numa fileira só, perto do polegar.
+
+Os outros formatos de dobrável (tela interna quase quadrada, como a do Fold 8 Ultra, e os do tipo flip) não entram nesta decisão.
