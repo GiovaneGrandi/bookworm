@@ -200,7 +200,7 @@ describe('Importação · só o arquivo da leitora, sem acervo de domínio públ
   });
 
   it('a tela de importação e o menu da mesa não oferecem o acervo', () => {
-    for (const arquivo of ['app/bandeja.tsx', 'app/index.tsx']) {
+    for (const arquivo of ['app/bandeja.tsx', 'src/componentes/mesa/BwMesa.tsx']) {
       const fonte = readFileSync(join(__dirname, '..', arquivo), 'utf-8');
       expect(fonte).not.toMatch(/dom[ií]nio p[uú]blico|ACERVO|importarDoAcervo/);
     }
@@ -225,7 +225,7 @@ describe('Importação · depois de chegar, abrir agora ou deixar para depois', 
 
 describe('Leituras atuais · o livro aberto sem querer sai sem fingir uma pausa', () => {
   it('a estante e a mesa oferecem "Remover das leituras atuais" ao lado de "Pôr em pausa"', () => {
-    for (const arquivo of ['app/gaveta.tsx', 'app/index.tsx']) {
+    for (const arquivo of ['app/gaveta.tsx', 'src/componentes/mesa/BwMesa.tsx']) {
       const fonte = readFileSync(join(__dirname, '..', arquivo), 'utf-8');
       expect(fonte).toMatch(/rotulo: 'Remover das leituras atuais'/);
       expect(fonte).toMatch(/removerDasLeiturasAtuais\(/);

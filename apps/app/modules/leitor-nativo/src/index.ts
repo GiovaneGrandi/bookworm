@@ -79,10 +79,12 @@ const PALAVRA_NO_PONTO = `
   s.addRange(r);
   return t.slice(a, b);`;
 
-// A distância, em dp, do ponto até o fim da seleção.
+// A distância, em dp, do ponto até o meio da seleção, na largura, e até o fim dela, na altura.
 const FIM_DA_SELECAO = `
   var s = getSelection();
-  return s.rangeCount ? String(s.getRangeAt(0).getBoundingClientRect().bottom - y) : '';`;
+  if (!s.rangeCount) return '';
+  var r = s.getRangeAt(0).getBoundingClientRect();
+  return (r.left + r.width / 2 - x) + '|' + (r.bottom - y);`;
 
 type Ponto = { x: number; y: number };
 
@@ -96,11 +98,14 @@ export async function selecionarPalavraNoPonto({ x, y }: Ponto): Promise<string>
   return (await nativo?.perguntarNoPonto(x, y, PALAVRA_NO_PONTO).catch(() => '')) ?? '';
 }
 
-/** Onde a seleção acaba na tela (dp); `ponto` é qualquer lugar da página. */
-export async function fundoDaSelecao(ponto: Ponto): Promise<number | undefined> {
+/** O meio e o fim da seleção na tela (dp); `ponto` é qualquer lugar da página. */
+export async function lugarDaSelecao(
+  ponto: Ponto
+): Promise<{ x: number; fundo: number } | undefined> {
   const d =
     (await nativo?.perguntarNoPonto(ponto.x, ponto.y, FIM_DA_SELECAO).catch(() => '')) ?? '';
-  return d ? ponto.y + Number(d) : undefined;
+  const [dx, dy] = d.split('|').map(Number);
+  return d ? { x: ponto.x + (dx ?? 0), fundo: ponto.y + (dy ?? 0) } : undefined;
 }
 
 export function soltarSelecao(): void {

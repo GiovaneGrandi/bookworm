@@ -1,10 +1,10 @@
 import { Text, View } from 'react-native';
 import { StyleSheet } from 'react-native-unistyles';
+import { CAPA } from '../../mesa';
 import { tipoMiniatura } from '../../tema/tipografia';
 
 // O segundo livro em leitura, fechado (mockup B, `.o-medico`): capa de couro com lombada escura
 // e filete dourado em volta do título.
-export const CAPA = { largura: 118, altura: 150 } as const;
 
 /** Nome de arquivo ("capitulo-teste") pode quebrar depois do hífen, não no meio da palavra. */
 const quebravel = (titulo: string) => titulo.replace(/([-_.])/g, '$1​');

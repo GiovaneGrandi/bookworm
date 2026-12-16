@@ -1,5 +1,6 @@
-import { Pressable, Text, View, type ViewStyle } from 'react-native';
+import { Pressable, Text, View } from 'react-native';
 import { StyleSheet } from 'react-native-unistyles';
+import type { Lugar } from '../../mesa';
 import { ALVO_MINIMO, type Giro, giro, raio } from '../../tema/geometria';
 import { tipo } from '../../tema/tipografia';
 import { BwEtiqueta } from '../BwEtiqueta';
@@ -10,12 +11,8 @@ type Props = {
   /** O que a função vai ser, para o leitor de tela. */
   descricao: string;
   forma: 'circulo' | 'retangulo';
-  posicao: ViewStyle;
-  largura: number;
-  altura: number;
+  lugar: Lugar;
   camada: number;
-  rotacao?: string;
-  etiquetaEm: ViewStyle;
   rotacaoEtiqueta?: Giro | string;
   /** Quando já há uma tela, mesmo provisória, o lugar a abre (os Ajustes da sessão). */
   onTocar?: () => void;
@@ -29,12 +26,8 @@ export function BwLugarReservado({
   etiqueta,
   descricao,
   forma,
-  posicao,
-  largura,
-  altura,
+  lugar,
   camada,
-  rotacao = '0deg',
-  etiquetaEm,
   rotacaoEtiqueta,
   onTocar,
 }: Props) {
@@ -47,15 +40,21 @@ export function BwLugarReservado({
       accessibilityState={{ disabled: !onTocar }}
       style={[
         estilos.lugar,
-        posicao,
-        { width: largura, height: altura, minHeight: ALVO_MINIMO, zIndex: camada },
+        {
+          left: lugar.left,
+          top: lugar.top,
+          width: lugar.largura,
+          height: lugar.altura,
+          minHeight: ALVO_MINIMO,
+          zIndex: camada,
+        },
       ]}
     >
-      <View style={[estilos.giro, { transform: [{ rotate: rotacao }] }]}>
+      <View style={[estilos.giro, { transform: [{ rotate: lugar.rotacao }] }]}>
         <View style={[estilos.contorno, forma === 'circulo' && estilos.circulo]}>
           <Text style={estilos.lapis}>{onTocar ? 'abrir' : 'em breve'}</Text>
         </View>
-        <View style={[estilos.etiqueta, etiquetaEm]}>
+        <View style={[estilos.etiqueta, lugar.etiquetaEm]}>
           <BwEtiqueta rotacao={rotacaoEtiqueta}>{etiqueta}</BwEtiqueta>
         </View>
       </View>

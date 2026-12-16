@@ -8,18 +8,18 @@ import {
   Rect,
   vec,
 } from '@shopify/react-native-skia';
-import { useEffect } from 'react';
+import { useEffect, useMemo } from 'react';
 import Animated, { useAnimatedStyle, useSharedValue, withTiming } from 'react-native-reanimated';
 import { StyleSheet, useUnistyles } from 'react-native-unistyles';
-import { COMPOSICAO } from '../../mesa';
+import type { Composicao } from '../../mesa';
 import { corDaPoca, rgbaCss } from '../../tema/luz';
 import { TROCA_DE_LUZ_MS } from './BwFeltro';
 
 // A luz da luminária acesa (v2): uma penumbra em volta, por baixo do livro aberto, e por cima
-// dele o feixe que sai da luminária e a poça de luz, em "screen". Tudo nas coordenadas da prancha
-// de 390 × 836 (COMPOSICAO), como `.penumbra`, `.feixe` e `.poca` do mockup.
+// dele o feixe que sai da luminária e a poça de luz, em "screen". Tudo nas coordenadas da
+// composição da mesa, que diz onde cai cada um (COMPOSICOES.*.luz).
 
-type Props = { acesa: boolean };
+type Props = { composicao: Composicao; acesa: boolean };
 
 function useAcender(acesa: boolean) {
   const luz = useSharedValue(acesa ? 1 : 0);
@@ -29,33 +29,27 @@ function useAcender(acesa: boolean) {
   return useAnimatedStyle(() => ({ opacity: luz.value }));
 }
 
-/** Folga em volta da prancha, para a penumbra cobrir a mesa toda quando a prancha encolhe. */
-const FOLGA = 400;
-// `inset:-40px` com `ellipse 46% 32% at 50% 38%`.
-const CAIXA = { x: -40, y: -40, w: COMPOSICAO.largura + 80, h: COMPOSICAO.altura + 80 };
-const PENUMBRA = {
-  c: vec(FOLGA + CAIXA.x + CAIXA.w * 0.5, FOLGA + CAIXA.y + CAIXA.h * 0.38),
-  rx: CAIXA.w * 0.46,
-  ry: CAIXA.h * 0.32,
-};
-
-export function BwPenumbra({ acesa }: Props) {
+export function BwPenumbra({ composicao, acesa }: Props) {
   const { theme } = useUnistyles();
   const estilo = useAcender(acesa);
+  const { folga, penumbra } = composicao.luz;
+  const caixa = {
+    width: composicao.largura + 2 * folga,
+    height: composicao.altura + 2 * folga,
+  };
+  const centro = vec(folga + penumbra.cx, folga + penumbra.cy);
   return (
-    <Animated.View pointerEvents="none" style={[estilos.penumbra, estilo]}>
+    <Animated.View
+      pointerEvents="none"
+      style={[estilos.penumbra, { left: -folga, top: -folga, ...caixa }, estilo]}
+    >
       <Canvas style={estilos.tela}>
-        <Rect
-          x={0}
-          y={0}
-          width={COMPOSICAO.largura + 2 * FOLGA}
-          height={COMPOSICAO.altura + 2 * FOLGA}
-        >
+        <Rect x={0} y={0} {...caixa}>
           <RadialGradient
-            c={PENUMBRA.c}
-            r={PENUMBRA.rx}
-            origin={PENUMBRA.c}
-            transform={[{ scaleY: PENUMBRA.ry / PENUMBRA.rx }]}
+            c={centro}
+            r={penumbra.rx}
+            origin={centro}
+            transform={[{ scaleY: penumbra.ry / penumbra.rx }]}
             colors={theme.luz.penumbra.map(([cor]) => cor)}
             positions={theme.luz.penumbra.map(([, p]) => p)}
           />
@@ -65,50 +59,66 @@ export function BwPenumbra({ acesa }: Props) {
   );
 }
 
-// O feixe: caixa de 420 × 440 a (direita 8, topo 4), recortada no polígono do mockup, com o
-// gradiente `ellipse 75% 42% at 52% 48%` e desfoque de 16 px.
-const TELA_DA_LUZ = { x: -90, y: -50, w: 520, h: 620 };
-const FEIXE = { x: COMPOSICAO.largura - 8 - 420, y: 4, w: 420, h: 440 };
-const pt = (fx: number, fy: number) =>
-  `${FEIXE.x + FEIXE.w * fx - TELA_DA_LUZ.x} ${FEIXE.y + FEIXE.h * fy - TELA_DA_LUZ.y}`;
-const RECORTE_DO_FEIXE = `M${pt(0.92, 0)} L${pt(1, 0.1)} L${pt(0.42, 1)} L${pt(0, 0.56)} Z`;
-const CENTRO_DO_FEIXE = vec(
-  FEIXE.x + FEIXE.w * 0.52 - TELA_DA_LUZ.x,
-  FEIXE.y + FEIXE.h * 0.48 - TELA_DA_LUZ.y
-);
-// A poça: elipse de 450 × 440 a (-30, 76), `closest-side`, apagando em 74%.
-const POCA = { x: -30 - TELA_DA_LUZ.x, y: 76 - TELA_DA_LUZ.y, w: 450, h: 440 };
-const CENTRO_DA_POCA = vec(POCA.x + POCA.w / 2, POCA.y + POCA.h / 2);
+/** Folga da tela de Skia em volta do feixe e da poça, para o desfoque. */
+const FOLGA_DO_DESFOQUE = 54;
+
+/**
+ * O feixe e a poça na tela de Skia deles. O feixe é uma caixa recortada no polígono do mockup, com
+ * o gradiente `ellipse 75% 42% at 52% 48%`; a poça, uma elipse `closest-side`, apagando em 74%.
+ */
+function desenhoDaLuz({ feixe, poca }: Composicao['luz']) {
+  const tela = {
+    x: Math.min(feixe.x, poca.x) - FOLGA_DO_DESFOQUE,
+    y: Math.min(feixe.y, poca.y) - FOLGA_DO_DESFOQUE,
+  };
+  const f = { ...feixe, x: feixe.x - tela.x, y: feixe.y - tela.y };
+  const p = { ...poca, x: poca.x - tela.x, y: poca.y - tela.y };
+  const pt = (fx: number, fy: number) => `${f.x + f.w * fx} ${f.y + f.h * fy}`;
+  return {
+    tela: {
+      left: tela.x,
+      top: tela.y,
+      width: Math.max(f.x + f.w, p.x + p.w) + FOLGA_DO_DESFOQUE,
+      height: Math.max(f.y + f.h, p.y + p.h) + FOLGA_DO_DESFOQUE,
+    },
+    feixe: f,
+    recorteDoFeixe: `M${pt(0.92, 0)} L${pt(1, 0.1)} L${pt(0.42, 1)} L${pt(0, 0.56)} Z`,
+    centroDoFeixe: vec(f.x + f.w * 0.52, f.y + f.h * 0.48),
+    poca: p,
+    centroDaPoca: vec(p.x + p.w / 2, p.y + p.h / 2),
+  };
+}
 
 type PropsDoFeixe = Props & { temperatura: number };
 
-export function BwFeixe({ acesa, temperatura }: PropsDoFeixe) {
+export function BwFeixe({ composicao, acesa, temperatura }: PropsDoFeixe) {
+  const d = useMemo(() => desenhoDaLuz(composicao.luz), [composicao]);
   const estilo = useAcender(acesa);
   const cor = corDaPoca(temperatura);
   const cores = [rgbaCss(cor), rgbaCss({ ...cor, a: 0 })];
 
   return (
-    <Animated.View pointerEvents="none" style={[estilos.feixe, estilo]}>
+    <Animated.View pointerEvents="none" style={[estilos.feixe, d.tela, estilo]}>
       <Canvas style={estilos.tela}>
         <Group opacity={0.92}>
-          <Path path={RECORTE_DO_FEIXE}>
+          <Path path={d.recorteDoFeixe}>
             <RadialGradient
-              c={CENTRO_DO_FEIXE}
-              r={FEIXE.w * 0.75}
-              origin={CENTRO_DO_FEIXE}
-              transform={[{ scaleY: (FEIXE.h * 0.42) / (FEIXE.w * 0.75) }]}
+              c={d.centroDoFeixe}
+              r={d.feixe.w * 0.75}
+              origin={d.centroDoFeixe}
+              transform={[{ scaleY: (d.feixe.h * 0.42) / (d.feixe.w * 0.75) }]}
               colors={cores}
               positions={[0, 0.72]}
             />
             <Blur blur={16} />
           </Path>
         </Group>
-        <Oval x={POCA.x} y={POCA.y} width={POCA.w} height={POCA.h}>
+        <Oval x={d.poca.x} y={d.poca.y} width={d.poca.w} height={d.poca.h}>
           <RadialGradient
-            c={CENTRO_DA_POCA}
-            r={POCA.w / 2}
-            origin={CENTRO_DA_POCA}
-            transform={[{ scaleY: POCA.h / POCA.w }]}
+            c={d.centroDaPoca}
+            r={d.poca.w / 2}
+            origin={d.centroDaPoca}
+            transform={[{ scaleY: d.poca.h / d.poca.w }]}
             colors={cores}
             positions={[0, 0.74]}
           />
@@ -125,18 +135,10 @@ export const CAMADA_DO_FEIXE = 11;
 const estilos = StyleSheet.create({
   penumbra: {
     position: 'absolute',
-    left: -FOLGA,
-    top: -FOLGA,
-    width: COMPOSICAO.largura + 2 * FOLGA,
-    height: COMPOSICAO.altura + 2 * FOLGA,
     zIndex: CAMADA_DA_PENUMBRA,
   },
   feixe: {
     position: 'absolute',
-    left: TELA_DA_LUZ.x,
-    top: TELA_DA_LUZ.y,
-    width: TELA_DA_LUZ.w,
-    height: TELA_DA_LUZ.h,
     zIndex: CAMADA_DO_FEIXE,
     mixBlendMode: 'screen',
   },

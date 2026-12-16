@@ -1,5 +1,5 @@
 import { useState } from 'react';
-import { Pressable, Text, TextInput, useWindowDimensions, View } from 'react-native';
+import { Pressable, Text, TextInput, View } from 'react-native';
 import { StyleSheet, useUnistyles } from 'react-native-unistyles';
 import type { MudancaNaFicha } from '../../dados/ficha';
 import type { Ficha, Obra } from '../../dados/schema';
@@ -8,6 +8,7 @@ import { ALVO_MINIMO, giro } from '../../tema/geometria';
 import { tipo } from '../../tema/tipografia';
 import { BwBotao } from '../BwBotao';
 import { BwIcone } from '../BwIcone';
+import { useMetades } from '../useMetades';
 
 /**
  * A primeira impressão, numa carta para o fim do livro: escreve-se e lacra-se no envelope, e ela
@@ -26,7 +27,8 @@ export function BwCarta({
 }) {
   const { theme } = useUnistyles();
   // A tela menos a margem da mesa e a do cartão, dos dois lados: os triângulos pedem pixels.
-  const largura = useWindowDimensions().width - 4 * theme.esp[5];
+  const { largura: janela, metades } = useMetades();
+  const largura = (metades ? janela / 2 : janela) - 4 * theme.esp[5];
   // O texto de antes, enquanto ela escreve: "Agora não" volta para ele.
   const [antes, setAntes] = useState<string | null>(null);
   const { kicker, titulo, convite } = textosDaCarta(obra.estado, obra.progresso);

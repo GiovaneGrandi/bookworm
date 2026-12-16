@@ -5,10 +5,13 @@ import type { Obra } from '../../dados/schema';
 import { capaParaMostrar, corDaCapa, marcaDaCapa, rotuloDaCapa } from '../../estante';
 import { ALVO_MINIMO, espelhar, giro } from '../../tema/geometria';
 import { tipo, tipoMiniatura } from '../../tema/tipografia';
+import { useMetades } from '../useMetades';
 
-export const POR_PRATELEIRA = 3;
+const POR_PRATELEIRA = 3;
+/** Com o aparelho aberto, uma prateleira de quatro capas em cada metade (RN-DV.14). */
+const POR_METADE = 4;
 /** Os lugares vazios da última prateleira, para as capas não esticarem. */
-const VAOS = ['vao-1', 'vao-2'] as const;
+const VAOS = ['vao-1', 'vao-2', 'vao-3', 'vao-4'] as const;
 /** Antes de medir a fileira, quem cai começa bem acima, fora de vista. */
 const QUEDA_SEM_MEDIDA = 2000;
 /** Folga acima do alto da estante, para a capa começar inteira fora de vista. */
@@ -16,7 +19,8 @@ const FOLGA_DA_QUEDA = 54;
 
 /**
  * As prateleiras presas na parede (direção B): três capas de frente por prateleira, cada fileira
- * apoiada numa tábua de madeira. Quem desenha a capa é quem chama.
+ * apoiada numa tábua de madeira. Com o aparelho aberto são duas prateleiras de quatro por fileira, uma
+ * de cada lado da dobra. Quem desenha a capa é quem chama.
  */
 export function BwPrateleiras({
   obras,
@@ -28,8 +32,11 @@ export function BwPrateleiras({
 }) {
   const [fundos, setFundos] = useState<Record<string, number>>({});
   const fileiras: Obra[][] = [];
-  for (let i = 0; i < obras.length; i += POR_PRATELEIRA) {
-    fileiras.push(obras.slice(i, i + POR_PRATELEIRA));
+  const { metades } = useMetades();
+  const porTabua = metades ? POR_METADE : POR_PRATELEIRA;
+  const porFileira = metades ? 2 * POR_METADE : POR_PRATELEIRA;
+  for (let i = 0; i < obras.length; i += porFileira) {
+    fileiras.push(obras.slice(i, i + porFileira));
   }
   return (
     <View style={estilos.prateleiras}>
@@ -44,17 +51,26 @@ export function BwPrateleiras({
               setFundos((f) => (f[chave] === fundo ? f : { ...f, [chave]: fundo }));
             }}
           >
-            <View style={estilos.fileira}>
-              {livros.map((o) => (
-                <View key={o.id} style={estilos.lugar}>
-                  {capa(o, queda)}
-                </View>
-              ))}
-              {VAOS.slice(0, POR_PRATELEIRA - livros.length).map((v) => (
-                <View key={v} style={estilos.lugar} />
-              ))}
+            <View style={estilos.tabuas}>
+              {(metades ? [0, POR_METADE] : [0]).map((de) => {
+                const naTabua = livros.slice(de, de + porTabua);
+                return (
+                  <View key={de} style={estilos.prateleira}>
+                    <View style={estilos.fileira}>
+                      {naTabua.map((o) => (
+                        <View key={o.id} style={estilos.lugar}>
+                          {capa(o, queda)}
+                        </View>
+                      ))}
+                      {VAOS.slice(0, porTabua - naTabua.length).map((v) => (
+                        <View key={v} style={estilos.lugar} />
+                      ))}
+                    </View>
+                    <View style={estilos.tabua} />
+                  </View>
+                );
+              })}
             </View>
-            <View style={estilos.tabua} />
           </View>
         );
       })}
@@ -183,6 +199,9 @@ const estilos = StyleSheet.create((theme) => ({
   prateleiras: {
     gap: theme.esp[7],
   },
+  // O vão entre as duas tábuas passa da faixa livre da dobra (FAIXA_DA_DOBRA).
+  tabuas: { flexDirection: 'row', alignItems: 'flex-end', gap: theme.esp[6] },
+  prateleira: { flex: 1 },
   fileira: {
     zIndex: 2,
     flexDirection: 'row',
