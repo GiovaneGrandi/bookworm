@@ -1,4 +1,4 @@
-import { type IndiceEpub, normalizarHref } from '../indice/epub';
+import { ancoraDoHref, chaveDaAncora, type IndiceEpub, normalizarHref } from '../indice/epub';
 import { posicaoEmCaracteres } from '../indice/posicao';
 import { PAGINA_CANONICA_CARACTERES, paginaCanonica, totalDePaginas } from './pagina';
 
@@ -86,6 +86,21 @@ export interface ItemDoSumario {
   posicao: number | null;
 }
 
+/** A árvore do sumário em lista, na ordem do livro, cada entrada com a profundidade dela. */
+export function achatarSumario(
+  entradas: readonly EntradaDoSumario[]
+): { e: EntradaDoSumario; nivel: number }[] {
+  const achatadas: { e: EntradaDoSumario; nivel: number }[] = [];
+  const achatar = (lista: readonly EntradaDoSumario[], nivel: number) => {
+    for (const e of lista) {
+      achatadas.push({ e, nivel });
+      achatar(e.children ?? [], nivel + 1);
+    }
+  };
+  achatar(entradas, 0);
+  return achatadas;
+}
+
 /**
  * O sumário achatado, na ordem do livro, cada entrada com a página em que começa. O índice de
  * caracteres não desce abaixo do arquivo; uma entrada que aponta para o meio dele
@@ -98,24 +113,17 @@ export function sumarioComPaginas(
   indice: IndicePosicional,
   ancoras: Readonly<Record<string, number>> = {}
 ): ItemDoSumario[] {
-  const achatadas: { e: EntradaDoSumario; nivel: number }[] = [];
-  const achatar = (lista: readonly EntradaDoSumario[], nivel: number) => {
-    for (const e of lista) {
-      achatadas.push({ e, nivel });
-      achatar(e.children ?? [], nivel + 1);
-    }
-  };
-  achatar(entradas, 0);
+  const achatadas = achatarSumario(entradas);
   const porArquivo = new Map<string, number>();
   for (const { e } of achatadas) {
     const arquivo = normalizarHref(e.href);
     porArquivo.set(arquivo, (porArquivo.get(arquivo) ?? 0) + 1);
   }
   return achatadas.map(({ e, nivel }) => {
-    const [arquivo = '', id] = e.href.split('#');
-    const dentro = id === undefined ? undefined : ancoras[`${normalizarHref(arquivo)}#${id}`];
+    const ancora = ancoraDoHref(e.href);
+    const dentro = ancora ? ancoras[chaveDaAncora(ancora)] : undefined;
     const inicio = posicaoEmCaracteres(indice, e.href, 0);
-    const noMeio = id !== undefined && (porArquivo.get(normalizarHref(e.href)) ?? 0) > 1;
+    const noMeio = e.href.includes('#') && (porArquivo.get(normalizarHref(e.href)) ?? 0) > 1;
     const posicao =
       dentro !== undefined && inicio !== null ? inicio + dentro : noMeio ? null : inicio;
     return {
@@ -177,6 +185,11 @@ export type Consulta<L> = { marcador: L; viradas: number } | null;
 /** Um salto (busca, sumário, página, grifo). Saltos seguidos guardam o marcador do primeiro. */
 export function saltar<L>(consulta: Consulta<L>, ondeLia: L): Consulta<L> {
   return { marcador: consulta ? consulta.marcador : ondeLia, viradas: 0 };
+}
+
+/** Onde ela está lendo: numa consulta, o marcador; fora dela, onde a página está (RN-02.9a). */
+export function ondeEstaLendo<L>(consulta: Consulta<L>, posicao: L): L {
+  return consulta ? consulta.marcador : posicao;
 }
 
 /**

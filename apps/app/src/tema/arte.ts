@@ -1,3 +1,4 @@
+import type { NomeDeCorDeCapa } from '@bookworm/core';
 import { pigmento } from './pigmentos';
 import { comAlfa } from './semantico';
 
@@ -8,6 +9,8 @@ import { comAlfa } from './semantico';
 export const arte = {
   /** O véu do menu rápido (v2): escurece a mesa por trás da ficha. */
   veu: comAlfa('#0a0c0b', 0.5),
+  /** O véu do cartão ao fim da sessão (RN-03.33): a página some atrás da mesa. */
+  veuDaSessao: comAlfa(pigmento.mesa, 0.86),
   livro: {
     /** Pauta das páginas em miniatura: um traço de 1 px a cada 9 px. */
     linha: comAlfa(pigmento.tinta, 0.26),
@@ -48,6 +51,20 @@ export const arte = {
   carrossel: {
     atual: '#e2c06a',
     apagado: 'rgba(232,220,196,0.3)',
+  },
+  /** Os Ajustes na mesa: uma placa de baquelite com as duas chaves da sessão (rodada de 13/12). */
+  placa: {
+    baquelite: ['#6a352d', '#4a2420'] as [string, string],
+    aresta: '#2c1512',
+    brilho: comAlfa('#9a5a4c', 0.6),
+    parafuso: '#c9a650',
+    fenda: '#7d6228',
+    base: '#8d877a',
+    poco: '#6d685d',
+    alavanca: '#efe6d2',
+    tira: '#efe6d2',
+    lapis: '#5f5949',
+    sombra: [comAlfa('#000000', 0.55), comAlfa('#000000', 0)] as [string, string],
   },
   /** A biblioteca na mesa: três lombadas em pé, cada uma com uma faixa (rodada de ícones, 22/11). */
   lombadas: {
@@ -186,6 +203,6 @@ export const arte = {
       marfim: { fundo: '#e8dcc4', tinta: pigmento.tinta },
       cafe: { fundo: '#553a23', tinta: pigmento.papel },
       grafite: { fundo: '#3b3a36', tinta: pigmento.papel },
-    },
+    } satisfies Record<NomeDeCorDeCapa, { fundo: string; tinta: string }>,
   },
 } as const;

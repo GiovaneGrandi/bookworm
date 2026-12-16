@@ -1,14 +1,13 @@
 import {
   type Alinhamento,
   AVISO_DA_ROLAGEM,
-  aplicar,
   type Margem,
   type PreferenciasLeitura,
 } from '@bookworm/core';
 import { Text, View } from 'react-native';
 import { StyleSheet } from 'react-native-unistyles';
 import { tipo } from '../../tema/tipografia';
-import { Chave, Opcoes } from './pecas';
+import { Chave, mudancaDe, Opcoes } from './pecas';
 
 type Props = {
   preferencias: PreferenciasLeitura;
@@ -39,7 +38,7 @@ function Prova({ recuo, larguras }: { recuo: number; larguras: readonly number[]
 
 /** Ficha III, em cima: margens, alinhamento, o que aparece no pé e a vibração. */
 export function FichaPagina({ preferencias: p, onMudar }: Props) {
-  const mudar = (m: Partial<PreferenciasLeitura>) => onMudar(aplicar(p, m));
+  const mudar = mudancaDe(p, onMudar);
   return (
     <>
       <Opcoes
@@ -91,7 +90,7 @@ export function FichaPagina({ preferencias: p, onMudar }: Props) {
 
 /** Ficha III, embaixo: parágrafos, como a folha passa, e o que o aparelho faz. */
 export function FichaPaginaMais({ preferencias: p, onMudar }: Props) {
-  const mudar = (m: Partial<PreferenciasLeitura>) => onMudar(aplicar(p, m));
+  const mudar = mudancaDe(p, onMudar);
   return (
     <>
       <Opcoes

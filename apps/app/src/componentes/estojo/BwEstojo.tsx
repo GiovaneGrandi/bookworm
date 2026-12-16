@@ -13,7 +13,7 @@ import type { Destaque } from '../../dados/schema';
 import { type EstojoAberto, type FolhaDoEstojo, NOME_DO_MARCADOR } from '../../estojo';
 import { ALVO_MINIMO } from '../../tema/geometria';
 import { tipo } from '../../tema/tipografia';
-import { BwIcone } from '../ficha/BwIcone';
+import { BwIcone } from '../BwIcone';
 import { useAlturaDoTeclado } from '../useAlturaDoTeclado';
 import { BotaoFechar } from './BwFolhaDoEstojo';
 import { CANETA, DesenhoDaFerramenta, type Ferramenta, MarcaTexto } from './desenhos';
@@ -41,6 +41,8 @@ type Props = {
   onApagar: () => void;
   onEntendiGuia: () => void;
   onFechar: () => void;
+  /** Cada tecla na nota: escrever é estar lendo (RN-03.10). */
+  onDigitar?: () => void;
 };
 
 /**
@@ -102,6 +104,7 @@ export function BwEstojo(props: Props) {
           superficie={superficie}
           onFechar={onFechar}
           onGuardar={props.onEscreverNota}
+          onDigitar={props.onDigitar}
           onApagar={grifo ? props.onApagar : undefined}
         />
       )}

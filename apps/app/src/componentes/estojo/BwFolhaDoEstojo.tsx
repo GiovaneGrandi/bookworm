@@ -3,7 +3,7 @@ import { Pressable, Text, View } from 'react-native';
 import { StyleSheet, useUnistyles } from 'react-native-unistyles';
 import { ALVO_MINIMO } from '../../tema/geometria';
 import { tipo } from '../../tema/tipografia';
-import { BwIcone } from '../ficha/BwIcone';
+import { BwIcone } from '../BwIcone';
 
 /** A superfície das folhas do estojo: papel de dia, carvão nos temas escuros. */
 export type SuperficieDoEstojo = 'papel' | 'carvao';

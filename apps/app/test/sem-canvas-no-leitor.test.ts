@@ -15,7 +15,7 @@ const NO_LEITOR = [
   'src/componentes/BwAncora.tsx',
   'src/componentes/estojo/BwEstojo.tsx',
   'src/componentes/estojo/desenhos.tsx',
-  'src/componentes/ficha/BwIcone.tsx',
+  'src/componentes/BwIcone.tsx',
   'src/componentes/BwIconesDoLeitor.tsx',
   'src/componentes/painel/FichaLuz.tsx',
   'src/componentes/painel/FichaLetra.tsx',

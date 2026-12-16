@@ -1,6 +1,7 @@
 import { explicarSemEstudo, nomeDoIdioma, outraOrigem } from '@bookworm/core';
 import { Pressable, Text, View } from 'react-native';
 import { StyleSheet } from 'react-native-unistyles';
+import { capitalizar } from '../../formatar';
 import { ALVO_MINIMO } from '../../tema/geometria';
 import { tipo } from '../../tema/tipografia';
 import { BwBotao } from '../BwBotao';
@@ -13,10 +14,7 @@ type Props = {
   idiomaDoLivro: string;
 };
 
-const nome = (idioma: string) => {
-  const n = nomeDoIdioma(idioma);
-  return n.charAt(0).toUpperCase() + n.slice(1);
-};
+const nome = (idioma: string) => capitalizar(nomeDoIdioma(idioma));
 
 /**
  * O modo estudo no alto da ficha Página (RN-02.29): vale só para este livro. A chave, o idioma

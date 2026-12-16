@@ -1,5 +1,11 @@
-import { type EstadoObra, type FichaDoArquivo, type Formato, totalDePaginas } from '@bookworm/core';
-import { formatarTamanho } from './formatar';
+import {
+  type EstadoObra,
+  type FichaDoArquivo,
+  type Formato,
+  IDIOMAS_DE_TRADUCAO,
+  totalDePaginas,
+} from '@bookworm/core';
+import { formatarTamanho, MESES } from './formatar';
 
 // Os textos da ficha do livro (Info). Regra da tela: o que o arquivo não traz some, nunca vira
 // um campo vazio, e a data do arquivo nunca passa por data da obra.
@@ -11,8 +17,6 @@ export const ABAS_DA_FICHA: readonly { id: AbaDaFicha; rotulo: string }[] = [
   { id: 'grifos', rotulo: 'Grifos' },
   { id: 'impressoes', rotulo: 'Impressões' },
 ];
-
-const MESES = 'jan fev mar abr mai jun jul ago set out nov dez'.split(' ');
 
 /** "21 nov 2026", no fuso do aparelho. */
 export function dataCurta(ms: number): string {
@@ -28,15 +32,6 @@ export function dataDoArquivo(iso: string): string {
   return [mes && m[3] ? Number(m[3]) : null, mes, m[1]].filter(Boolean).join(' ');
 }
 
-const IDIOMAS: Record<string, string> = {
-  pt: 'português',
-  en: 'inglês',
-  es: 'espanhol',
-  fr: 'francês',
-  it: 'italiano',
-  de: 'alemão',
-};
-
 type ObraNaFicha = {
   formato: Formato;
   idioma: string | null;
@@ -49,7 +44,8 @@ type ObraNaFicha = {
 export function extensaoDaObra(o: ObraNaFicha): string {
   if (!o.totalCaracteres) return `${o.formato.toUpperCase()}, ${formatarTamanho(o.tamanho)}`;
   const n = totalDePaginas(o.totalCaracteres);
-  const idioma = IDIOMAS[(o.idioma ?? '').slice(0, 2).toLowerCase()];
+  const codigo = (o.idioma ?? '').slice(0, 2).toLowerCase();
+  const idioma = IDIOMAS_DE_TRADUCAO.find((i) => i.codigo === codigo)?.nome;
   return `${n} ${n === 1 ? 'página' : 'páginas'}${idioma ? `, em ${idioma}` : ''}`;
 }
 

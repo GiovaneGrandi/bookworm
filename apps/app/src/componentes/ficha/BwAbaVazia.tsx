@@ -3,14 +3,14 @@ import { StyleSheet, useUnistyles } from 'react-native-unistyles';
 import { espelhar, giro } from '../../tema/geometria';
 import type { NomeSuperficie } from '../../tema/superficies';
 import { tipo } from '../../tema/tipografia';
-import { BwIcone } from './BwIcone';
+import { BwIcone } from '../BwIcone';
 
 const TEXTOS = {
   leituras: {
     kicker: 'Leituras',
-    titulo: 'Um cartão em branco',
+    titulo: 'Nenhuma leitura ainda',
     texto:
-      'Por enquanto, não dá para comentar ao fim de uma leitura. Quando der, os comentários ficam neste cartão.',
+      'Cada sessão de leitura deste livro fica anotada aqui, com o tempo, as páginas e o que você comentar ao encerrar.',
   },
   grifos: {
     kicker: 'Grifos',

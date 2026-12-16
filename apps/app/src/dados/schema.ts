@@ -1,6 +1,14 @@
-import type { CorDeGrifo, CorDeParede, EstadoObra, Formato } from '@bookworm/core';
+import type {
+  CorDeGrifo,
+  CorDeParede,
+  EscolhaDeCapa,
+  EstadoObra,
+  Formato,
+  Humor,
+  MotivoDoFim,
+  NomeDeCorDeCapa,
+} from '@bookworm/core';
 import { integer, primaryKey, real, sqliteTable, text } from 'drizzle-orm/sqlite-core';
-import type { EscolhaDeCapa, NomeDeCorDeCapa } from '../estante';
 
 // Tudo local, em SQLite (Q8). A forma das tabelas acompanha `migracoes.ts`; mudar uma exige
 // uma migração nova, nunca editar uma antiga.
@@ -150,6 +158,29 @@ export const consultaDicionario = sqliteTable('consulta_dicionario', {
   consultadaEm: integer('consultada_em').notNull(),
 });
 
+/** Uma sessão de leitura (RN-03.5, RN-TEL.1), com o comentário ao fim, se houver (RN-03.33). */
+export const sessao = sqliteTable('sessao', {
+  id: text('id').primaryKey(), // ULID
+  obraId: text('obra_id')
+    .notNull()
+    .references(() => obra.id, { onDelete: 'cascade' }),
+  /** O dia, no fuso da leitora, a que ela pertence (RN-03.6). */
+  dia: text('dia').notNull(),
+  iniciadaEm: integer('iniciada_em').notNull(),
+  /** Null enquanto corre: ao reabrir o app, uma sessão sem fim é órfã. */
+  encerradaEm: integer('encerrada_em'),
+  tempoAtivoMs: integer('tempo_ativo_ms').notNull().default(0),
+  curta: integer('curta', { mode: 'boolean' }).notNull().default(true),
+  motivo: text('motivo').$type<MotivoDoFim>(),
+  /** Página canônica onde começou e onde parou (RN-03.2). */
+  paginaInicio: integer('pagina_inicio'),
+  paginaFim: integer('pagina_fim'),
+  humor: text('humor').$type<Humor>(),
+  comentario: text('comentario'),
+  comentadoEm: integer('comentado_em'),
+});
+
+export type Sessao = typeof sessao.$inferSelect;
 export type Destaque = typeof destaque.$inferSelect;
 export type ConsultaDicionario = typeof consultaDicionario.$inferSelect;
 export type Ficha = typeof ficha.$inferSelect;

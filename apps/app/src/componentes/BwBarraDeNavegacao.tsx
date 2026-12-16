@@ -28,13 +28,15 @@ type Props = {
   atual: Exclude<Tela, 'mesa'>;
   /** Como esta tela volta à mesa (a mesma saída do voltar do sistema). */
   onMesa: () => void;
+  /** O que precisa acontecer antes de trocar de tela (o leitor: o cartão da sessão, RN-03.33). */
+  antesDeIr?: (seguir: () => void) => void;
 };
 
 /**
  * A barra de navegação, estilo régua de feltro (RN-DV.11): qualquer tela a um toque. Trocar de
  * tela substitui a atual em vez de empilhar, então o voltar do sistema leva sempre à mesa.
  */
-export function BwBarraDeNavegacao({ atual, onMesa }: Props) {
+export function BwBarraDeNavegacao({ atual, onMesa, antesDeIr }: Props) {
   const router = useRouter();
   const { theme } = useUnistyles();
   const { bottom } = useSafeAreaInsets();
@@ -45,6 +47,11 @@ export function BwBarraDeNavegacao({ atual, onMesa }: Props) {
   function ir(destino: Destino) {
     if (destino === atual) return;
     if (destino === 'mesa') return onMesa();
+    if (antesDeIr) return antesDeIr(() => trocar(destino));
+    trocar(destino);
+  }
+
+  function trocar(destino: Destino) {
     // Aberta pela virada de câmera, a estante fica sobre a mesa girada em 3D. A mesa está
     // escondida, então volta de frente na hora, antes da troca: a transição nunca desenha uma
     // mesa girada por baixo da tela nova. O item Mesa continua desvirando com animação.

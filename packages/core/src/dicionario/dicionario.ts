@@ -128,6 +128,37 @@ function raizesEmIngles(palavra: string): string[] {
 
 type Linha = { palavra: string; idioma: string; terceiro: string; sentidos: string };
 
+/** Quantos blocos já abertos ficam guardados por dicionário: um toque duplo volta aos mesmos. */
+const BLOCOS_GUARDADOS = 8;
+const abertos = new WeakMap<Dicionario, Map<number, { chave: string; linha: Linha }[]>>();
+
+/** As linhas do bloco `i`, inflado e partido uma vez só, com a chave de cada uma já calculada. */
+function linhasDoBloco(dic: Dicionario, i: number, bloco: Bloco) {
+  let cache = abertos.get(dic);
+  if (!cache) {
+    cache = new Map();
+    abertos.set(dic, cache);
+  }
+  const guardado = cache.get(i);
+  if (guardado) {
+    cache.delete(i); // o mais recente vai para o fim
+    cache.set(i, guardado);
+    return guardado;
+  }
+  const linhas = strFromU8(inflateSync(dic.ler(bloco[1], bloco[2])))
+    .split('\n')
+    .map((l) => {
+      const [palavra = '', idioma = '', terceiro = '', sentidos = ''] = l.split(CAMPO);
+      return { chave: chave(palavra), linha: { palavra, idioma, terceiro, sentidos } };
+    });
+  cache.set(i, linhas);
+  if (cache.size > BLOCOS_GUARDADOS) {
+    const velho = cache.keys().next().value;
+    if (velho !== undefined) cache.delete(velho);
+  }
+  return linhas;
+}
+
 function linhasDe(dic: Dicionario, procurada: string): Linha[] {
   let a = 0;
   let b = dic.blocos.length - 1;
@@ -138,13 +169,9 @@ function linhasDe(dic: Dicionario, procurada: string): Linha[] {
   }
   const bloco = dic.blocos[a];
   if (!bloco) return [];
-  return strFromU8(inflateSync(dic.ler(bloco[1], bloco[2])))
-    .split('\n')
-    .map((l) => {
-      const [palavra = '', idioma = '', terceiro = '', sentidos = ''] = l.split(CAMPO);
-      return { palavra, idioma, terceiro, sentidos };
-    })
-    .filter((l) => chave(l.palavra) === procurada);
+  return linhasDoBloco(dic, a, bloco)
+    .filter((l) => l.chave === procurada)
+    .map((l) => l.linha);
 }
 
 /**

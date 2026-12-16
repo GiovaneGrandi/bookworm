@@ -4,7 +4,7 @@ import { StyleSheet, useUnistyles } from 'react-native-unistyles';
 import { ALVO_MINIMO } from '../../tema/geometria';
 import { tipo } from '../../tema/tipografia';
 import { BwBotao } from '../BwBotao';
-import { BwIcone } from './BwIcone';
+import { BwIcone } from '../BwIcone';
 import { BwLinhaDaFicha } from './BwLinhaDaFicha';
 
 /**

@@ -155,6 +155,27 @@ function resolver(base: string, href: string): string {
   }
 }
 
+/** O id de uma âncora (`#cap%C3%ADtulo2`) como está no XHTML; malformado, fica como veio. */
+export function idDaAncora(id: string): string {
+  try {
+    return decodeURIComponent(id);
+  } catch {
+    return id;
+  }
+}
+
+/** Uma âncora dentro de um arquivo (`livro.xhtml#cap2`): o arquivo normalizado e o id decodificado. */
+export function ancoraDoHref(href: string): { arquivo: string; id: string } | null {
+  const [arquivo, id] = href.split('#');
+  if (!arquivo || !id) return null;
+  return { arquivo: normalizarHref(arquivo), id: idDaAncora(id) };
+}
+
+/** A chave com que `ancorasDoEpub` guarda a medida de uma âncora e o sumário a procura. */
+export function chaveDaAncora(a: { arquivo: string; id: string }): string {
+  return `${a.arquivo}#${a.id}`;
+}
+
 /** Normaliza um href como vem num locator do leitor: sem barra inicial e sem fragmento. */
 export function normalizarHref(href: string): string {
   return resolver('', href);
@@ -237,11 +258,49 @@ function lerCorpo(
   const final = texto.replace(/\s+/g, ' ').trim();
   const total = contar(final);
   const marcas = new Map<string, number>();
-  for (const [id, bruto] of brutas) {
-    const antes = contar(texto.slice(0, bruto).replace(/\s+/g, ' ').trimStart());
-    marcas.set(id, Math.min(antes, total));
-  }
+  for (const [id, antes] of contarAte(texto, brutas)) marcas.set(id, Math.min(antes, total));
   return { texto: final, marcas };
+}
+
+const ESPACO = /\s/;
+
+/**
+ * Para cada marca (um índice no texto bruto), os caracteres antes dela no texto normalizado:
+ * o mesmo que `contar(texto.slice(0, i).replace(/\s+/g, ' ').trimStart())`, numa passada só.
+ * Num livro de um arquivo com centenas de capítulos, a conta por marca era quadrática.
+ */
+function contarAte(texto: string, brutas: ReadonlyMap<string, number>): Map<string, number> {
+  const resultado = new Map<string, number>();
+  const fila = [...brutas].sort((a, b) => a[1] - b[1]);
+  let proxima = 0;
+  let n = 0;
+  let comecou = false; // já passou do espaço inicial (trimStart)
+  let noEspaco = false; // a corrida de espaços corrente já contou o seu um
+  let i = 0;
+  for (;;) {
+    let marca = fila[proxima];
+    while (marca && marca[1] <= i) {
+      resultado.set(marca[0], n);
+      marca = fila[++proxima];
+    }
+    if (!marca || i >= texto.length) break;
+    const codigo = texto.codePointAt(i) ?? 0;
+    const largura = codigo > 0xffff ? 2 : 1;
+    if (ESPACO.test(texto.charAt(i))) {
+      if (comecou && !noEspaco) {
+        n++;
+        noEspaco = true;
+      }
+    } else {
+      n++;
+      comecou = true;
+      noEspaco = false;
+    }
+    i += largura;
+  }
+  // Marcas além do fim do texto ficam no total.
+  for (const [id] of fila.slice(proxima)) resultado.set(id, n);
+  return resultado;
 }
 
 /** Caracteres com espaços (RN-03.2), contando pontos de código, não unidades UTF-16. */
@@ -376,12 +435,11 @@ export function montarIndiceEpub(bytes: Uint8Array): IndiceEpub {
 export function ancorasDoEpub(bytes: Uint8Array, hrefs: readonly string[]): Record<string, number> {
   const porArquivo = new Map<string, Set<string>>();
   for (const href of hrefs) {
-    const [arquivo, id] = href.split('#');
-    if (!arquivo || !id) continue;
-    const caminho = normalizarHref(arquivo);
-    const ids = porArquivo.get(caminho) ?? new Set<string>();
-    ids.add(decodeURIComponent(id));
-    porArquivo.set(caminho, ids);
+    const a = ancoraDoHref(href);
+    if (!a) continue;
+    const ids = porArquivo.get(a.arquivo) ?? new Set<string>();
+    ids.add(a.id);
+    porArquivo.set(a.arquivo, ids);
   }
   if (porArquivo.size === 0) return {};
   const arquivos = descompactar(bytes, (nome) => porArquivo.has(nome));
@@ -389,7 +447,9 @@ export function ancorasDoEpub(bytes: Uint8Array, hrefs: readonly string[]): Reco
   for (const [caminho, ids] of porArquivo) {
     const xhtml = lerTexto(arquivos, caminho);
     if (!xhtml) continue;
-    for (const [id, offset] of lerCorpo(xhtml, ids).marcas) ancoras[`${caminho}#${id}`] = offset;
+    for (const [id, offset] of lerCorpo(xhtml, ids).marcas) {
+      ancoras[chaveDaAncora({ arquivo: caminho, id })] = offset;
+    }
   }
   return ancoras;
 }

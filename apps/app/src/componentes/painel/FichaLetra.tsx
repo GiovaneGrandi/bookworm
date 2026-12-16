@@ -1,5 +1,4 @@
 import {
-  aplicar,
   CORPO,
   corpoEfetivo,
   type Espaco,
@@ -12,7 +11,7 @@ import {
 import { Pressable, Text, View } from 'react-native';
 import { StyleSheet } from 'react-native-unistyles';
 import { ALVO_MINIMO } from '../../tema/geometria';
-import { giroDe, Kicker, Opcoes, Passo } from './pecas';
+import { giroDe, Kicker, mudancaDe, Opcoes, Passo } from './pecas';
 
 type Props = {
   preferencias: PreferenciasLeitura;
@@ -43,7 +42,7 @@ const px = (v: number) => v.toLocaleString('pt-BR');
 
 /** Ficha II, em cima: as faces como fichas de espécime, e o tamanho e a entrelinha. */
 export function FichaLetra({ preferencias: p, onMudar }: Props) {
-  const mudar = (m: Partial<PreferenciasLeitura>) => onMudar(aplicar(p, m));
+  const mudar = mudancaDe(p, onMudar);
   const corpo = corpoEfetivo(p);
   const entrelinha = entrelinhaEfetiva(p);
   const faces = Object.keys(FACES) as Face[];
@@ -159,7 +158,7 @@ const ENTRE_PALAVRAS = { normal: 3, aberto: 6, largo: 12 } as const;
 
 /** Ficha II, embaixo: peso e espaços, cada opção mostrando o efeito numa amostra. */
 export function FichaLetraMais({ preferencias: p, onMudar }: Props) {
-  const mudar = (m: Partial<PreferenciasLeitura>) => onMudar(aplicar(p, m));
+  const mudar = mudancaDe(p, onMudar);
   return (
     <>
       <Opcoes

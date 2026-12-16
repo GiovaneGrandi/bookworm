@@ -18,10 +18,11 @@ import { BwLuminaria } from '../src/componentes/mesa/BwLuminaria';
 import { BwFeixe, BwPenumbra } from '../src/componentes/mesa/BwLuzDaMesa';
 import { BwMarcadorDeFita } from '../src/componentes/mesa/BwMarcadorDeFita';
 import { BwMesaEmLista, type ItemDaLista } from '../src/componentes/mesa/BwMesaEmLista';
+import { BwPlacaDeAjustes, PLACA } from '../src/componentes/mesa/BwPlacaDeAjustes';
 import { BwTresLombadas, LOMBADAS } from '../src/componentes/mesa/BwTresLombadas';
 import { BwVizinhoNaBorda, PONTA_NA_BORDA } from '../src/componentes/mesa/BwVizinhoNaBorda';
 import { type Direcao, useDeslizarOLivro } from '../src/componentes/mesa/useDeslizarOLivro';
-import { carregarIndice, usePreferencias } from '../src/dados/leitura';
+import { carregarIndice, useAjustesDaMesa, usePreferencias } from '../src/dados/leitura';
 import { marcarAberta, pausar, removerDasLeiturasAtuais, useObras } from '../src/dados/obras';
 import type { Obra } from '../src/dados/schema';
 import {
@@ -35,6 +36,7 @@ import {
   textosDoLivro,
   textosDoVizinho,
 } from '../src/mesa';
+import { rotuloDosAjustes } from '../src/sessao';
 import { espelhar, giro } from '../src/tema/geometria';
 import { tipo } from '../src/tema/tipografia';
 
@@ -46,6 +48,8 @@ const BANDEJA_EM_DESTAQUE = 1.35;
 /** A v2 encolhe a bandeja e a biblioteca para as duas caberem embaixo, ao alcance do polegar. */
 const ESCALA_DA_BANDEJA = 0.94;
 const ESCALA_DA_BIBLIOTECA = 0.93;
+/** A placa dos Ajustes, no canto de cima: do tamanho do lugar que ocupava (138 de largura). */
+const ESCALA_DA_PLACA = 0.86;
 
 type Abertura = { menu: Omit<MenuRapido, 'x' | 'y'> };
 
@@ -63,6 +67,7 @@ export default function Mesa() {
   const { erguer, virar } = useTransicaoDaMesa();
   const { estilo: estiloDoGiro, desvirar } = useGiroDaMesa();
   const preferencias = usePreferencias();
+  const ajustes = useAjustesDaMesa();
   const mesa = objetosNaMesa(useObras());
   // Qual livro em leitura fica aberto: null é o lido mais recentemente.
   const [escolhido, setEscolhido] = useState<string | null>(null);
@@ -216,7 +221,7 @@ export default function Mesa() {
         sub: 'EPUB ou PDF',
         aoTocar: () => router.push('/bandeja'),
       },
-      { titulo: 'Ajustes', sub: 'em breve' },
+      { titulo: 'Ajustes', sub: 'a sessão de leitura', aoTocar: () => router.push('/ajustes') },
     ];
     return (
       <View style={estilos.mesa}>
@@ -249,18 +254,22 @@ export default function Mesa() {
             <Text style={estilos.saudacao}>{saudacao()}</Text>
           </View>
 
-          <BwLugarReservado
+          <BwObjetoMesa
+            chave="/ajustes"
             etiqueta="Ajustes"
-            descricao="meta diária, lembrete e conta"
-            forma="retangulo"
-            posicao={{ left: 20, top: 88 }}
-            largura={138}
-            altura={52}
+            rotuloAcessivel={rotuloDosAjustes(ajustes)}
+            onAbrir={() => router.push('/ajustes')}
+            posicao={{ left: 0, top: 96 }}
+            largura={PLACA.largura}
+            altura={PLACA.altura}
+            escala={ESCALA_DA_PLACA}
             camada={6}
             rotacao="-2deg"
-            etiquetaEm={{ left: -10, bottom: -10 }}
+            etiquetaEm={{ left: 2, bottom: -6 }}
             rotacaoEtiqueta={espelhar(giro.fita)}
-          />
+          >
+            <BwPlacaDeAjustes ajustes={ajustes} />
+          </BwObjetoMesa>
 
           {vizinhos.map((v) => (
             <BwVizinhoNaBorda
