@@ -112,19 +112,23 @@ export function useSessao({
     if (s.fase !== 'aguardando') gravarAndamento(s.id, tempoAtivoMs(s, mono()), pagina.current());
   }, [comecar, inicioManual, mudar]);
 
-  const mostrarCartao = useCallback((s: SessaoEncerrada | null, depois: (() => void) | null) => {
+  const mostrarCartao = useCallback((s: SessaoEncerrada | null, depois: () => void) => {
     if (!pedeComentario(s, { pedirComentario: pedir.current }) || !s) {
-      depois?.();
+      depois();
       return;
     }
     depoisDoCartao.current = depois;
     setCartao({ sessao: s, paginas: paginasLidas(inicio.current, pagina.current()) });
   }, []);
 
-  /** Encerrar sessão, no menu (RN-03.5b). */
-  const encerrarAgora = useCallback(() => {
-    mostrarCartao(fechar('encerrar'), null);
-  }, [fechar, mostrarCartao]);
+  /** Encerrar sessão, no menu: o cartão, se couber, e de volta à mesa (RN-03.5b). */
+  const encerrarAgora = useCallback(
+    (irParaAMesa: () => void) => {
+      if (cartao) return;
+      mostrarCartao(fechar('encerrar'), irParaAMesa);
+    },
+    [cartao, fechar, mostrarCartao]
+  );
 
   /** Sair do leitor: encerra e, se couber, pede o comentário antes de seguir (RN-03.33). */
   const sair = useCallback(
