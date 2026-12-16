@@ -765,7 +765,7 @@ function LeitorDaObra({ obra, checar }: PropsDoLeitor) {
                   minutos={sessao.minutos()}
                   onEncerrar={() => {
                     fecharControles();
-                    sessao.encerrarAgora();
+                    sessao.encerrarAgora(pousar);
                   }}
                 />
               )}
@@ -862,6 +862,7 @@ function LeitorDaObra({ obra, checar }: PropsDoLeitor) {
       )}
       {/* RN-03.5: a ficha datada sobre o pé do texto, até o toque em Iniciar sessão. */}
       {sessao.travado &&
+        !sessao.cartao &&
         !controles &&
         !painel &&
         !fichaDoLivro &&
