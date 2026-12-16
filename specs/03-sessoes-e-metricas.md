@@ -49,9 +49,9 @@ Leitor.
 
 - `RN-03.5` Uma **sessão** só inicia quando o leitor toca em **Iniciar sessão**. Abrir a obra não inicia nada: o leitor abre na posição salva, com a virada de página travada, e o tempo parado antes do toque não existe para nenhuma métrica. A regra anterior (início automático na primeira evidência de leitura) foi revista em 13/12/2026: ela contava como sessão quem abria o livro só para consultar, e gerava pedidos de comentário (`RN-03.33`) para sessões que não existiram.
 - `RN-03.5a` **Antes de iniciar, a obra pode ser consultada.** Sumário, busca, grifos, ficha do livro e painel de leitura funcionam; saltar para um capítulo, um achado ou um grifo leva a página até lá, mas **não** conta como leitura, **não** inicia a sessão e **não** move a posição salva (`RN-02.9`). Virar a página, para a frente ou para trás, só depois de iniciar.
-- `RN-03.5b` Com a sessão em curso, o menu do leitor oferece **Encerrar sessão**. Encerrar devolve o leitor ao estado travado de `RN-03.5`, sem sair da obra.
+- `RN-03.5b` Com a sessão em curso, o menu do leitor oferece **Encerrar sessão**. Encerrar fecha a sessão e **devolve o livro à mesa**. Com o comentário ligado (`RN-03.33a`), o cartão vem antes, e a volta à mesa acontece ao guardar ou ao pular; sem cartão, a volta é imediata (decisão de 15/12/2026; antes, o leitor ficava aberto e travado).
 - `RN-03.5c` Abrir uma obra no modo **Checar** (`RN-02.1h`) nunca oferece Iniciar sessão: nada do que acontece ali é sessão.
-- `RN-03.5d` **O início manual é uma escolha da leitora**, na chave *Iniciar a sessão à mão* dos Ajustes da mesa, ligada por padrão *(a validar)*. Desligada, o leitor abre destravado, sem botão, e a sessão começa sozinha na primeira evidência de leitura — avanço de posição ou 10 s de tela ativa com o texto renderizado, a regra anterior a 13/12/2026. Nesse modo não existe consulta separada (`RN-03.5a`): saltar pelo sumário já é evidência de leitura. Encerrar sessão (`RN-03.5b`) continua no menu e, ao fim, o leitor segue destravado; a próxima sessão abre na próxima evidência. A chave só vale para sessões novas: mudá-la com uma sessão em curso não a interrompe.
+- `RN-03.5d` **O início manual é uma escolha da leitora**, na chave *Iniciar a sessão à mão* dos Ajustes da mesa, ligada por padrão *(a validar)*. Desligada, o leitor abre destravado, sem botão, e a sessão começa sozinha na primeira evidência de leitura — avanço de posição ou 10 s de tela ativa com o texto renderizado, a regra anterior a 13/12/2026. Nesse modo não existe consulta separada (`RN-03.5a`): saltar pelo sumário já é evidência de leitura. Encerrar sessão (`RN-03.5b`) continua no menu e também leva à mesa; a próxima sessão abre quando a leitora voltar ao livro, na primeira evidência. A chave só vale para sessões novas: mudá-la com uma sessão em curso não a interrompe.
 - `RN-03.6` A sessão encerra quando ocorrer o primeiro de: saída explícita do leitor; app em segundo plano por mais de `SESSAO_TIMEOUT_MINUTOS` (30 min, a validar); troca de obra (encerra uma e abre outra); ou virada do dia no fuso do usuário (encerra a sessão às 23:59:59 e abre nova, para que nenhuma sessão pertença a dois dias); ou o toque em Encerrar sessão (`RN-03.5b`). A virada do dia abre a sessão seguinte sem pedir novo toque, porque a leitura não parou; já o retorno depois de `SESSAO_TIMEOUT_MINUTOS` encontra o leitor travado e exige Iniciar sessão de novo.
 - `RN-03.7` Sessão com tempo ativo abaixo de `SESSAO_MINIMA_SEGUNDOS` (60 s, a validar) é registrada como `curta`. Ela **conta para o progresso da meta diária** e **aparece no histórico**, mas não gera recompensa em moedas. Duas páginas na fila do mercado são a menor versão do hábito que o produto existe para construir — invisibilizá-las contraria o próprio objetivo.
   - **Piso suspenso nos testes (13/12/2026).** Até a calibragem de `Q-03.8`, o app usa `SESSAO_MINIMA_SEGUNDOS = 0`: toda sessão conta e abre o cartão (`RN-03.33b`). O mecanismo da sessão `curta` continua no código; voltar a ter piso é só mudar a constante. Pelo mesmo motivo, a espera de 10 s do início automático (`RN-03.5d`) também está zerada: com o início manual desligado, a sessão abre assim que o texto aparece.
@@ -163,9 +163,10 @@ Dado que o comentário pós-sessão está ligado nos Ajustes da mesa
 E que leio por 20 minutos
 Quando toco em Encerrar sessão
 Então aparece o cartão com o campo de comentário e a escolha de como foi a leitura
-E se toco em Pular, nada é salvo e nenhuma métrica muda
+E se toco em Pular, nenhum comentário é salvo e nenhuma métrica muda
 E se escrevo e escolho, os dois aparecem na aba Leituras da ficha, ligados a esta sessão
-E se o comentário estiver desligado, encerrar não abre cartão nenhum
+E ao guardar ou pular, o livro volta à mesa
+E se o comentário estiver desligado, encerrar não abre cartão nenhum e o livro volta direto à mesa
 ```
 
 **`SES-02` — Inatividade não infla tempo**
