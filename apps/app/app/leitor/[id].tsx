@@ -36,7 +36,7 @@ import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { StyleSheet, useUnistyles } from 'react-native-unistyles';
 import { BwAncora } from '../../src/componentes/BwAncora';
 import { BwBarraDeNavegacao } from '../../src/componentes/BwBarraDeNavegacao';
-import { BwIconesDoLeitor } from '../../src/componentes/BwIconesDoLeitor';
+import { BwIconeDeAjustes } from '../../src/componentes/BwIconesDoLeitor';
 import { BwPainelLeitura } from '../../src/componentes/BwPainelLeitura';
 import { useTransicaoDaMesa } from '../../src/componentes/BwTransicaoDaMesa';
 import { useAparelhoDoLeitor } from '../../src/componentes/useAparelhoDoLeitor';
@@ -50,7 +50,7 @@ import {
 } from '../../src/dados/leitura';
 import { useObra } from '../../src/dados/obras';
 import type { Obra } from '../../src/dados/schema';
-import { tocarIcone } from '../../src/leitor';
+import { abrirAjustes } from '../../src/leitor';
 import { corDaCamadaDeBrilho, corDaCamadaDeLuz } from '../../src/tema/leitura';
 import { tipo } from '../../src/tema/tipografia';
 
@@ -114,6 +114,12 @@ function LeitorDaObra({ obra }: { obra: Obra }) {
   const [controles, setControles] = useState(false);
   // O grupo do painel aberto pelo ícone do cabeçalho; null com a persiana recolhida.
   const [painel, setPainel] = useState<Aba | null>(null);
+  // A última ficha aberta: os ajustes reabrem nela.
+  const ultimaFicha = useRef<Aba | null>(null);
+  const verFicha = (aba: Aba) => {
+    ultimaFicha.current = aba;
+    setPainel(aba);
+  };
   const [locator, setLocator] = useState<Locator | undefined>(() => lerLocator(obra.locator));
   const [progresso, setProgresso] = useState(obra.progresso);
   const [paginasPdf, setPaginasPdf] = useState(0);
@@ -344,34 +350,35 @@ function LeitorDaObra({ obra }: { obra: Obra }) {
         />
       )}
 
-      {controles && (
+      {controles && !painel && (
         <>
-          {/* O título com os ícones; a persiana do painel desce logo abaixo dele. */}
+          {/* O título e o único ícone, o de ajustes. */}
           <View style={estilos.alto}>
             <View style={[estilos.topo, { paddingTop: top + theme.esp[1] }]}>
               <Text style={estilos.tituloObra} numberOfLines={1}>
                 {obra.titulo}
               </Text>
-              <BwIconesDoLeitor
-                aberta={painel}
-                onTocar={(aba) => setPainel((aberta) => tocarIcone(aberta, aba))}
-              />
+              <BwIconeDeAjustes onTocar={() => verFicha(abrirAjustes(ultimaFicha.current))} />
             </View>
-            {painel && (
-              <BwPainelLeitura
-                key={painel}
-                aba={painel}
-                preferencias={p}
-                onMudar={mudarPreferencias}
-                temperaturaAgora={temperaturaAgora}
-              />
-            )}
           </View>
           {/* RN-DV.11: no leitor, a barra só aparece junto do menu. */}
           <View style={estilos.base}>
             <BwBarraDeNavegacao atual="ler" onMesa={pousar} />
           </View>
         </>
+      )}
+
+      {/* Os ajustes ocupam a tela inteira: cada controle já é a prévia do que muda no texto. */}
+      {painel && (
+        <BwPainelLeitura
+          key={painel}
+          aba={painel}
+          onTrocarAba={verFicha}
+          onFechar={fecharControles}
+          preferencias={p}
+          onMudar={mudarPreferencias}
+          temperaturaAgora={temperaturaAgora}
+        />
       )}
     </View>
   );

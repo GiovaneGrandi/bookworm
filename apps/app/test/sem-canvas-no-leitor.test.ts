@@ -9,11 +9,16 @@ const NO_LEITOR = [
   'app/leitor/[id].tsx',
   'src/componentes/BwBarraDeNavegacao.tsx',
   'src/componentes/BwPainelLeitura.tsx',
-  'src/componentes/BwIconesDoLeitor.tsx',
   'src/componentes/iconeEmImagem.ts',
   'src/componentes/BwDeslizante.tsx',
   'src/componentes/BwEscolha.tsx',
   'src/componentes/BwAncora.tsx',
+  'src/componentes/BwIconesDoLeitor.tsx',
+  'src/componentes/painel/FichaLuz.tsx',
+  'src/componentes/painel/FichaLetra.tsx',
+  'src/componentes/painel/FichaPagina.tsx',
+  'src/componentes/painel/pecas.tsx',
+  'src/componentes/painel/Confirmacao.tsx',
 ];
 
 describe('Leitor · nenhuma superfície GL por cima da página', () => {

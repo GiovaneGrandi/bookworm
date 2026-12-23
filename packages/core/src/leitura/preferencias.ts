@@ -414,3 +414,39 @@ export function viradaAnimada(p: PreferenciasLeitura): boolean {
 export function tocaSomDoPapel(p: PreferenciasLeitura): boolean {
   return p.somDoPapel && p.retornoSensorial;
 }
+
+// O painel em fichário (direcao-visual.md §9): a temperatura é uma cartela de amostras de luz,
+// o brilho uma régua de marcas, e as predefinições etiquetas que se levantam quando valem.
+
+/** As nove amostras da cartela de luz, do âmbar da vela ao azul do céu, passando pelo neutro. */
+export const CARTELA_DE_TEMPERATURA: readonly number[] = [
+  2700, 3100, 3500, 3850, 4200, 4800, 5400, 5950, 6500,
+];
+
+/** A luz pelo nome, para a nota a lápis ao lado do número. */
+export function notaDaTemperatura(kelvin: number): string {
+  if (kelvin < 3300) return 'luz de vela';
+  if (kelvin < 3900) return 'abajur morno';
+  if (kelvin <= 4500) return 'neutra, sem tingir';
+  if (kelvin < 5600) return 'manhã nublada';
+  return 'céu aberto';
+}
+
+/** As marcas da régua de brilho: de 20% (o mínimo) a 100%, de dez em dez. */
+export const MARCAS_DE_BRILHO: readonly number[] = [0.2, 0.3, 0.4, 0.5, 0.6, 0.7, 0.8, 0.9, 1];
+
+/**
+ * A predefinição vale agora quando cada ajuste dela bate com o de agora. Com a temperatura
+ * acompanhando o horário, a de agora não é a guardada: uma predefinição com temperatura não vale.
+ */
+export function predefinicaoAtiva(p: PreferenciasLeitura, pre: Predefinicao): boolean {
+  if (p.temperaturaPeloHorario && pre.ajustes.temperatura !== undefined) return false;
+  return (Object.keys(pre.ajustes) as Controle[]).every((c) => pre.ajustes[c] === p[c]);
+}
+
+/** Quantas predefinições a leitora guarda além das de fábrica: as etiquetas cabem numa linha. */
+export const PREDEFINICOES_DA_LEITORA_MAX = 3;
+
+export function cabeMaisUmaPredefinicao(guardadas: number): boolean {
+  return guardadas < PREDEFINICOES_DA_LEITORA_MAX;
+}
