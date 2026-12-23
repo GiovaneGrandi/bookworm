@@ -45,8 +45,9 @@ O `build` compila e instala o app (a primeira vez leva de 5 a 15 minutos). O scr
 ### No dia a dia
 
 - **Windows:** `testar-no-emulador.bat` · **macOS:** `./testar-no-emulador.sh`
-- Sem `build`, ele só abre o app já instalado e carrega o código pelo Metro. Na janela do Metro, `r` recarrega depois de mudar o código.
-- Use `build` de novo depois de mudar código nativo: um plugin em `apps/app/plugins/`, o `app.json`, um patch ou uma dependência nativa.
+- O script deixa o app na versão do código antes de abrir. Se o `pnpm-lock.yaml` mudou (depois de um `git pull`, por exemplo), ele roda o `pnpm install`. Se mudou alguma peça que só chega ao aparelho compilando (dependências, o `app.json`, um plugin em `apps/app/plugins/` ou um patch), ele recompila e reinstala o app. Para isso, para o Metro antes. A verificação fica em `scripts/estado-do-app.mjs`.
+- Mudança só de JavaScript não precisa disso: chega pelo Metro. Na janela do Metro, `r` recarrega.
+- `build` força a recompilação, para uma mudança nativa que a verificação não vê (como mexer à mão em `apps/app/android/`).
 - **Windows:** o script liga o emulador com renderização por software (`-gpu swiftshader_indirect`). Com a GPU do PC (modo `host`), o emulador caía de vez em quando ao trocar de tela, sem erro no app. Para testar com a GPU mesmo assim: `set BOOKWORM_GPU=host` antes de rodar o script.
 
 ### Testes e qualidade
