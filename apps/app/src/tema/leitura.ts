@@ -37,9 +37,11 @@ export function corDaCamadaDeBrilho(brilho: number): string {
   return comAlfa(PRETO_PURO, Math.round((1 - brilho) * 100) / 100);
 }
 
-/** O trilho do controle de temperatura: do âmbar de 2.700 K ao azulado de 6.500 K. */
-export const trilhoDeTemperatura = (() => {
-  const paradas = [TEMPERATURA_LUZ.min, 3450, TEMPERATURA_LUZ.padrao, 5350, TEMPERATURA_LUZ.max];
-  const cores = paradas.map((k) => corDaCamadaDeLuz(corDaTemperatura(k)));
-  return `linear-gradient(to right, ${cores.join(', ')})`;
-})();
+/** O trilho do controle de temperatura: do âmbar de 2.700 K ao azulado de 6.500 K, da esquerda à direita. */
+export const trilhoDeTemperatura: readonly string[] = [
+  TEMPERATURA_LUZ.min,
+  3450,
+  TEMPERATURA_LUZ.padrao,
+  5350,
+  TEMPERATURA_LUZ.max,
+].map((k) => corDaCamadaDeLuz(corDaTemperatura(k)));

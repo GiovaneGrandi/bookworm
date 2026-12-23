@@ -294,6 +294,15 @@ export function paraReadium(p: PreferenciasLeitura, tema: TemaLeitura = p.tema) 
   };
 }
 
+/**
+ * O que o navegador EPUB precisa saber para desenhar o texto, em texto: muda só quando muda a
+ * página. Luz, brilho e grão são camadas por cima dela e ficam de fora; o leitor usa isto para
+ * não reaplicar as preferências nem repaginar a cada passo desses controles.
+ */
+export function assinaturaDoTexto(p: PreferenciasLeitura, tema: TemaLeitura = p.tema): string {
+  return JSON.stringify({ ...paraReadium(p, tema), tema });
+}
+
 /** Cor de corpo negro aproximada (Tanner Helland), em RGB de 0 a 255. */
 function corpoNegro(kelvin: number): [number, number, number] {
   const t = kelvin / 100;

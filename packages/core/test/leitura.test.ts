@@ -3,6 +3,7 @@ import {
   ABAS_DO_PAINEL,
   acaoDoToque,
   aplicar,
+  assinaturaDoTexto,
   corDaTemperatura,
   corpoEfetivo,
   entrelinhaEfetiva,
@@ -208,6 +209,42 @@ describe('paraReadium · tradução para as preferências do navegador EPUB', ()
       aplicar(PADRAO_LEITURA, { alinhamento: 'esquerda', margem: 'estreita' })
     );
     expect(esquerda).toMatchObject({ textAlign: 'start', hyphens: false, pageMargins: 0.75 });
+  });
+});
+
+describe('assinaturaDoTexto · o que obriga o navegador EPUB a repaginar', () => {
+  const base = assinaturaDoTexto(PADRAO_LEITURA, 'claro');
+
+  it('não muda com o que é só camada sobre a página: luz, brilho e grão', () => {
+    const soCamadas = aplicar(PADRAO_LEITURA, {
+      temperatura: 2700,
+      brilho: 0.4,
+      temperaturaPeloHorario: true,
+      grao: true,
+    });
+    expect(assinaturaDoTexto(soCamadas, 'claro')).toBe(base);
+  });
+
+  it('não muda com o que não toca o texto: âncora, retorno sensorial e virada', () => {
+    const fora = aplicar(PADRAO_LEITURA, {
+      ancora: 'nenhuma',
+      retornoSensorial: false,
+      somDoPapel: true,
+      zonasDeToque: 'nenhuma',
+    });
+    expect(assinaturaDoTexto(fora, 'claro')).toBe(base);
+  });
+
+  it('muda com o que redesenha o texto', () => {
+    expect(assinaturaDoTexto(aplicar(PADRAO_LEITURA, { face: 'atkinson' }), 'claro')).not.toBe(
+      base
+    );
+    expect(assinaturaDoTexto(aplicar(PADRAO_LEITURA, { ajusteCorpo: 2 }), 'claro')).not.toBe(base);
+    expect(assinaturaDoTexto(aplicar(PADRAO_LEITURA, { margem: 'larga' }), 'claro')).not.toBe(base);
+  });
+
+  it('muda com o tema que vale agora', () => {
+    expect(assinaturaDoTexto(PADRAO_LEITURA, 'escuro')).not.toBe(base);
   });
 });
 

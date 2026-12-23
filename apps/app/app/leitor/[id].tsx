@@ -2,6 +2,7 @@ import {
   type Aba,
   acaoDoToque,
   aplicar,
+  assinaturaDoTexto,
   corDaTemperatura,
   type PreferenciasLeitura,
   paginaCanonica,
@@ -231,9 +232,14 @@ function LeitorDaObra({ obra }: { obra: Obra }) {
     if (virou) somDaVirada(); // RN-02.17b
   }
 
-  // RN-02.16e: depois de cada ajuste, a leitora volta exatamente para onde estava.
+  // Só os ajustes que redesenham o texto mexem no navegador EPUB. Luz, brilho e grão são
+  // camadas por cima da página: reaplicar as preferências e repaginar a cada passo do
+  // deslizante era trabalho jogado fora, dezenas de vezes por segundo.
+  const texto = assinaturaDoTexto(p, temaAgora);
+
+  // RN-02.16e: depois de cada ajuste do texto, a leitora volta exatamente para onde estava.
   const primeiroAjuste = useRef(true);
-  // biome-ignore lint/correctness/useExhaustiveDependencies: `p` é o gatilho (roda a cada ajuste do painel), não um valor lido.
+  // biome-ignore lint/correctness/useExhaustiveDependencies: `texto` é o gatilho (roda a cada ajuste que repagina), não um valor lido.
   useEffect(() => {
     if (primeiroAjuste.current) {
       primeiroAjuste.current = false;
@@ -246,9 +252,10 @@ function LeitorDaObra({ obra }: { obra: Obra }) {
       readium.current?.goTo(fixa);
     }, REPAGINACAO_MS);
     return () => clearTimeout(espera);
-  }, [p]);
+  }, [texto]);
 
   const tema = theme.leitura[temaAgora];
+  // biome-ignore lint/correctness/useExhaustiveDependencies: `texto` resume de `p` e `temaAgora` só o que o navegador EPUB lê.
   const preferenciasReadium = useMemo(
     () =>
       epub
@@ -259,7 +266,7 @@ function LeitorDaObra({ obra }: { obra: Obra }) {
             textColor: tema.tinta,
           }
         : { backgroundColor: tema.fundo },
-    [epub, p, tema, temaAgora]
+    [epub, texto, tema]
   );
 
   const rotuloDaAncora = (() => {

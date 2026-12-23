@@ -96,7 +96,7 @@ export function BwPainelLeitura({ aba, preferencias: p, onMudar, temperaturaAgor
               max={TEMPERATURA_LUZ.max}
               passo={50}
               grande
-              fundoDoTrilho={theme.leituraTrilho}
+              coresDoTrilho={theme.leituraTrilho}
               onMudar={(temperatura) => mudar({ temperatura })}
             />
             <BwDeslizante
