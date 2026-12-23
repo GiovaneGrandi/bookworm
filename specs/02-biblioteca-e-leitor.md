@@ -34,6 +34,7 @@ Leitor (primária), Autor (como origem do conteúdo).
 | `LEI-08` | Como leitor, quero ajustar tipografia, tamanho, espaçamento, margens e tema para ler confortavelmente. |
 | `LEI-23` | Como leitor, quero ajustar a temperatura da luz da tela para ler à noite sem que o branco frio me acorde. |
 | `LEI-24` | Como leitor, quero saber onde estou na obra sem precisar tocar na tela — e quero poder desligar isso se atrapalhar. |
+| `LEI-25` | Como leitor, quero abrir um livro que acabei de importar só para conferir se chegou inteiro, sem que isso conte como leitura nem o marque como iniciado. |
 | `LEI-09` | Como leitor, quero destacar trechos com cores para marcar o que me tocou. |
 | `LEI-10` | Como leitor, quero escrever anotações de margem vinculadas a um trecho para registrar meu pensamento. |
 | `LEI-11` | Como leitor, quero consultar o significado de uma palavra sem sair da página para não quebrar o fluxo. |
@@ -64,6 +65,7 @@ Leitor (primária), Autor (como origem do conteúdo).
 - `RN-02.1e` Obra importada não gera recompensa em moedas por conclusão (`RN-07.4a`), porque não há como verificar tamanho, autoria e originalidade. Ela conta integralmente para meta, ofensiva, estante e coleção — o hábito é do leitor, independentemente da procedência do arquivo.
 - `RN-02.1f` **PDF tem paridade com EPUB**: mesma posição sincronizada, mesmo progresso percentual (`RN-02.10`), mesma contagem para meta, ofensiva, estante e Leitura Consciente (`03`). O leitor não expõe ao usuário qual dos dois formatos abriu — a experiência é única. A diferença fica só na origem técnica do índice de caracteres que sustenta essa paridade (`Q-02.6`, e `stack.md` §6).
 - `RN-02.1g` **A biblioteca não guarda duas cópias do mesmo arquivo.** Um arquivo com o mesmo nome e a mesma extensão de uma obra que já está na biblioteca não é importado de novo, venha ele do dispositivo ou do acervo de domínio público. A comparação ignora maiúsculas, espaços nas pontas e a forma de codificar acentos. A bandeja avisa que a obra já está na gaveta e oferece abri-la. Arquivos com nomes diferentes entram como obras distintas, mesmo que sejam edições da mesma obra. Decisão do usuário em 18/11/2026.
+- `RN-02.1h` **Checar a importação.** Logo depois de importar, a bandeja oferece **Checar**, que abre a obra no leitor para conferir se o arquivo chegou inteiro (texto, capítulos, imagens, capa). No modo Checar não existe sessão (`RN-03.5c`), nada entra em estatística, meta ou ofensiva, a posição não é salva e a obra **não** passa a `lendo`: continua `quero_ler`. A página vira livremente e não há aviso sobre o texto; no pé ficam só dois botões, **Está certo**, que mantém a obra e volta à bandeja, e **Cancelar importação**, que apaga a obra e o arquivo e volta à bandeja. Sair pelo voltar do sistema equivale a Está certo.
 - `RN-02.2` Toda obra publicada expõe uma amostra gratuita correspondente a até 10% do conteúdo (a validar), definida pelo autor por intervalo de capítulos.
 - `RN-02.3` Obras podem ser **gratuitas** ou **pagas**. Obra gratuita entra na biblioteca em um toque; obra paga exige compra (ver `10`). Não há aluguel nem devolução parcial nesta versão.
 - `RN-02.4` A aquisição concede licença de leitura pessoal e não transferível, válida enquanto a conta existir, inclusive se o autor despublicar a obra depois. Despublicação remove a obra do catálogo, **nunca** das bibliotecas de quem já a adquiriu.
@@ -71,7 +73,7 @@ Leitor (primária), Autor (como origem do conteúdo).
 
 **Biblioteca**
 
-- `RN-02.6` Estados possíveis de uma obra na biblioteca: `quero_ler`, `lendo`, `concluido`, `abandonado`, `em_pausa`. A transição para `lendo` é automática na primeira sessão; as demais são manuais, exceto `concluido`, que é sugerido ao atingir 100% de progresso e confirmado pelo usuário.
+- `RN-02.6` Estados possíveis de uma obra na biblioteca: `quero_ler`, `lendo`, `concluido`, `abandonado`, `em_pausa`. A transição para `lendo` é automática na primeira sessão (`RN-03.5`) — abrir a obra, consultá-la ou checá-la (`RN-02.1h`) não basta; as demais são manuais, exceto `concluido`, que é sugerido ao atingir 100% de progresso e confirmado pelo usuário.
 - `RN-02.6a` **Biblioteca e Estante são superfícies distintas, e uma obra concluída sai da primeira.** A Biblioteca mostra **o que ainda vai ser lido**: `lendo`, `quero_ler` e `em_pausa`. A Estante (`RN-02.22a`) mostra **o que já foi lido**: `concluido`. Nenhuma obra aparece nas duas ao mesmo tempo.
   - A razão é de propósito, não de organização: uma lista de pendências e um acervo de conquistas respondem a perguntas opostas — *"o que eu leio agora?"* contra *"quem eu sou como leitor?"* (`RN-02.22b`). Misturadas, a biblioteca cresce para sempre e deixa de servir à primeira pergunta, e a conclusão de uma obra deixa de ter consequência visível.
   - **`concluido` permanece um estado válido de `ItemBiblioteca`.** O que muda é a superfície que o exibe, não o modelo de dados.
