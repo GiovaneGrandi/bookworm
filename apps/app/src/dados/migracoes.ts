@@ -75,6 +75,28 @@ export const MIGRACOES: readonly string[] = [
   ALTER TABLE obra DROP COLUMN capa_escolhida;
   ALTER TABLE obra RENAME COLUMN capa_nova TO capa_escolhida;
   `,
+  `
+  CREATE TABLE ficha (
+    obra_id TEXT PRIMARY KEY NOT NULL REFERENCES obra(id) ON DELETE CASCADE,
+    genero TEXT,
+    resumo TEXT,
+    ano TEXT,
+    edicao TEXT,
+    daria TEXT,
+    carta TEXT,
+    carta_em INTEGER,
+    carta_lacrada INTEGER NOT NULL DEFAULT 0,
+    depois TEXT,
+    resenha TEXT,
+    resenha_limpa_em INTEGER,
+    resenha_pagina INTEGER
+  );
+  CREATE TABLE ligacao (
+    obra_id TEXT NOT NULL REFERENCES obra(id) ON DELETE CASCADE,
+    outra_id TEXT NOT NULL REFERENCES obra(id) ON DELETE CASCADE,
+    PRIMARY KEY (obra_id, outra_id)
+  );
+  `,
 ];
 
 export function migrar(banco: SQLiteDatabase): void {
