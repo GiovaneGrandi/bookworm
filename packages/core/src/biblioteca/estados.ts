@@ -14,7 +14,7 @@ export type ObraNaBiblioteca = {
 export type EstadoDaGaveta = 'lendo' | 'em_pausa' | 'quero_ler';
 export const ORDEM_DA_GAVETA: readonly EstadoDaGaveta[] = ['lendo', 'em_pausa', 'quero_ler'];
 
-export type AcaoDaGaveta = 'pausar' | 'tirar';
+export type AcaoDaGaveta = 'pausar' | 'remover_das_leituras' | 'tirar';
 
 /** Abrir no leitor põe a obra em "lendo" (RN-02.6, Q14) e a pousa na mesa (RN-DV.4). */
 export function abrirParaLer<T extends ObraNaBiblioteca>(obra: T, agora: number): T {
@@ -29,9 +29,22 @@ export function porEmPausa<T extends ObraNaBiblioteca>(obra: T): T {
   return { ...obra, estado: 'em_pausa' };
 }
 
+/**
+ * Remover das leituras atuais: o livro aberto sem querer volta a "Quero ler", sem a mentira de
+ * uma pausa em algo que nem começou. Onde parou fica guardado, para nada se perder.
+ */
+export function removerDasLeituras<T extends ObraNaBiblioteca>(obra: T): T {
+  if (obra.estado !== 'lendo') {
+    throw new Error(
+      `Só sai das leituras atuais uma obra em leitura (estado atual: ${obra.estado}).`
+    );
+  }
+  return { ...obra, estado: 'quero_ler' };
+}
+
 /** O que aparece ao segurar o dedo sobre a obra na gaveta (Q15). */
 export function acoesDaGaveta(estado: EstadoObra): AcaoDaGaveta[] {
-  return estado === 'lendo' ? ['pausar', 'tirar'] : ['tirar'];
+  return estado === 'lendo' ? ['pausar', 'remover_das_leituras', 'tirar'] : ['tirar'];
 }
 
 const maisRecente = (o: ObraNaBiblioteca) => o.abertoEm ?? o.importadoEm;

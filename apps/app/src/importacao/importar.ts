@@ -1,18 +1,18 @@
 import {
   detectarFormato,
   ErroEpub,
+  extrairCapaEpub,
   type Formato,
   gerarUlid,
   type IndiceEpub,
   montarIndiceEpub,
   tituloCurto,
 } from '@bookworm/core';
-import { Asset } from 'expo-asset';
 import { getDocumentAsync } from 'expo-document-picker';
-import { Directory, File, Paths } from 'expo-file-system';
-import { inserirObra, obraComArquivo, obraDoAcervo } from '../dados/obras';
+import { File } from 'expo-file-system';
+import { inserirObra, obraComArquivo } from '../dados/obras';
 import type { Obra } from '../dados/schema';
-import type { ItemAcervo } from './acervo';
+import { pastaDeObras } from './pasta';
 
 export type MotivoRecusa = 'drm' | 'formato' | 'ilegivel';
 
@@ -37,12 +37,6 @@ export type Resultado =
 
 /** Deixa a interface desenhar o estado "carregando" antes do trabalho síncrono do índice. */
 const umQuadro = () => new Promise((fim) => setTimeout(fim, 32));
-
-function pastaDeObras(): Directory {
-  const pasta = new Directory(Paths.document, 'obras');
-  if (!pasta.exists) pasta.create({ intermediates: true });
-  return pasta;
-}
 
 function jaNaGaveta(existente: Obra, nomeArquivo: string): Resultado {
   return {
@@ -88,6 +82,15 @@ async function importarBytes(
   const destino = new File(pastaDeObras(), `${id}.${formato}`);
   destino.write(bytes);
 
+  // A capa do arquivo, se houver, fica guardada ao lado; a leitora escolhe na bandeja se a usa.
+  const imagem = formato === 'epub' ? extrairCapaEpub(bytes) : null;
+  let capa: string | null = null;
+  if (imagem) {
+    const arquivoCapa = new File(pastaDeObras(), `${id}-capa.${imagem.extensao}`);
+    arquivoCapa.write(imagem.bytes);
+    capa = arquivoCapa.uri;
+  }
+
   const titulo = tituloCurto(indice?.metadados.titulo ?? semExtensao(nomeArquivo));
   inserirObra(
     {
@@ -104,10 +107,19 @@ async function importarBytes(
       estado: 'quero_ler',
       importadoEm: agora,
       totalCaracteres: indice?.total ?? null,
+      capa,
+      capaEscolhida: capa ? 'arquivo' : 'gerada',
     },
     indice
   );
-  return { tipo: 'importada', obraId: id, titulo, formato, nomeArquivo, tamanho: bytes.byteLength };
+  return {
+    tipo: 'importada',
+    obraId: id,
+    titulo,
+    formato,
+    nomeArquivo,
+    tamanho: bytes.byteLength,
+  };
 }
 
 /** Seletor de arquivos do aparelho. Devolve null se a pessoa desistir. */
@@ -131,14 +143,4 @@ export async function importarDoAparelho(): Promise<Resultado | null> {
   } finally {
     if (temporario.exists) temporario.delete();
   }
-}
-
-export async function importarDoAcervo(item: ItemAcervo): Promise<Resultado> {
-  const existente = obraDoAcervo(item.chave) ?? obraComArquivo(item.arquivo);
-  if (existente) return jaNaGaveta(existente, item.arquivo);
-  const asset = Asset.fromModule(item.modulo);
-  await asset.downloadAsync();
-  if (!asset.localUri) throw new Error(`Acervo sem arquivo local: ${item.arquivo}`);
-  const bytes = await new File(asset.localUri).bytes();
-  return importarBytes(bytes, item.arquivo, 'dominio_publico', item.chave);
 }
