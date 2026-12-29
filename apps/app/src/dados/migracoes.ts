@@ -57,6 +57,46 @@ export const MIGRACOES: readonly string[] = [
   `
   ALTER TABLE parede ADD COLUMN favorita INTEGER NOT NULL DEFAULT 0;
   `,
+  `
+  ALTER TABLE obra ADD COLUMN capa TEXT;
+  ALTER TABLE obra ADD COLUMN capa_escolhida TEXT NOT NULL DEFAULT 'gerada'
+    CHECK (capa_escolhida IN ('arquivo', 'gerada'));
+  `,
+  `
+  ALTER TABLE obra ADD COLUMN cor_capa TEXT;
+  `,
+  // O CHECK de uma coluna não muda no SQLite: a escolha passa para uma coluna nova, que aceita a
+  // imagem da leitora, e a antiga sai.
+  `
+  ALTER TABLE obra ADD COLUMN capa_propria TEXT;
+  ALTER TABLE obra ADD COLUMN capa_nova TEXT NOT NULL DEFAULT 'gerada'
+    CHECK (capa_nova IN ('arquivo', 'gerada', 'propria'));
+  UPDATE obra SET capa_nova = capa_escolhida;
+  ALTER TABLE obra DROP COLUMN capa_escolhida;
+  ALTER TABLE obra RENAME COLUMN capa_nova TO capa_escolhida;
+  `,
+  `
+  CREATE TABLE ficha (
+    obra_id TEXT PRIMARY KEY NOT NULL REFERENCES obra(id) ON DELETE CASCADE,
+    genero TEXT,
+    resumo TEXT,
+    ano TEXT,
+    edicao TEXT,
+    daria TEXT,
+    carta TEXT,
+    carta_em INTEGER,
+    carta_lacrada INTEGER NOT NULL DEFAULT 0,
+    depois TEXT,
+    resenha TEXT,
+    resenha_limpa_em INTEGER,
+    resenha_pagina INTEGER
+  );
+  CREATE TABLE ligacao (
+    obra_id TEXT NOT NULL REFERENCES obra(id) ON DELETE CASCADE,
+    outra_id TEXT NOT NULL REFERENCES obra(id) ON DELETE CASCADE,
+    PRIMARY KEY (obra_id, outra_id)
+  );
+  `,
 ];
 
 export function migrar(banco: SQLiteDatabase): void {

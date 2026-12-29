@@ -9,6 +9,7 @@ import {
   objetosNaMesa,
   obraComMesmoArquivo,
   porEmPausa,
+  removerDasLeituras,
   tituloCurto,
 } from '../src/index';
 
@@ -44,8 +45,17 @@ describe('RN-02.6 · transições de estado da obra', () => {
     expect(() => porEmPausa(obra('a', 'quero_ler', null))).toThrow();
   });
 
-  it('ações ao segurar o dedo: pausar só quem está lendo; tirar da gaveta sempre (Q15)', () => {
-    expect(acoesDaGaveta('lendo')).toEqual(['pausar', 'tirar']);
+  it('remover das leituras atuais devolve a "Quero ler" quem foi aberto sem querer', () => {
+    expect(removerDasLeituras(obra('a', 'lendo', 500))).toMatchObject({
+      estado: 'quero_ler',
+      abertoEm: 500,
+    });
+    expect(() => removerDasLeituras(obra('a', 'em_pausa', 500))).toThrow();
+    expect(() => removerDasLeituras(obra('a', 'quero_ler', null))).toThrow();
+  });
+
+  it('ações ao segurar o dedo: pausar e remover das leituras só quem está lendo; tirar da gaveta sempre (Q15)', () => {
+    expect(acoesDaGaveta('lendo')).toEqual(['pausar', 'remover_das_leituras', 'tirar']);
     expect(acoesDaGaveta('em_pausa')).toEqual(['tirar']);
     expect(acoesDaGaveta('quero_ler')).toEqual(['tirar']);
   });

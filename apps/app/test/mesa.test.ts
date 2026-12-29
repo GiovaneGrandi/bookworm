@@ -1,3 +1,5 @@
+import { readFileSync } from 'node:fs';
+import { join } from 'node:path';
 import { describe, expect, it } from 'vitest';
 import {
   carrosselDaMesa,
@@ -186,5 +188,77 @@ describe('v2 · texto grande: a mesa vira lista', () => {
     expect(mesaEmLista(1.3)).toBe(false);
     expect(mesaEmLista(1.5)).toBe(true);
     expect(mesaEmLista(2)).toBe(true);
+  });
+});
+
+describe('Importação · só o arquivo da leitora, sem acervo de domínio público', () => {
+  it('a bandeja da mesa fala em importar EPUB ou PDF, sem acervo', () => {
+    for (const t of [textosDaBandeja(true), textosDaBandeja(false)]) {
+      expect(t.rotulo).not.toMatch(/acervo/i);
+      expect(t.rotulo).toMatch(/EPUB ou PDF/);
+    }
+  });
+
+  it('a tela de importação e o menu da mesa não oferecem o acervo', () => {
+    for (const arquivo of ['app/bandeja.tsx', 'app/index.tsx']) {
+      const fonte = readFileSync(join(__dirname, '..', arquivo), 'utf-8');
+      expect(fonte).not.toMatch(/dom[ií]nio p[uú]blico|ACERVO|importarDoAcervo/);
+    }
+  });
+});
+
+describe('Importação · depois de chegar, abrir agora ou deixar para depois', () => {
+  const bandeja = () => readFileSync(join(__dirname, '..', 'app/bandeja.tsx'), 'utf-8');
+
+  it('o envelope oferece "Abrir agora" e "Adicionar à biblioteca"', () => {
+    expect(bandeja()).toMatch(/rotulo="Abrir agora"/);
+    expect(bandeja()).toMatch(/rotulo="Adicionar à biblioteca"/);
+    expect(bandeja()).not.toMatch(/Guardar em Quero ler/);
+  });
+
+  it('adicionar à biblioteca leva à estante, sem abrir o livro', () => {
+    expect(bandeja()).toMatch(
+      /function adicionarABiblioteca\(\)\s*\{\s*router\.replace\(\{ pathname: '\/gaveta'/
+    );
+  });
+});
+
+describe('Leituras atuais · o livro aberto sem querer sai sem fingir uma pausa', () => {
+  it('a estante e a mesa oferecem "Remover das leituras atuais" ao lado de "Pôr em pausa"', () => {
+    for (const arquivo of ['app/gaveta.tsx', 'app/index.tsx']) {
+      const fonte = readFileSync(join(__dirname, '..', arquivo), 'utf-8');
+      expect(fonte).toMatch(/rotulo: 'Remover das leituras atuais'/);
+      expect(fonte).toMatch(/removerDasLeiturasAtuais\(/);
+    }
+  });
+});
+
+describe('Importação · a cor da capa do BookWorm se escolhe já ao importar', () => {
+  const bandeja = () => readFileSync(join(__dirname, '..', 'app/bandeja.tsx'), 'utf-8');
+
+  it('a escolha da capa aparece em EPUB e PDF, com ou sem capa no arquivo', () => {
+    expect(bandeja()).not.toMatch(/resultado\.capa && <EscolhaDaCapa/);
+    expect(bandeja().match(/<EscolhaDaCapa/g)).toHaveLength(1);
+    expect(bandeja()).toMatch(/\n {6}<EscolhaDaCapa obraId=\{resultado\.obraId\} \/>/);
+  });
+
+  it('a cartela é a mesma da estante, e só com a capa do BookWorm marcada', () => {
+    expect(bandeja()).toMatch(/podeMudarACor\(obra\) && \(/);
+    expect(bandeja()).toMatch(/<BwCoresDaCapa/);
+    expect(bandeja()).toMatch(/pintarCapa\(obraId, nome\)/);
+  });
+});
+
+describe('Capa própria · a leitora sobe uma imagem dela', () => {
+  it('a importação e a estante oferecem, pela mesma função', () => {
+    for (const arquivo of ['app/bandeja.tsx', 'app/gaveta.tsx']) {
+      const fonte = readFileSync(join(__dirname, '..', arquivo), 'utf-8');
+      expect(fonte).toMatch(/subirCapa\(/);
+    }
+  });
+
+  it('tirar o livro da estante apaga também a imagem dela', () => {
+    const fonte = readFileSync(join(__dirname, '..', 'src/dados/obras.ts'), 'utf-8');
+    expect(fonte).toMatch(/\[o\.caminho, o\.capa, o\.capaPropria\]/);
   });
 });
