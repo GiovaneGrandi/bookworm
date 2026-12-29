@@ -16,9 +16,11 @@ import { BwAbasDaFicha, PAPEL_DA_ABA } from '../../src/componentes/ficha/BwAbasD
 import { BwAbaVazia } from '../../src/componentes/ficha/BwAbaVazia';
 import { BwCarta } from '../../src/componentes/ficha/BwCarta';
 import { BwFrenteDaFicha } from '../../src/componentes/ficha/BwFrenteDaFicha';
+import { BwGrifosDaFicha } from '../../src/componentes/ficha/BwGrifosDaFicha';
 import { BwIcone } from '../../src/componentes/ficha/BwIcone';
 import { BwResenha } from '../../src/componentes/ficha/BwResenha';
 import { BwVersoDaFicha } from '../../src/componentes/ficha/BwVersoDaFicha';
+import { useAlturaDoTeclado } from '../../src/componentes/useAlturaDoTeclado';
 import { useFicha, useFichaDoArquivo } from '../../src/dados/ficha';
 import { marcarAberta, useObra } from '../../src/dados/obras';
 import type { Obra } from '../../src/dados/schema';
@@ -37,7 +39,7 @@ type Aviso = { texto: string; desfazer: () => void };
 /**
  * A ficha do livro (Info, direção A "a ficha da gaveta", 12/12/2026): a ficha puxada do fichário,
  * com quatro abas. Na frente o que se sabe do livro e o que a leitora anota; no verso o que veio
- * no arquivo. Leituras e Grifos esperam o leitor ganhar essas funções. Tudo aqui é só dela.
+ * no arquivo. Leituras espera o leitor ganhar essa função; Grifos mostra o que o estojo marcou. Tudo aqui é só dela.
  */
 export default function Info() {
   const { id } = useLocalSearchParams<{ id: string }>();
@@ -146,9 +148,8 @@ function FichaDaObra({ obra }: { obra: Obra }) {
               </View>
             </>
           )}
-          {(aba === 'leituras' || aba === 'grifos') && (
-            <BwAbaVazia qual={aba} superficie={superficie} />
-          )}
+          {aba === 'leituras' && <BwAbaVazia qual="leituras" superficie={superficie} />}
+          {aba === 'grifos' && <BwGrifosDaFicha obraId={obra.id} superficie={superficie} />}
           {aba === 'impressoes' && (
             <>
               <BwCarta obra={obra} ficha={ficha} onMudar={mudar} onAviso={avisar} />
@@ -196,24 +197,6 @@ function FichaDaObra({ obra }: { obra: Obra }) {
       )}
     </View>
   );
-}
-
-/**
- * A altura do teclado, zero com ele fechado. Com ele aberto, a madeira do rodapé sai de cena e a
- * tela encolhe. Feito à mão porque o KeyboardAvoidingView, com a tela de ponta a ponta, deixa uma
- * sobra embaixo depois que o teclado fecha.
- */
-function useAlturaDoTeclado(): number {
-  const [altura, setAltura] = useState(0);
-  useEffect(() => {
-    const abre = Keyboard.addListener('keyboardDidShow', (e) => setAltura(e.endCoordinates.height));
-    const fecha = Keyboard.addListener('keyboardDidHide', () => setAltura(0));
-    return () => {
-      abre.remove();
-      fecha.remove();
-    };
-  }, []);
-  return altura;
 }
 
 const estilos = StyleSheet.create((theme) => ({

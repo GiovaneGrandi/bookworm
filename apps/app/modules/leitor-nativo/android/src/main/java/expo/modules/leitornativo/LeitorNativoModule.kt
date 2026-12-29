@@ -1,0 +1,163 @@
+package expo.modules.leitornativo
+
+import android.graphics.Rect
+import android.view.KeyEvent
+import android.view.View
+import android.view.ViewGroup
+import android.view.Window
+import android.webkit.WebView
+import com.google.mlkit.common.model.DownloadConditions
+import com.google.mlkit.common.model.RemoteModelManager
+import com.google.mlkit.nl.translate.TranslateRemoteModel
+import com.google.mlkit.nl.translate.Translation
+import com.google.mlkit.nl.translate.TranslatorOptions
+import expo.modules.kotlin.Promise
+import expo.modules.kotlin.functions.Queues
+import expo.modules.kotlin.modules.Module
+import expo.modules.kotlin.modules.ModuleDefinition
+import org.json.JSONTokener
+
+/**
+ * O que o leitor do BookWorm precisa do Android e o react-native-readium não oferece:
+ *
+ * - Os botões de volume viram a página. Enquanto ligado, o módulo embrulha o `Window.Callback`
+ *   da atividade, consome as teclas de volume (o volume não muda) e avisa o JS a cada aperto.
+ * - O jeito de virar. A virada do Readium é animada fixo; o patch dele em `patches/` lê esta
+ *   propriedade de sistema antes de cada `goForward`/`goBackward`.
+ * - Perguntar à página o que há sob o dedo (um grifo, uma palavra) e soltar a seleção: o pacote
+ *   não dá acesso à WebView, então ela é procurada na árvore de visões da atividade.
+ * - Traduzir no próprio aparelho, com o ML Kit; o texto do livro não sai dele.
+ */
+class LeitorNativoModule : Module() {
+  private var embrulho: Embrulho? = null
+
+  override fun definition() = ModuleDefinition {
+    Name("LeitorNativo")
+    Events("onVolume")
+
+    Function("definirViradaAnimada") { animada: Boolean ->
+      System.setProperty(PROPRIEDADE_VIRADA, animada.toString())
+    }
+
+    Function("ouvirVolume") { ligado: Boolean ->
+      val atividade = appContext.currentActivity ?: return@Function
+      atividade.runOnUiThread {
+        val janela = atividade.window
+        if (ligado) {
+          if (embrulho == null || janela.callback !== embrulho) {
+            embrulho = Embrulho(janela.callback) { direcao ->
+              sendEvent("onVolume", mapOf("direcao" to direcao))
+            }
+            janela.callback = embrulho
+          }
+        } else {
+          soltar(janela)
+        }
+      }
+    }
+
+    // Roda um trecho de JS na página sob o ponto (em dp, na janela), com `x` e `y` já nas
+    // coordenadas dela, e devolve a resposta como texto ("" se não há página ali).
+    AsyncFunction("perguntarNoPonto") { x: Double, y: Double, js: String, promessa: Promise ->
+      val raiz = appContext.currentActivity?.window?.decorView
+      if (raiz == null) {
+        promessa.resolve("")
+        return@AsyncFunction
+      }
+      val densidade = raiz.resources.displayMetrics.density
+      val px = x * densidade
+      val py = y * densidade
+      val pagina = paginasVisiveis(raiz).firstOrNull { (_, area) ->
+        area.contains(px.toInt(), py.toInt())
+      }?.first
+      if (pagina == null) {
+        promessa.resolve("")
+        return@AsyncFunction
+      }
+      val canto = IntArray(2).also { pagina.getLocationInWindow(it) }
+      val cssX = (px - canto[0]) / densidade
+      val cssY = (py - canto[1]) / densidade
+      pagina.evaluateJavascript("(function(x,y){$js})($cssX,$cssY)") { resposta ->
+        val valor = runCatching { JSONTokener(resposta ?: "null").nextValue() }.getOrNull()
+        promessa.resolve(valor as? String ?: "")
+      }
+    }.runOnQueue(Queues.MAIN)
+
+    AsyncFunction("soltarSelecao") {
+      appContext.currentActivity?.window?.decorView?.let { raiz ->
+        paginasVisiveis(raiz).forEach { (pagina, _) ->
+          pagina.evaluateJavascript("getSelection().removeAllRanges()", null)
+        }
+      }
+    }.runOnQueue(Queues.MAIN)
+
+    AsyncFunction("idiomasBaixados") { promessa: Promise ->
+      RemoteModelManager.getInstance().getDownloadedModels(TranslateRemoteModel::class.java)
+        .addOnSuccessListener { modelos -> promessa.resolve(modelos.map { it.language }) }
+        .addOnFailureListener { promessa.reject("ERR_TRADUCAO", it.message, it) }
+    }
+
+    AsyncFunction("baixarIdioma") { idioma: String, promessa: Promise ->
+      RemoteModelManager.getInstance()
+        .download(
+          TranslateRemoteModel.Builder(idioma).build(),
+          DownloadConditions.Builder().build()
+        )
+        .addOnSuccessListener { promessa.resolve(null) }
+        .addOnFailureListener { promessa.reject("ERR_TRADUCAO", it.message, it) }
+    }
+
+    AsyncFunction("traduzir") { texto: String, de: String, para: String, promessa: Promise ->
+      val tradutor = Translation.getClient(
+        TranslatorOptions.Builder().setSourceLanguage(de).setTargetLanguage(para).build()
+      )
+      tradutor.translate(texto)
+        .addOnSuccessListener { promessa.resolve(it) }
+        .addOnFailureListener { promessa.reject("ERR_TRADUCAO", it.message, it) }
+        .addOnCompleteListener { tradutor.close() }
+    }
+
+    OnDestroy {
+      val janela = appContext.currentActivity?.window ?: return@OnDestroy
+      janela.decorView.post { soltar(janela) }
+    }
+  }
+
+  private fun soltar(janela: Window) {
+    val atual = embrulho ?: return
+    if (janela.callback === atual) janela.callback = atual.original
+    embrulho = null
+  }
+
+  private fun paginasVisiveis(raiz: View): List<Pair<WebView, Rect>> = buildList {
+    fun procurar(visao: View) {
+      if (visao is WebView) {
+        val area = Rect()
+        if (visao.isShown && visao.getGlobalVisibleRect(area)) add(visao to area)
+      } else if (visao is ViewGroup) {
+        for (i in 0 until visao.childCount) procurar(visao.getChildAt(i))
+      }
+    }
+    procurar(raiz)
+  }
+
+  private class Embrulho(
+    val original: Window.Callback,
+    private val avisar: (String) -> Unit,
+  ) : Window.Callback by original {
+    override fun dispatchKeyEvent(evento: KeyEvent): Boolean {
+      val direcao = when (evento.keyCode) {
+        KeyEvent.KEYCODE_VOLUME_DOWN -> "avancar"
+        KeyEvent.KEYCODE_VOLUME_UP -> "voltar"
+        else -> return original.dispatchKeyEvent(evento)
+      }
+      // Um aviso por aperto; segurar o botão não folheia o livro inteiro.
+      if (evento.action == KeyEvent.ACTION_DOWN && evento.repeatCount == 0) avisar(direcao)
+      return true
+    }
+  }
+
+  companion object {
+    const val PROPRIEDADE_VIRADA = "bookworm.virada.animada"
+  }
+}

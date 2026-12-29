@@ -6,7 +6,7 @@ settings:
 
 patchedDependencies:
   react-native-readium@5.3.0:
-    hash: 9404875f17f6805afe43b8ef7222695f7b8653c9b86615186c31bb910c9389e0
+    hash: c36167fa0de6d78815479b1137bd640c0c0cf8b9ec1b3d79ba99371929a9dffc
     path: patches/react-native-readium@5.3.0.patch
 
 importers:
@@ -120,7 +120,7 @@ importers:
         version: 0.37.1(react-native@0.83.10(@babel/core@7.29.7)(@types/react@19.2.18)(react@19.2.0))(react@19.2.0)
       react-native-readium:
         specifier: 5.3.0
-        version: 5.3.0(patch_hash=9404875f17f6805afe43b8ef7222695f7b8653c9b86615186c31bb910c9389e0)(react-native-nitro-modules@0.37.1(react-native@0.83.10(@babel/core@7.29.7)(@types/react@19.2.18)(react@19.2.0))(react@19.2.0))(react-native@0.83.10(@babel/core@7.29.7)(@types/react@19.2.18)(react@19.2.0))(react@19.2.0)(typescript@5.9.3)
+        version: 5.3.0(patch_hash=c36167fa0de6d78815479b1137bd640c0c0cf8b9ec1b3d79ba99371929a9dffc)(react-native-nitro-modules@0.37.1(react-native@0.83.10(@babel/core@7.29.7)(@types/react@19.2.18)(react@19.2.0))(react@19.2.0))(react-native@0.83.10(@babel/core@7.29.7)(@types/react@19.2.18)(react@19.2.0))(react@19.2.0)(typescript@5.9.3)
       react-native-reanimated:
         specifier: 4.2.1
         version: 4.2.1(react-native-worklets@0.7.4(@babel/core@7.29.7)(react-native@0.83.10(@babel/core@7.29.7)(@types/react@19.2.18)(react@19.2.0))(react@19.2.0))(react-native@0.83.10(@babel/core@7.29.7)(@types/react@19.2.18)(react@19.2.0))(react@19.2.0)
@@ -7215,7 +7215,7 @@ snapshots:
       react: 19.2.0
       react-native: 0.83.10(@babel/core@7.29.7)(@types/react@19.2.18)(react@19.2.0)
 
-  react-native-readium@5.3.0(patch_hash=9404875f17f6805afe43b8ef7222695f7b8653c9b86615186c31bb910c9389e0)(react-native-nitro-modules@0.37.1(react-native@0.83.10(@babel/core@7.29.7)(@types/react@19.2.18)(react@19.2.0))(react@19.2.0))(react-native@0.83.10(@babel/core@7.29.7)(@types/react@19.2.18)(react@19.2.0))(react@19.2.0)(typescript@5.9.3):
+  react-native-readium@5.3.0(patch_hash=c36167fa0de6d78815479b1137bd640c0c0cf8b9ec1b3d79ba99371929a9dffc)(react-native-nitro-modules@0.37.1(react-native@0.83.10(@babel/core@7.29.7)(@types/react@19.2.18)(react@19.2.0))(react@19.2.0))(react-native@0.83.10(@babel/core@7.29.7)(@types/react@19.2.18)(react@19.2.0))(react@19.2.0)(typescript@5.9.3):
     dependencies:
       '@readium/css': 2.0.5
       '@readium/navigator': 2.14.0(typescript@5.9.3)

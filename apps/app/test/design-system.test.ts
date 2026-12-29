@@ -1,9 +1,11 @@
 import { readdirSync, readFileSync, statSync } from 'node:fs';
 import { join, relative, sep } from 'node:path';
+import { CORES_DE_GRIFO } from '@bookworm/core';
 import { describe, expect, it } from 'vitest';
 import { CORES_DE_CAPA } from '../src/estante';
+import { arte } from '../src/tema/arte';
 import { ESCALA_TONICA } from '../src/tema/espacamento';
-import { temasDeLeitura } from '../src/tema/leitura';
+import { temasDeLeitura, tintaDoGrifo } from '../src/tema/leitura';
 import { superficies } from '../src/tema/superficies';
 
 const RAIZ = join(import.meta.dirname, '..');
@@ -96,6 +98,25 @@ describe('RN-DS.11 · texto nunca abaixo de 4,5:1', () => {
       expect(contraste(t.tintaFraca, t.fundo)).toBeGreaterThanOrEqual(4.5);
     });
   }
+
+  for (const [nome, t] of Object.entries(temasDeLeitura)) {
+    it(`tema de leitura ${nome}: a letra sobre os quatro grifos (RN-02.18)`, () => {
+      for (const marcador of CORES_DE_GRIFO) {
+        const { cor, mistura } = tintaDoGrifo(marcador, t.escuro);
+        const [r, g, b, a] = rgba(cor);
+        const papel = rgba(t.fundo);
+        const coberto = [r, g, b].map((v, i) => {
+          const f = papel[i] ?? 0;
+          return Math.round((mistura === 'multiply' ? (v * f) / 255 : v) * a + f * (1 - a));
+        });
+        expect(contraste(t.tinta, `rgb(${coberto.join(',')})`)).toBeGreaterThanOrEqual(4.5);
+      }
+    });
+  }
+
+  it('o texto do estojo sobre o feltro', () => {
+    expect(contraste(arte.estojo.creme, arte.estojo.feltro)).toBeGreaterThanOrEqual(4.5);
+  });
 
   for (const { rotulo, cor } of CORES_DE_CAPA) {
     it(`capa ${rotulo}: o título sobre a cor que a leitora escolhe`, () => {

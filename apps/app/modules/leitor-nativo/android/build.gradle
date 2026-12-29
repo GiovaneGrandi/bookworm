@@ -1,0 +1,20 @@
+plugins {
+  id 'com.android.library'
+  id 'expo-module-gradle-plugin'
+}
+
+group = 'expo.modules.leitornativo'
+version = '0.1.0'
+
+android {
+  namespace "expo.modules.leitornativo"
+  defaultConfig {
+    versionCode 1
+    versionName "0.1.0"
+  }
+}
+
+dependencies {
+  // O tradutor do Google que roda no próprio aparelho: o trecho do livro não sai dele.
+  implementation 'com.google.mlkit:translate:17.0.3'
+}

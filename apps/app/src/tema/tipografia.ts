@@ -30,6 +30,13 @@ export const tipo = {
   kickerAbertura: voz('CourierPrime_700Bold', 10.5, 16, 0.34, { textTransform: 'uppercase' }),
   marginalia: voz('Caveat_400Regular', 16, 18),
   etiquetaManuscrita: voz('Caveat_600SemiBold', 22, 24, 0.01),
+  /** A nota a lápis, escrita e lida: o mesmo passo de 27 do corpo. */
+  notaALapis: voz('Caveat_400Regular', 22, 27),
+  /** O estojo do leitor: o verbete, a tradução e o nome das ferramentas. */
+  verbete: voz('Spectral_600SemiBold', 26, 32),
+  traducao: voz('Spectral_400Regular', 18, 27),
+  realce: voz('Spectral_600SemiBold', 16, 27),
+  ferramenta: voz('Spectral_600SemiBold', 13, 18),
   manuscritoDestaque: voz('Caveat_600SemiBold', 34, 36, 0.01),
 } satisfies Record<string, Estilo>;
 

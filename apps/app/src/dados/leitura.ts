@@ -1,9 +1,11 @@
 import {
   gerarUlid,
   limparNomeDePredefinicao,
+  normalizarEstojo,
   normalizarPredefinicoes,
   normalizarPreferencias,
   type Predefinicao,
+  type PreferenciasDoEstojo,
   type PreferenciasLeitura,
   progressoPercentual,
   type RecursoIndice,
@@ -39,6 +41,7 @@ export function salvarPreferencias(p: PreferenciasLeitura): void {
 // também, e assim nenhuma migração nova é preciso.
 const LINHA_DAS_PREFERENCIAS = 1;
 const LINHA_DAS_PREDEFINICOES = 2;
+const LINHA_DO_ESTOJO = 3;
 
 function gravarLinha(id: number, valor: unknown): void {
   const dados = JSON.stringify(valor);
@@ -76,6 +79,20 @@ export function tirarPredefinicao(atuais: Predefinicao[], id: string): void {
     LINHA_DAS_PREDEFINICOES,
     atuais.filter((p) => p.id !== id)
   );
+}
+
+/** O que o estojo lembra: o último idioma da tradução e se o guia já foi visto. */
+export function lerEstojo(): PreferenciasDoEstojo {
+  const linha = db
+    .select()
+    .from(preferenciasLeitura)
+    .where(eq(preferenciasLeitura.id, LINHA_DO_ESTOJO))
+    .get();
+  return normalizarEstojo(linha ? lerJson(linha.dados) : null);
+}
+
+export function lembrarNoEstojo(mudanca: Partial<PreferenciasDoEstojo>): void {
+  gravarLinha(LINHA_DO_ESTOJO, { ...lerEstojo(), ...mudanca });
 }
 
 /** O índice de caracteres da obra, como foi gravado na importação (RN-ST.8). */
