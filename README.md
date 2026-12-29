@@ -45,8 +45,9 @@ O `build` compila e instala o app (a primeira vez leva de 5 a 15 minutos). O scr
 ### No dia a dia
 
 - **Windows:** `testar-no-emulador.bat` · **macOS:** `./testar-no-emulador.sh`
-- Sem `build`, ele só abre o app já instalado e carrega o código pelo Metro. Na janela do Metro, `r` recarrega depois de mudar o código.
-- Use `build` de novo depois de mudar código nativo: um plugin em `apps/app/plugins/`, o `app.json`, um patch ou uma dependência nativa.
+- O script deixa o app na versão do código antes de abrir. Se o `pnpm-lock.yaml` mudou (depois de um `git pull`, por exemplo), ele roda o `pnpm install`. Se mudou alguma peça que só chega ao aparelho compilando (dependências, o `app.json`, um plugin em `apps/app/plugins/` ou um patch), ele recompila e reinstala o app. Para isso, para o Metro antes. A verificação fica em `scripts/estado-do-app.mjs`.
+- Mudança só de JavaScript não precisa disso: chega pelo Metro. Na janela do Metro, `r` recarrega.
+- `build` força a recompilação, para uma mudança nativa que a verificação não vê (como mexer à mão em `apps/app/android/`).
 - **Windows:** o script liga o emulador com renderização por software (`-gpu swiftshader_indirect`). Com a GPU do PC (modo `host`), o emulador caía de vez em quando ao trocar de tela, sem erro no app. Para testar com a GPU mesmo assim: `set BOOKWORM_GPU=host` antes de rodar o script.
 
 ### Testes e qualidade
@@ -72,7 +73,7 @@ A `main` é protegida e ninguém faz push direto nela, nem o dono do repositóri
 2. Faça os commits e suba a branch: `git push -u origin minha-mudanca`.
 3. Abra o PR (`gh pr create` ou pelo site).
 4. O CI roda `lint`, `typecheck` e `test`. Os três precisam passar.
-5. A outra pessoa revisa e aprova. Cada push novo derruba a aprovação anterior, e todas as conversas da revisão precisam estar resolvidas.
+5. A aprovação da outra pessoa não é obrigatória; a revisão é bem-vinda quando a mudança pedir um segundo olhar. Se houver conversas na revisão, todas precisam estar resolvidas antes do merge.
 6. Com a branch atualizada com a `main`, o merge é por **squash**, e a branch é apagada sozinha.
 
 O Claude Code deste repositório segue as mesmas regras (`CLAUDE.md`, "Fluxo de trabalho a dois"). As skills do projeto ficam em `.claude/skills/`. Regras pessoais vão num `CLAUDE.local.md`, que fica fora do git.
