@@ -64,7 +64,7 @@ O essencial, para não precisar abrir o arquivo a cada tarefa:
 
 ## Regras de trabalho
 
-**Fluxo de trabalho a dois.** O repositório é compartilhado e a `main` é protegida: nunca fazer commit nem push direto na `main`. Toda mudança nasce numa branch, sobe como PR e só entra com a aprovação da outra pessoa e o CI verde (lint, typecheck e testes), por squash. O Claude pode criar a branch, os commits e o PR quando pedido, mas não aprova nem faz o merge.
+**Fluxo de trabalho a dois.** O repositório é compartilhado e a `main` é protegida: nunca fazer commit nem push direto na `main`. Toda mudança nasce numa branch, sobe como PR e só entra com o CI verde (lint, typecheck e testes), por squash. A aprovação da outra pessoa não é obrigatória. O Claude pode criar a branch, os commits e o PR quando pedido, mas não aprova nem faz o merge.
 
 **Arquivos locais de cada pessoa.** Ficam fora do git: `CLAUDE.local.md` (regras pessoais, como a cópia para um vault do Obsidian), `.claude/retomada.md` e `.claude/settings.local.json`. O Claude Code lê o `CLAUDE.local.md` sozinho, se ele existir.
 
