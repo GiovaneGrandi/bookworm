@@ -13,6 +13,7 @@ import {
 import { useMemo } from 'react';
 import { Text, View } from 'react-native';
 import { StyleSheet, useUnistyles } from 'react-native-unistyles';
+import { LIVRO } from '../../mesa';
 import { tipo, tipoMiniatura } from '../../tema/tipografia';
 import { shaders, uniforme } from './shaders';
 
@@ -20,10 +21,11 @@ type Props = {
   autor: string;
   titulo: string;
   folios: { esquerda: number | null; direita: number | null };
+  /** O livro cresce na mesa do aparelho aberto; a arte é redesenhada, não esticada. */
+  escala?: number;
 };
 
 // O livro aberto do mockup B (`.o-livro`): 330 × 236, duas páginas, pauta em miniatura e a fita.
-export const LIVRO = { largura: 330, altura: 236 } as const;
 const PAGINA = LIVRO.largura / 2;
 // Folga da tela de Skia para a sombra (à esquerda e embaixo) e para a fita, que passa da página.
 const FOLGA = { x: 40, y: 10, direita: 10, baixo: 50 };
@@ -57,7 +59,7 @@ function fita() {
 }
 
 /** O livro em leitura, aberto na página corrente (RN-DV.3, §9.4). */
-export function BwLivroAberto({ autor, titulo, folios }: Props) {
+export function BwLivroAberto({ autor, titulo, folios, escala = 1 }: Props) {
   const { theme } = useUnistyles();
   const a = theme.arte.livro;
   const papel = theme.sup.papel.fundo;
@@ -65,9 +67,9 @@ export function BwLivroAberto({ autor, titulo, folios }: Props) {
   const grao = useMemo(() => ({ grao: uniforme(a.grao) }), [a.grao]);
 
   return (
-    <View style={estilos.livro}>
-      <Canvas style={estilos.arte}>
-        <Group transform={[{ translateX: FOLGA.x }, { translateY: FOLGA.y }]}>
+    <View style={{ width: LIVRO.largura * escala, height: LIVRO.altura * escala }}>
+      <Canvas style={estilos.arte(escala)}>
+        <Group transform={[{ scale: escala }, { translateX: FOLGA.x }, { translateY: FOLGA.y }]}>
           <RoundedRect x={0} y={0} width={PAGINA} height={LIVRO.altura} r={4} color={papel}>
             <Shadow dx={-8} dy={14} blur={11} color={a.sombraPagina} />
           </RoundedRect>
@@ -105,36 +107,39 @@ export function BwLivroAberto({ autor, titulo, folios }: Props) {
         </Group>
       </Canvas>
 
-      <View style={estilos.cabecalho}>
-        <Text style={estilos.kicker} numberOfLines={1}>
-          {autor}
-        </Text>
-        <Text style={estilos.titulo} numberOfLines={2}>
-          {titulo}
-        </Text>
+      <View style={[estilos.letra, { transform: [{ scale: escala }] }]}>
+        <View style={estilos.cabecalho}>
+          <Text style={estilos.kicker} numberOfLines={1}>
+            {autor}
+          </Text>
+          <Text style={estilos.titulo} numberOfLines={2}>
+            {titulo}
+          </Text>
+        </View>
+        {folios.esquerda !== null && (
+          <Text style={[estilos.folio, estilos.folioEsquerda]}>{folios.esquerda}</Text>
+        )}
+        {folios.direita !== null && (
+          <Text style={[estilos.folio, estilos.folioDireita]}>{folios.direita}</Text>
+        )}
       </View>
-      {folios.esquerda !== null && (
-        <Text style={[estilos.folio, estilos.folioEsquerda]}>{folios.esquerda}</Text>
-      )}
-      {folios.direita !== null && (
-        <Text style={[estilos.folio, estilos.folioDireita]}>{folios.direita}</Text>
-      )}
     </View>
   );
 }
 
 const estilos = StyleSheet.create((theme) => ({
-  livro: {
+  letra: {
     width: LIVRO.largura,
     height: LIVRO.altura,
+    transformOrigin: 'left top',
   },
-  arte: {
+  arte: (escala: number) => ({
     position: 'absolute',
-    left: -FOLGA.x,
-    top: -FOLGA.y,
-    width: LIVRO.largura + FOLGA.x + FOLGA.direita,
-    height: LIVRO.altura + FOLGA.y + FOLGA.baixo,
-  },
+    left: -FOLGA.x * escala,
+    top: -FOLGA.y * escala,
+    width: (LIVRO.largura + FOLGA.x + FOLGA.direita) * escala,
+    height: (LIVRO.altura + FOLGA.y + FOLGA.baixo) * escala,
+  }),
   cabecalho: {
     position: 'absolute',
     left: theme.esp[5],

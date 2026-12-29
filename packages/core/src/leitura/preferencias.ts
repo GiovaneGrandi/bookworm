@@ -15,6 +15,9 @@ export type Virada = 'deslizar' | 'instantanea';
 /** O que um toque nas bordas faz: volta e avança, avança dos dois lados, ou nada. */
 export type ZonasDeToque = 'bordas' | 'dois_lados' | 'nenhuma';
 
+/** Com o aparelho aberto, duas páginas lado a lado ou uma só (RN-DV.25). */
+export type PaginasAbertas = 'uma' | 'duas';
+
 export type PreferenciasLeitura = {
   /** Kelvin (RN-02.16a). */
   temperatura: number;
@@ -60,6 +63,8 @@ export type PreferenciasLeitura = {
   somDoPapel: boolean;
   /** A tela não apaga sozinha enquanto o livro está aberto. */
   telaAcesa: boolean;
+  /** Só vale com a tela aberta em duas metades (RN-DV.25). */
+  paginasAbertas: PaginasAbertas;
 };
 
 export const TEMPERATURA_LUZ = { min: 2700, max: 6500, padrao: 4200 } as const;
@@ -109,6 +114,7 @@ export const PADRAO_LEITURA: PreferenciasLeitura = {
   viraComVolume: false,
   somDoPapel: false,
   telaAcesa: false,
+  paginasAbertas: 'duas',
 };
 
 export type Aba = 'luz' | 'letra' | 'pagina';
@@ -137,6 +143,7 @@ export const MAIS_DO_PAINEL: Record<Aba, Controle[]> = {
     'viraComVolume',
     'somDoPapel',
     'telaAcesa',
+    'paginasAbertas',
   ],
 };
 
@@ -154,6 +161,7 @@ const ESPACOS: readonly Espaco[] = ['normal', 'aberto', 'largo'];
 const ESPACOS_PARAGRAFOS: readonly EspacoParagrafos[] = ['colados', 'meia', 'linha'];
 const RECUOS: readonly Recuo[] = ['nenhum', 'curto', 'longo'];
 const VIRADAS: readonly Virada[] = ['deslizar', 'instantanea'];
+const PAGINAS: readonly PaginasAbertas[] = ['uma', 'duas'];
 const ZONAS: readonly ZonasDeToque[] = ['bordas', 'dois_lados', 'nenhuma'];
 
 const entre = (v: number, min: number, max: number) => Math.min(max, Math.max(min, v));
@@ -198,6 +206,7 @@ export function aplicar(
     viraComVolume: p.viraComVolume,
     somDoPapel: p.somDoPapel,
     telaAcesa: p.telaAcesa,
+    paginasAbertas: p.paginasAbertas,
   };
 }
 
@@ -231,6 +240,7 @@ export function normalizarPreferencias(bruto: unknown): PreferenciasLeitura {
     viraComVolume: chave(b.viraComVolume, d.viraComVolume),
     somDoPapel: chave(b.somDoPapel, d.somDoPapel),
     telaAcesa: chave(b.telaAcesa, d.telaAcesa),
+    paginasAbertas: umDe(b.paginasAbertas, PAGINAS, d.paginasAbertas),
   });
 }
 
@@ -273,7 +283,12 @@ const RECUO_READIUM: Record<Recuo, number> = { nenhum: 0, curto: 1, longo: 2 };
  * O que o navegador EPUB do Readium recebe. Tema, cores e luz não entram aqui: as cores são
  * tokens do app, e temperatura e brilho são camadas por cima da página (stack.md, Q-ST.2).
  */
-export function paraReadium(p: PreferenciasLeitura, tema: TemaLeitura = p.tema) {
+export function paraReadium(
+  p: PreferenciasLeitura,
+  tema: TemaLeitura = p.tema,
+  /** O leitor aberto em duas páginas, com a lombada na dobra (RN-DV.14). */
+  duasPaginas = false
+) {
   const corpo = corpoEfetivo(p);
   const justificado = p.alinhamento === 'justificado';
   const escuro = tema === 'escuro' || tema === 'preto';
@@ -292,6 +307,7 @@ export function paraReadium(p: PreferenciasLeitura, tema: TemaLeitura = p.tema) 
     paragraphSpacing: (PARAGRAFOS_EM_LINHAS[p.espacoParagrafos] * entrelinhaEfetiva(p)) / 16,
     paragraphIndent: RECUO_READIUM[p.recuo],
     scroll: p.rolagem,
+    columnCount: duasPaginas ? ('two' as const) : ('one' as const),
     ...(escuro && p.imagensSuaves ? { imageFilter: 'darken' as const } : {}),
   };
 }
@@ -301,8 +317,12 @@ export function paraReadium(p: PreferenciasLeitura, tema: TemaLeitura = p.tema) 
  * página. Luz, brilho e grão são camadas por cima dela e ficam de fora; o leitor usa isto para
  * não reaplicar as preferências nem repaginar a cada passo desses controles.
  */
-export function assinaturaDoTexto(p: PreferenciasLeitura, tema: TemaLeitura = p.tema): string {
-  return JSON.stringify({ ...paraReadium(p, tema), tema });
+export function assinaturaDoTexto(
+  p: PreferenciasLeitura,
+  tema: TemaLeitura = p.tema,
+  duasPaginas = false
+): string {
+  return JSON.stringify({ ...paraReadium(p, tema, duasPaginas), tema });
 }
 
 /** Cor de corpo negro aproximada (Tanner Helland), em RGB de 0 a 255. */

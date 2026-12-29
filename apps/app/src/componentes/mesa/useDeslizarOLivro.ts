@@ -14,8 +14,6 @@ import {
 /** Para onde o livro vai: 1 é o próximo (desliza para a esquerda), -1 o anterior. */
 export type Direcao = 1 | -1;
 
-// Quanto o livro anda ao sair e ao entrar, na escala da prancha da mesa (390 de largura).
-const PERCURSO = 220;
 /** Arrastar além disso, ou soltar rápido, troca o livro; menos que isso, ele volta. */
 const LIMIAR = 64;
 const VELOCIDADE = 650;
@@ -32,10 +30,15 @@ const INCLINACAO = 5;
  * Deslizar o livro aberto para os lados, como um carrossel. O livro acompanha o dedo; soltando
  * longe o bastante, sai pelo lado, `onPassar` troca o livro e o novo entra pelo outro lado.
  * Tocar e segurar continuam com o livro: o arrasto só começa com movimento na horizontal.
+ *
+ * `percurso`: quanto o livro anda ao sair e ao entrar, na escala da composição da mesa. `fecha`:
+ * com as capas vizinhas inteiras (RN-DV.12), o livro se fecha no caminho até ficar do tamanho da
+ * capa, e o novo vem da capa e se abre na dobra.
  */
 export function useDeslizarOLivro(
   pode: { anterior: boolean; proximo: boolean },
-  onPassar: (direcao: Direcao) => void
+  onPassar: (direcao: Direcao) => void,
+  { percurso, fecha }: { percurso: number; fecha: { x: number; y: number } | null }
 ) {
   const reduzir = useReducedMotion();
   const dx = useSharedValue(0);
@@ -50,11 +53,11 @@ export function useDeslizarOLivro(
     const { pode: p } = atual.current;
     if (!(direcao === 1 ? p.proximo : p.anterior)) return;
     if (reduzir) return trocar(direcao);
-    dx.value = withTiming(-direcao * PERCURSO, SAIR);
+    dx.value = withTiming(-direcao * percurso, SAIR);
     opacidade.value = withTiming(0, SAIR, (terminou) => {
       if (!terminou) return;
       runOnJS(trocar)(direcao);
-      dx.value = direcao * PERCURSO;
+      dx.value = direcao * percurso;
       dx.value = withDelay(ESPERA_DO_DESENHO, withTiming(0, ENTRAR));
       opacidade.value = withDelay(ESPERA_DO_DESENHO, withTiming(1, ENTRAR));
     });
@@ -78,10 +81,18 @@ export function useDeslizarOLivro(
       else dx.value = withSpring(0, { damping: 18, stiffness: 220 });
     });
 
-  const estilo = useAnimatedStyle(() => ({
-    opacity: opacidade.value,
-    transform: [{ translateX: dx.value }, { rotate: `${(dx.value / PERCURSO) * INCLINACAO}deg` }],
-  }));
+  const estilo = useAnimatedStyle(() => {
+    const caminho = Math.min(1, Math.abs(dx.value) / percurso);
+    return {
+      opacity: opacidade.value,
+      transform: [
+        { translateX: dx.value },
+        { rotate: `${(dx.value / percurso) * INCLINACAO}deg` },
+        { scaleX: fecha ? 1 - caminho * (1 - fecha.x) : 1 },
+        { scaleY: fecha ? 1 - caminho * (1 - fecha.y) : 1 },
+      ],
+    };
+  });
 
   return { gesto, estilo, passar };
 }

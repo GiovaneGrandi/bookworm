@@ -4,8 +4,8 @@ import { useCallback, useEffect, useMemo, useState } from 'react';
 import { BackHandler } from 'react-native';
 import type { DecorationGroup, SelectionEvent } from 'react-native-readium';
 import {
-  fundoDaSelecao,
   grifoNoPonto,
+  lugarDaSelecao,
   selecionarPalavraNoPonto,
   soltarSelecao,
 } from '../../../modules/leitor-nativo/src';
@@ -27,9 +27,16 @@ const TINTA_FRESCA_MS = 1500;
 
 type Ponto = { x: number; y: number };
 
-/** O estojo aberto sobre um grifo que já existe, com o trecho acabando na altura `fundo`. */
-function menuDoGrifo(g: Destaque, fundo: number): EstojoAberto {
-  return { folha: 'menu', trecho: g.trecho, locator: lerLocator(g.locator), grifoId: g.id, fundo };
+/** O estojo aberto sobre um grifo que já existe, tocado em `toque`. */
+function menuDoGrifo(g: Destaque, toque: Ponto): EstojoAberto {
+  return {
+    folha: 'menu',
+    trecho: g.trecho,
+    locator: lerLocator(g.locator),
+    grifoId: g.id,
+    fundo: toque.y,
+    x: toque.x,
+  };
 }
 
 /**
@@ -157,8 +164,12 @@ export function useEstojo(
     const trecho = e.selectedText?.trim();
     const selecao = e.locator && trecho ? { trecho, locator: e.locator } : null;
     setAberto((atual) => aoSelecionar(atual, selecao, viuGuia));
-    if (!selecao || aberto) return;
-    fundoDaSelecao(centro).then((fundo) => setAberto((atual) => atual && { ...atual, fundo }));
+    if (!selecao || (aberto && !aberto.viva)) return;
+    // Com o estojo já aberto, só o lado acompanha a palavra nova; a página não sobe de novo.
+    lugarDaSelecao(centro).then((lugar) => {
+      if (!lugar) return;
+      setAberto((atual) => atual && { ...atual, ...(aberto ? { x: lugar.x } : lugar) });
+    });
   }
 
   function anotar(nota: string) {
@@ -187,7 +198,7 @@ export function useEstojo(
         setBalao({ grifoId: tocado.id, toque: ponto });
         return true;
       }
-      setAberto(menuDoGrifo(tocado, ponto.y));
+      setAberto(menuDoGrifo(tocado, ponto));
       return true;
     },
     /** O balão da nota aberto, com o grifo e onde ela tocou; null sem balão. */
@@ -197,7 +208,7 @@ export function useEstojo(
     editarDoBalao() {
       if (!grifoDoBalao || !balao) return;
       setBalao(null);
-      setAberto(menuDoGrifo(grifoDoBalao, balao.toque.y));
+      setAberto(menuDoGrifo(grifoDoBalao, balao.toque));
     },
     /** O toque duplo: o dicionário direto, na palavra sob o dedo. */
     async procurarPalavra(ponto: Ponto): Promise<void> {
@@ -208,6 +219,7 @@ export function useEstojo(
         trecho: tocada,
         locator: atual?.trecho === tocada ? atual.locator : undefined,
         fundo: ponto.y,
+        x: ponto.x,
       }));
     },
     abrirFolha(folha: FolhaDoEstojo) {

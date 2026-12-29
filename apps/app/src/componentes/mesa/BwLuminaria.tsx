@@ -1,12 +1,13 @@
 import { Canvas, Circle, RadialGradient, Shadow, vec } from '@shopify/react-native-skia';
 import { type GestureResponderEvent, Pressable, View } from 'react-native';
 import { StyleSheet, useUnistyles } from 'react-native-unistyles';
-import { COMPOSICAO } from '../../mesa';
+import { COMPOSICOES } from '../../mesa';
 import { corDaPoca, rgbaCss } from '../../tema/luz';
 
 // A luminária vista de cima (mockup B v2, `.luminaria`): um disco de 176 px a (direita -64,
 // topo -52) na prancha da mesa. A tela dela tem folga à esquerda e embaixo para a sombra, que
 // cai para baixo e para a esquerda (RN-DV.7).
+const COMPOSICAO = COMPOSICOES.prancha;
 const DISCO_R = 88;
 const DISCO_NA_MESA = { x: COMPOSICAO.largura + 64 - DISCO_R, y: -52 + DISCO_R };
 const TELA = { x: 150, y: -60, w: 304, h: 280 };
@@ -26,6 +27,8 @@ const ALVO = {
 };
 
 type Props = {
+  /** O canto da luminária nas outras composições da mesa, a partir do lugar na do celular. */
+  deslocamento: { dx: number; dy: number };
   acesa: boolean;
   /** Temperatura do painel de leitura (RN-DV.6): tinge o halo da lâmpada acesa. */
   temperatura: number;
@@ -34,8 +37,9 @@ type Props = {
 };
 
 /** A luminária (v2): tocar acende e apaga a luz da mesa. */
-export function BwLuminaria({ acesa, temperatura, onAlternar, onSegurar }: Props) {
+export function BwLuminaria({ deslocamento, acesa, temperatura, onAlternar, onSegurar }: Props) {
   const { theme } = useUnistyles();
+  const { dx, dy } = deslocamento;
   const cupula = acesa ? theme.luz.cupula : theme.luz.cupulaApagada;
 
   return (
@@ -43,7 +47,7 @@ export function BwLuminaria({ acesa, temperatura, onAlternar, onSegurar }: Props
       <View
         pointerEvents="none"
         importantForAccessibility="no-hide-descendants"
-        style={estilos.tela}
+        style={[estilos.tela, { left: TELA.x + dx, top: TELA.y + dy }]}
       >
         <Canvas style={estilos.arte}>
           <Circle c={vec(DISCO.x, DISCO.y)} r={DISCO_R}>
@@ -71,7 +75,7 @@ export function BwLuminaria({ acesa, temperatura, onAlternar, onSegurar }: Props
         accessibilityRole="switch"
         accessibilityState={{ checked: acesa }}
         accessibilityLabel="Luminária: acender ou apagar a luz da mesa"
-        style={estilos.alvo}
+        style={[estilos.alvo, { left: ALVO.x + dx, height: ALVO.h + dy }]}
       />
     </>
   );
@@ -80,8 +84,6 @@ export function BwLuminaria({ acesa, temperatura, onAlternar, onSegurar }: Props
 const estilos = StyleSheet.create({
   tela: {
     position: 'absolute',
-    left: TELA.x,
-    top: TELA.y,
     width: TELA.w,
     height: TELA.h,
     zIndex: 12,
@@ -89,10 +91,8 @@ const estilos = StyleSheet.create({
   arte: { flex: 1 },
   alvo: {
     position: 'absolute',
-    left: ALVO.x,
     top: ALVO.y,
     width: ALVO.w,
-    height: ALVO.h,
     minHeight: 48,
     zIndex: 12,
   },

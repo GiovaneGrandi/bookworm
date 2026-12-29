@@ -7,6 +7,7 @@ import {
 import { Text, View } from 'react-native';
 import { StyleSheet } from 'react-native-unistyles';
 import { tipo } from '../../tema/tipografia';
+import { useMetades } from '../useMetades';
 import { Chave, mudancaDe, Opcoes } from './pecas';
 
 type Props = {
@@ -36,11 +37,41 @@ function Prova({ recuo, larguras }: { recuo: number; larguras: readonly number[]
   );
 }
 
+/** O aparelho aberto em miniatura: uma folha de prova em cada metade, ou uma no meio. */
+function ProvaAberta({ paginas }: { paginas: 1 | 2 }) {
+  return (
+    <View style={estilos.provaAberta}>
+      <View style={estilos.folhaDaProva}>
+        <Prova recuo={3} larguras={LINHAS_DA_PROVA} />
+      </View>
+      {paginas === 2 && (
+        <View style={estilos.folhaDaProva}>
+          <Prova recuo={3} larguras={LINHAS_DA_PROVA} />
+        </View>
+      )}
+    </View>
+  );
+}
+
 /** Ficha III, em cima: margens, alinhamento, o que aparece no pé e a vibração. */
 export function FichaPagina({ preferencias: p, onMudar }: Props) {
   const mudar = mudancaDe(p, onMudar);
+  const { metades } = useMetades();
   return (
     <>
+      {/* RN-DV.25: só com o aparelho aberto, e rolando não há páginas a pôr lado a lado. */}
+      {metades && !p.rolagem && (
+        <Opcoes
+          rotulo="Com o aparelho aberto"
+          alto={54}
+          valor={p.paginasAbertas}
+          onMudar={(paginasAbertas) => mudar({ paginasAbertas })}
+          opcoes={[
+            { valor: 'duas', rotulo: 'Duas páginas', amostra: <ProvaAberta paginas={2} /> },
+            { valor: 'uma', rotulo: 'Uma página', amostra: <ProvaAberta paginas={1} /> },
+          ]}
+        />
+      )}
       <Opcoes
         rotulo="Margens"
         alto={72}
@@ -174,6 +205,8 @@ export function FichaPaginaMais({ preferencias: p, onMudar }: Props) {
 }
 
 const estilos = StyleSheet.create((theme) => ({
+  provaAberta: { flexDirection: 'row', justifyContent: 'center', gap: theme.esp[1] },
+  folhaDaProva: { width: 36 },
   prova: {
     alignSelf: 'stretch',
     gap: theme.esp[1],

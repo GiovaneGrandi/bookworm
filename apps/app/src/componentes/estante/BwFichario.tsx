@@ -13,6 +13,7 @@ import { ROTULO_DA_ORDEM, ROTULO_DO_ESTADO } from '../../estante';
 import { ALVO_MINIMO, espelhar, giro, raio } from '../../tema/geometria';
 import { tipo, tipoMiniatura } from '../../tema/tipografia';
 import { BwBotao } from '../BwBotao';
+import { useMetades } from '../useMetades';
 
 /**
  * O fichário no chão, ao lado da estante (jeito 2, 26/11/2026). A ficha da frente diz o que está
@@ -66,6 +67,8 @@ type Gaveta = {
 /** A gaveta puxada: três fichas, uma atrás da outra, cada uma com a sua aba. */
 export function BwGavetaDoFichario(g: Gaveta) {
   const { bottom } = useSafeAreaInsets();
+  // RN-DV.14: com o aparelho aberto, o fichário abre só na metade direita.
+  const { metades } = useMetades();
   // A parede segurada mostra as suas ações; "tirando" pede a confirmação antes de tirar.
   const [segurada, setSegurada] = useState<{ id: string; tirando: boolean } | null>(null);
 
@@ -89,7 +92,10 @@ export function BwGavetaDoFichario(g: Gaveta) {
         accessibilityLabel="Fechar o fichário"
         style={estilos.veu}
       />
-      <View accessibilityViewIsModal style={[estilos.gaveta, { paddingBottom: bottom }]}>
+      <View
+        accessibilityViewIsModal
+        style={[estilos.gaveta, metades && estilos.naDireita, { paddingBottom: bottom }]}
+      >
         <View style={estilos.alca} />
         <ScrollView style={estilos.miolo} contentContainerStyle={estilos.fichas}>
           <Ficha aba="Estado" posicao={0}>
@@ -376,6 +382,7 @@ const estilos = StyleSheet.create((theme) => ({
     borderTopColor: theme.arte.fichario.filete,
     boxShadow: `0 -12px 27px ${theme.arte.parede.sombra}`,
   },
+  naDireita: { left: '50%' },
   alca: {
     position: 'absolute',
     top: 6,

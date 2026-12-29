@@ -6,10 +6,10 @@
 export type Destino = 'mesa' | 'ler' | 'biblioteca' | 'jardim';
 
 /**
- * As telas em que a barra pode estar: os destinos, e a bandeja e os Ajustes, que têm a barra mas
- * não são itens dela (abrem-se da mesa).
+ * As telas em que a barra pode estar: os destinos, e a bandeja, os Ajustes e a ficha do livro, que
+ * têm a barra mas não são itens dela.
  */
-export type Tela = Destino | 'importar' | 'ajustes';
+export type Tela = Destino | 'importar' | 'ajustes' | 'info';
 
 export type ItemDaBarra = {
   destino: Destino;

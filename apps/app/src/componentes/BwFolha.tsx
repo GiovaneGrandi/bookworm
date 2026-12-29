@@ -1,13 +1,24 @@
-import type { ReactNode } from 'react';
+import { type ReactNode, useEffect } from 'react';
 import { Pressable, ScrollView, Text, View } from 'react-native';
+import Animated, {
+  Easing,
+  useAnimatedStyle,
+  useReducedMotion,
+  useSharedValue,
+  withTiming,
+} from 'react-native-reanimated';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { StyleSheet, useUnistyles } from 'react-native-unistyles';
+import { useMesaViva } from '../mesaViva';
 import type { Tela } from '../navegacao';
 import { ALVO_MINIMO } from '../tema/geometria';
 import type { NomeSuperficie } from '../tema/superficies';
 import { tipo } from '../tema/tipografia';
 import { BwBarraDeNavegacao } from './BwBarraDeNavegacao';
 import { useTransicaoDaMesa } from './BwTransicaoDaMesa';
+import { BwFeltro } from './mesa/BwFeltro';
+import { BwMesa } from './mesa/BwMesa';
+import { useMetades } from './useMetades';
 import { usePousarNaMesa } from './usePousarNaMesa';
 
 type Props = {
@@ -19,7 +30,16 @@ type Props = {
   navegacao?: Exclude<Tela, 'mesa'>;
   /** Um × no canto que pousa a folha na mesa, para telas abertas de um objeto dela (Ajustes). */
   fechavel?: boolean;
+  /**
+   * Com o aparelho aberto, a folha entra só pela metade direita, e a mesa continua viva na esquerda
+   * (RN-DV.13). É a mesma tela nos dois jeitos: fechar ou abrir o aparelho não perde nada dela.
+   */
+  meiaTela?: boolean;
 };
+
+const ENTRAR = { duration: 320, easing: Easing.bezier(0.2, 0.75, 0.2, 1) };
+/** Em meia tela não há folha encolhendo até o objeto: a mesa já está ao lado. */
+const semArte = (fim: () => void) => fim();
 
 /**
  * Uma folha erguida da mesa (RN-DV.2): a folha de papel ocupa a tela, e volta-se à mesa pela
@@ -32,17 +52,47 @@ export function BwFolha({
   superficie = 'papel',
   navegacao,
   fechavel,
+  meiaTela,
 }: Props) {
   const { theme } = useUnistyles();
-  const pousar = usePousarNaMesa(theme.sup[superficie].fundo);
+  const { metades, largura } = useMetades();
+  const meia = Boolean(meiaTela) && metades;
+  const pousar = usePousarNaMesa(theme.sup[superficie].fundo, meia ? semArte : undefined);
+  const { acesa } = useMesaViva();
   const { chegou } = useTransicaoDaMesa();
   const { top, bottom } = useSafeAreaInsets();
 
+  // A folha entra pela direita só ao chegar com o aparelho aberto, nunca ao abri-lo depois.
+  const reduzir = useReducedMotion();
+  const entrada = useSharedValue(meia && !reduzir ? largura / 2 : 0);
+  useEffect(() => {
+    entrada.value = withTiming(0, ENTRAR);
+  }, [entrada]);
+  const entrando = useAnimatedStyle(() => ({ transform: [{ translateX: entrada.value }] }));
+  // Em meia tela a folha fica solta sobre o feltro, longe das bordas e da dobra.
+  const margem = meia && {
+    marginTop: top + theme.esp[3],
+    marginBottom: bottom + theme.esp[4],
+    marginHorizontal: theme.esp[5],
+  };
+
   return (
     <View onLayout={chegou} style={estilos.feltro}>
-      <View style={[estilos.folha(superficie), { paddingTop: top }]}>
+      {meia && <BwFeltro acesa={acesa} />}
+      {meia && (
+        <View style={{ width: largura / 2 }}>
+          <BwMesa aoLado={{ fechar: pousar }} />
+        </View>
+      )}
+      <Animated.View
+        key="folha"
+        style={[estilos.folha(superficie), margem || { paddingTop: top }, entrando]}
+      >
         <ScrollView
-          contentContainerStyle={[estilos.miolo, { paddingBottom: navegacao ? 27 : bottom }]}
+          contentContainerStyle={[
+            estilos.miolo,
+            { paddingBottom: meia || navegacao ? 27 : bottom },
+          ]}
         >
           <Text style={estilos.kicker(superficie)}>{kicker}</Text>
           <Text accessibilityRole="header" style={estilos.titulo(superficie)}>
@@ -50,22 +100,22 @@ export function BwFolha({
           </Text>
           {children}
         </ScrollView>
-        {fechavel && (
+        {(fechavel || meia) && (
           <Pressable
             onPress={pousar}
             accessibilityRole="button"
             accessibilityLabel="Fechar e voltar à mesa"
             style={({ pressed }) => [
               estilos.fechar,
-              { top: top + theme.esp[3] },
+              { top: meia ? theme.esp[3] : top + theme.esp[3] },
               pressed && estilos.pressionado,
             ]}
           >
             <Text style={estilos.fecharTexto(superficie)}>×</Text>
           </Pressable>
         )}
-        {navegacao && <BwBarraDeNavegacao atual={navegacao} onMesa={pousar} />}
-      </View>
+        {navegacao && !meia && <BwBarraDeNavegacao atual={navegacao} onMesa={pousar} />}
+      </Animated.View>
     </View>
   );
 }
@@ -73,6 +123,7 @@ export function BwFolha({
 const estilos = StyleSheet.create((theme) => ({
   feltro: {
     flex: 1,
+    flexDirection: 'row',
     backgroundColor: theme.sup.mesa.fundo,
   },
   folha: (superficie: NomeSuperficie) => ({

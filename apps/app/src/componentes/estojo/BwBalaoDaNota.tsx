@@ -21,6 +21,7 @@ export function BwBalaoDaNota({
   toque,
   topo,
   base,
+  duasPaginas = false,
   onEditar,
   onFechar,
 }: {
@@ -31,16 +32,20 @@ export function BwBalaoDaNota({
   /** Os limites do bilhete na tela: abaixo da barra de status e acima do gesto do sistema. */
   topo: number;
   base: number;
+  /** Com duas páginas, o bilhete fica na página do grifo, sem atravessar a dobra (RN-DV.14). */
+  duasPaginas?: boolean;
   onEditar: () => void;
   onFechar: () => void;
 }) {
   const { theme } = useUnistyles();
   const { width } = useWindowDimensions();
+  const pagina = duasPaginas ? width / 2 : width;
+  const inicio = duasPaginas && toque.x >= pagina ? pagina : 0;
   const [altura, setAltura] = useState<number | null>(null);
-  const largura = Math.min(LARGURA, width - 2 * theme.esp[5]);
+  const largura = Math.min(LARGURA, pagina - 2 * theme.esp[5]);
   const left = Math.min(
-    Math.max(theme.esp[5], toque.x - largura / 2),
-    width - theme.esp[5] - largura
+    Math.max(inicio + theme.esp[5], toque.x - largura / 2),
+    inicio + pagina - theme.esp[5] - largura
   );
   const lugar = lugarDoBalao({ toque: toque.y, altura: altura ?? 0, topo, base });
   const ponta = Math.min(

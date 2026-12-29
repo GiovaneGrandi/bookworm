@@ -12,11 +12,11 @@ import {
   vec,
 } from '@shopify/react-native-skia';
 import { useUnistyles } from 'react-native-unistyles';
+import { PLACA } from '../../mesa';
 
 // Os Ajustes na mesa: uma placa de baquelite com duas chaves de alavanca, cada uma com a sua
 // tirinha de papel a lápis (rodada de 13/12/2026, ideia B). A alavanca para cima é a chave
 // ligada: a placa mostra o estado dos dois ajustes. Desenho de 160 × 82.
-export const PLACA = { largura: 160, altura: 82 } as const;
 
 const CHAVES = [56, 104] as const;
 const EIXO = 36;

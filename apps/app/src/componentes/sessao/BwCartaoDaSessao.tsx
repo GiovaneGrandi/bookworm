@@ -7,11 +7,13 @@ import { minutosLidos } from '../../sessao';
 import { ALVO_MINIMO, giro } from '../../tema/geometria';
 import { tipo } from '../../tema/tipografia';
 import { BwBotao } from '../BwBotao';
+import { useMetades } from '../useMetades';
 import type { CartaoDaSessao } from './useSessao';
 
 /**
  * O cartão ao encerrar (RN-03.33): como foi a leitura, em cinco carimbos de palavra, e um campo
- * a lápis. Os dois são opcionais, e Pular nunca custa nada (RN-03.33c).
+ * a lápis. Os dois são opcionais, e Pular nunca custa nada (RN-03.33c). Com o aparelho aberto são
+ * duas folhas: os números da sessão à esquerda e a pergunta à direita (RN-DV.14).
  */
 export function BwCartaoDaSessao({
   cartao,
@@ -23,6 +25,7 @@ export function BwCartaoDaSessao({
   onResponder: (resposta: { humor: Humor | null; texto: string } | null) => void;
 }) {
   const { theme } = useUnistyles();
+  const { metades } = useMetades();
   const [humor, setHumor] = useState<Humor | null>(null);
   const [texto, setTexto] = useState('');
   const hora = horaCurta(new Date(cartao.sessao.encerradaEm));
@@ -37,77 +40,83 @@ export function BwCartaoDaSessao({
         keyboardShouldPersistTaps="handled"
         contentContainerStyle={[estilos.rolo, { paddingTop: topo }]}
       >
-        <View style={estilos.cartao}>
-          <Text style={estilos.kicker}>Sessão encerrada · {hora}</Text>
-          <View style={estilos.numeros}>
-            <View>
-              <Text style={estilos.numero}>{minutosLidos(cartao.sessao.tempoAtivoMs)}</Text>
-              <Text style={estilos.rotulo}>de leitura</Text>
-            </View>
-            {cartao.paginas !== null && cartao.paginas > 0 && (
+        <View style={metades ? estilos.folhas : estilos.cartao}>
+          <View style={metades ? [estilos.cartao, estilos.folha] : estilos.parte}>
+            <Text style={estilos.kicker}>Sessão encerrada · {hora}</Text>
+            <View style={estilos.numeros}>
               <View>
-                <Text style={estilos.numero}>{cartao.paginas}</Text>
-                <Text style={estilos.rotulo}>{cartao.paginas === 1 ? 'página' : 'páginas'}</Text>
+                <Text style={estilos.numero}>{minutosLidos(cartao.sessao.tempoAtivoMs)}</Text>
+                <Text style={estilos.rotulo}>de leitura</Text>
               </View>
-            )}
+              {cartao.paginas !== null && cartao.paginas > 0 && (
+                <View>
+                  <Text style={estilos.numero}>{cartao.paginas}</Text>
+                  <Text style={estilos.rotulo}>{cartao.paginas === 1 ? 'página' : 'páginas'}</Text>
+                </View>
+              )}
+            </View>
           </View>
-          <Text style={estilos.titulo} accessibilityRole="header">
-            Como foi a leitura?
-          </Text>
-          <View style={estilos.carimbos}>
-            {HUMORES.map((h, i) => {
-              const marcado = humor === h;
-              return (
-                <Pressable
-                  key={h}
-                  onPress={() => setHumor(marcado ? null : h)}
-                  accessibilityRole="radio"
-                  accessibilityState={{ checked: marcado }}
-                  accessibilityLabel={h}
-                  style={estilos.alvo}
-                >
-                  <View
-                    style={[
-                      estilos.carimbo,
-                      marcado && estilos.carimboMarcado,
-                      {
-                        transform: [{ rotate: marcado ? giro.carimbo : i % 2 ? '2deg' : '-2deg' }],
-                      },
-                    ]}
+          <View style={metades ? [estilos.cartao, estilos.folha] : estilos.parte}>
+            <Text style={estilos.titulo} accessibilityRole="header">
+              Como foi a leitura?
+            </Text>
+            <View style={estilos.carimbos}>
+              {HUMORES.map((h, i) => {
+                const marcado = humor === h;
+                return (
+                  <Pressable
+                    key={h}
+                    onPress={() => setHumor(marcado ? null : h)}
+                    accessibilityRole="radio"
+                    accessibilityState={{ checked: marcado }}
+                    accessibilityLabel={h}
+                    style={estilos.alvo}
                   >
-                    <Text
+                    <View
                       style={[
-                        estilos.palavra,
-                        { color: marcado ? theme.sup.papel.acento : theme.sup.papel.tintaFraca },
+                        estilos.carimbo,
+                        marcado && estilos.carimboMarcado,
+                        {
+                          transform: [
+                            { rotate: marcado ? giro.carimbo : i % 2 ? '2deg' : '-2deg' },
+                          ],
+                        },
                       ]}
-                      numberOfLines={1}
-                      adjustsFontSizeToFit
                     >
-                      {h}
-                    </Text>
-                  </View>
-                </Pressable>
-              );
-            })}
-          </View>
-          <TextInput
-            value={texto}
-            onChangeText={setTexto}
-            maxLength={NOTA_MAX}
-            multiline
-            placeholder="o que ficou desta leitura…"
-            placeholderTextColor={theme.sup.papel.tintaFraca}
-            accessibilityLabel="Comentário da sessão, opcional"
-            style={estilos.campo}
-          />
-          <View style={estilos.acoes}>
-            <BwBotao rotulo="Pular" onPress={() => responder(null)} />
-            <BwBotao
-              rotulo="Guardar"
-              variante="primario"
-              estado={humor || texto.trim() ? 'repouso' : 'desabilitado'}
-              onPress={() => responder({ humor, texto })}
+                      <Text
+                        style={[
+                          estilos.palavra,
+                          { color: marcado ? theme.sup.papel.acento : theme.sup.papel.tintaFraca },
+                        ]}
+                        numberOfLines={1}
+                        adjustsFontSizeToFit
+                      >
+                        {h}
+                      </Text>
+                    </View>
+                  </Pressable>
+                );
+              })}
+            </View>
+            <TextInput
+              value={texto}
+              onChangeText={setTexto}
+              maxLength={NOTA_MAX}
+              multiline
+              placeholder="o que ficou desta leitura…"
+              placeholderTextColor={theme.sup.papel.tintaFraca}
+              accessibilityLabel="Comentário da sessão, opcional"
+              style={estilos.campo}
             />
+            <View style={estilos.acoes}>
+              <BwBotao rotulo="Pular" onPress={() => responder(null)} />
+              <BwBotao
+                rotulo="Guardar"
+                variante="primario"
+                estado={humor || texto.trim() ? 'repouso' : 'desabilitado'}
+                onPress={() => responder({ humor, texto })}
+              />
+            </View>
           </View>
         </View>
       </ScrollView>
@@ -125,6 +134,10 @@ const estilos = StyleSheet.create((theme) => ({
     backgroundColor: theme.arte.veuDaSessao,
   },
   rolo: { paddingHorizontal: theme.esp[4], paddingBottom: theme.esp[8] },
+  // O vão entre as folhas passa da faixa livre da dobra (FAIXA_DA_DOBRA).
+  folhas: { flexDirection: 'row', alignItems: 'stretch', gap: theme.esp[6] },
+  folha: { flex: 1 },
+  parte: { gap: theme.esp[3] },
   cartao: {
     gap: theme.esp[3],
     padding: theme.esp[5],

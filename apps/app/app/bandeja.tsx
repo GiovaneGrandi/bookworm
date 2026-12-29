@@ -79,7 +79,12 @@ export default function Bandeja() {
   }
 
   return (
-    <BwFolha kicker="Bandeja de entrada" titulo="Pôr um livro na mesa" navegacao="importar">
+    <BwFolha
+      kicker="Bandeja de entrada"
+      titulo="Pôr um livro na mesa"
+      navegacao="importar"
+      meiaTela
+    >
       <View style={estilos.soltar}>
         <Text style={estilos.micro}>Um arquivo seu, EPUB ou PDF, sem DRM.</Text>
         <BwBotao
