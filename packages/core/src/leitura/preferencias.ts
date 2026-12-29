@@ -89,7 +89,9 @@ export const PADRAO_LEITURA: PreferenciasLeitura = {
   ajusteCorpo: 0,
   ajusteEntrelinha: 0,
   margem: 'media',
-  alinhamento: 'justificado',
+  // À esquerda, sem hífen: no justificado o hífen parte palavras, e a alça da seleção salta de
+  // linha ao chegar à borda (o Android escolhe a palavra inteira).
+  alinhamento: 'esquerda',
   ancora: 'posicao_numero', // ANCORA_POSICAO_PADRAO
   retornoSensorial: true,
   peso: 'normal',
