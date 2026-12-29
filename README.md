@@ -73,7 +73,7 @@ A `main` é protegida e ninguém faz push direto nela, nem o dono do repositóri
 2. Faça os commits e suba a branch: `git push -u origin minha-mudanca`.
 3. Abra o PR (`gh pr create` ou pelo site).
 4. O CI roda `lint`, `typecheck` e `test`. Os três precisam passar.
-5. A outra pessoa revisa e aprova. Cada push novo derruba a aprovação anterior, e todas as conversas da revisão precisam estar resolvidas.
+5. A aprovação da outra pessoa não é obrigatória; a revisão é bem-vinda quando a mudança pedir um segundo olhar. Se houver conversas na revisão, todas precisam estar resolvidas antes do merge.
 6. Com a branch atualizada com a `main`, o merge é por **squash**, e a branch é apagada sozinha.
 
 O Claude Code deste repositório segue as mesmas regras (`CLAUDE.md`, "Fluxo de trabalho a dois"). As skills do projeto ficam em `.claude/skills/`. Regras pessoais vão num `CLAUDE.local.md`, que fica fora do git.
