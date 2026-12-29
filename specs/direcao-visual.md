@@ -375,6 +375,8 @@ Prefixo novo, `Q-DV`, conforme a convenção de IDs de [`00-overview.md`](00-ove
 | `Q-DV.14` | **Qual a ordem de leitura da mesa para leitor de tela?** A navegação espacial vira uma lista de 7 botões. Funciona, mas a ordem precisa ser desenhada à parte da composição visual, e essa ordem não existe ainda |
 | `Q-DV.15` | **Que objeto é o Caderno de destaques?** [`design-system.md`](design-system.md) §10 fazia do Caderno um destino de primeiro nível. A rodada de ideação não o incluiu, e a mesa da Escrivaninha não tem objeto para ele. O caderninho já é o Desempenho |
 | `Q-DV.16` | **Qual o inventário fechado de adereços?** Luminária, elástico e lápis já estão no limite. Mais um adereço e a mesa vira skeuomorfismo de 2010. É preciso fechar a lista de objetos e adereços permitidos, como `mvp.md` §9 fez com o jardim |
+| `Q-DV.17` | **O leitor roda no navegador?** `react-native-readium` foi escolhido para celular (`stack.md`). Antes da fase 3 é preciso verificar se ele atende o site ou se o site precisa de outro leitor. Posição, grifos e contagem de caracteres têm de bater entre os dois |
+| `Q-DV.18` | **O site funciona sem internet?** A premissa de `00-overview.md` §4 é leitura offline, sem distinguir as superfícies. No navegador isso depende de guardar os livros no computador, que pode ser compartilhado |
 
 ---
 
@@ -417,7 +419,7 @@ A vitrine com as três e a folha comparativa está em [`../mockups/ideacao/index
 
 ### 9.3 Regras
 
-- `RN-DV.1` **A mesa é a tela inicial e o hub.** É a primeira coisa que se vê depois do login e o lugar para onde o item Mesa da barra e o voltar do sistema sempre levam. Desde 22/11/2026 deixou de ser o *único* caminho entre telas: a barra de navegação (`RN-DV.11`) liga as outras telas entre si.
+- `RN-DV.1` **A mesa é a tela inicial e o hub.** É a primeira coisa que se vê depois do login e o lugar para onde o item Mesa da barra e o voltar do sistema sempre levam. Desde 22/11/2026 deixou de ser o *único* caminho entre telas: a barra de navegação (`RN-DV.11`) liga as outras telas entre si. No site em tela de computador, a tela inicial é a Bancada (`RN-DV.28`).
 - `RN-DV.2` **Não há seta de voltar.** Toda tela é uma folha erguida da mesa, que ocupa a tela inteira. Para voltar, toca-se **Mesa** na barra de navegação (`RN-DV.11`) ou usa-se o gesto de voltar do sistema, e a folha volta ao lugar. A faixa de feltro no alto da folha ("pousar na mesa") saiu em 25/11/2026: com a barra, ela era uma segunda saída para o mesmo lugar.
 - `RN-DV.3` **Cada objeto é uma porta, e o objeto mostra o estado da função.** Um objeto sem estado visível (só um ícone que abre uma tela) não pertence à mesa.
 - `RN-DV.4` **A mesa guarda só o que está em uso.** Um livro em leitura fica aberto na mesa. Os outros em leitura se alcançam deslizando o livro para os lados: os vizinhos aparecem fechados, pela metade, nas bordas da mesa, e marcadores acima do livro dizem quantos são e qual está aberto. Trocar o livro aberto não abre o leitor, e o menu do livro também traz "Próximo" e "Anterior" para quem não arrasta. O resto mora na biblioteca, e os concluídos sobem para a pilha. Uma mesa com 200 livros fica tão limpa quanto uma com 9.
@@ -475,3 +477,106 @@ A escolha da Escrivaninha não adota nada de A nem de C. As ideias abaixo foram 
 ### 9.7 O que a Escrivaninha ainda não resolve
 
 São os riscos registrados pela própria direção, mais o que §10 de `design-system.md` já tinha apontado quando adiou "a mesa como navegação". Ver `Q-DV.11` a `Q-DV.16` em §7.
+
+### 9.8 A mesa no dobrável aberto (Galaxy Z Fold 8, "passaporte")
+
+**Decisão de 15/12/2026, implementada no app no mesmo dia e conferida no emulador.** É o desenho do dobrável de tela interna 4:3. Falta o que depende de outras telas ou de aparelho: o Jardim e o Desempenho (ainda lugares reservados), o PDF em duas páginas e a conferência num aparelho de verdade. Medidas de referência, as do emulador: **1024 × 768 dp** aberto, **480 × 768 dp** fechado. Antes, a prancha de 390 × 836 encolhia até caber na altura e ocupava cerca de um terço da largura aberta. Protótipo navegável: [`fold8-passaporte.html`](../mockups/ideacao/fold8-passaporte.html), arranjo "Fileira embaixo". Os arranjos "Objetos nas laterais", "Duas metades" e "Mesa e folha", no mesmo arquivo, ficam só como comparação.
+
+- `RN-DV.12` **Aberto, o livro da mesa fica sobre a dobra.** O livro em leitura fica grande no centro, reto, com a lombada na dobradiça. Jardim, Desempenho, Biblioteca e Importar ficam numa fileira embaixo dele, dois em cada metade, na mesma ordem do aparelho fechado e da meia tela. Ajustes fica no canto superior esquerdo e a luminária, no direito. É a mesma mesa do Fold 8 Ultra (`RN-DV.17`), com outras medidas. Regras:
+  - **Trocar de livro** é arrastar o livro aberto para os lados ou tocar numa capa vizinha. As vizinhas aparecem fechadas e inteiras, na linha do livro: a anterior à esquerda, a próxima à direita. O livro aberto se fecha e vai para o lado, e a capa escolhida se abre na dobra. Os marcadores de fita dizem quantos são e qual está aberto (`RN-DV.4`).
+  - **Tocar no livro abre o leitor em duas páginas**, com a lombada no mesmo lugar.
+- `RN-DV.13` **Importar e Ajustes abrem em meia tela.** A folha entra pela metade direita. A mesa se junta na metade esquerda, no mesmo arranjo do aparelho fechado, e continua funcionando. Fecha-se no × ou tocando no feltro. Essas duas telas não têm barra de navegação, porque a mesa está à vista.
+  - **Importar em repouso só convida a escolher um arquivo.** O livro recebido aparece depois da escolha, até a leitora decidir o que fazer com ele. Fechar a folha antes disso deixa o livro na biblioteca, e a tela reabre em repouso: nunca mostra o último livro importado.
+  - **Ajustes é uma lista que rola, em grupos**, com a chave riscada que o app já usa (o quadrado que recebe um ×). Precisa aguentar crescer. A placa da mesa é a porta e mostra só as duas chaves da sessão, que se movem junto com a lista. Os grupos marcados "exemplo" no protótipo não são inventário decidido.
+- `RN-DV.14` **As demais telas usam as duas metades**, cada uma uma folha de 2:3. Uma faixa de 24 dp no centro fica livre de texto e de toque; só o livro aberto mora nela.
+  - **Leitor:** duas páginas, como um livro aberto (a escolha de uma página só está em `RN-DV.25`). O que se abre durante a leitura (ajustes de leitura, busca, sumário, grifos) pousa na página da direita, e a da esquerda continua visível. Dicionário, nota e tradução pousam na página oposta à palavra.
+  - **Estante:** quatro capas por prateleira em cada metade, e o fichário abre na metade direita.
+  - **Ficha do livro, fim da sessão, Jardim e Meu desempenho:** tela cheia, uma folha em cada metade, com a barra de navegação no rodapé.
+- `RN-DV.15` **Quem decide o arranjo é a janela, não o modelo do aparelho.** Valem as duas metades quando a janela tem 840 dp *(a validar)* ou mais de largura e está deitada, ou quando o sistema informa uma dobra vertical no meio de uma janela quase quadrada (`RN-DV.17`). Com uma dobra horizontal no meio de uma janela em pé e estreita, vale `RN-DV.19`. Nos outros casos vale uma folha só, e a mesa usa o arranjo do aparelho fechado. Fechar ou abrir o aparelho mantém o livro na mesma linha e a mesma tela aberta.
+- `RN-DV.16` **Fechado, o passaporte tem composição própria.** A tela 10:16 é mais larga e mais baixa que a do celular comum. O livro usa quase toda a largura e os quatro objetos ficam numa fileira só, perto do polegar.
+
+A tela interna quase quadrada do Fold 8 Ultra está em §9.9. O Galaxy Z Flip 8 está em §9.10. O iPhone Duo não entra nesta decisão.
+
+### 9.9 A mesa no dobrável alto aberto (Galaxy Z Fold 8 Ultra)
+
+**Decisão de 15/12/2026, ainda não implementada.** Aberta, a tela é quase quadrada e em pé, e cada metade tem a forma de um celular. Medidas de referência, estimadas da resolução da tela interna informada pela Samsung (2256 × 2504 px): **864 × 960 dp** aberto, **432 × 1008 dp** fechado *(a validar no aparelho)*. O emulador do projeto para este formato é um quadrado de 864 × 864 dp, mais baixo que a tela real. Protótipo navegável: [`fold8-ultra.html`](../mockups/ideacao/fold8-ultra.html), arranjo "Livro na dobra".
+
+- `RN-DV.17` **Aberto, o livro fica sobre a dobra e os objetos, numa fileira embaixo.** O livro fica grande e reto, com a lombada na dobradiça, e as capas vizinhas aparecem nas bordas laterais. Jardim, Desempenho, Biblioteca e Importar ficam na fileira de baixo, dois em cada metade. Ajustes fica no canto superior esquerdo e a luminária, no direito. Trocar de livro e abrir o leitor funcionam como em `RN-DV.12`.
+- `RN-DV.18` **As outras telas seguem `RN-DV.13` e `RN-DV.14`**, com estas diferenças: em meia tela, a metade esquerda mostra a mesa do celular inteira; o leitor tem duas páginas mais estreitas e mais altas; a estante tem três capas por prateleira em cada metade. Fechado, vale a composição do celular comum.
+
+Em aberto: com o aparelho girado, a dobra fica na horizontal. A proposta é manter a mesa e o leitor em duas páginas *(a validar)*.
+
+### 9.10 A mesa no dobrável vertical (Galaxy Z Flip 8)
+
+**Decisão de 15/12/2026, ainda não implementada.** Aberto, o aparelho tem a forma de um celular comum, com a dobra na horizontal, no meio da altura. Medidas de referência, estimadas: **360 × 840 dp** aberto, **316 × 350 dp** na tela externa *(a validar no aparelho)*. Protótipo navegável: [`flip8.html`](../mockups/ideacao/flip8.html), arranjo "Livro embaixo". Os arranjos "Livro em cima" e "Bloco na dobra", no mesmo arquivo, ficam só como comparação.
+
+- `RN-DV.19` **O livro fica na metade de baixo, e os objetos, na de cima.** O livro usa quase toda a largura, perto do polegar, e as capas vizinhas aparecem na borda de baixo, cortadas: a anterior à esquerda, a próxima à direita. Jardim e Desempenho ficam em cima, com Biblioteca e Importar logo abaixo deles. Ajustes fica no canto superior esquerdo e a luminária, no direito. Nenhum objeto cruza a dobra. O arranjo é o mesmo com o aparelho aberto ou meio dobrado. Trocar de livro funciona como em `RN-DV.12`.
+- `RN-DV.20` **O que abre por cima ocupa a metade de baixo.** Importar e Ajustes cobrem o livro, e os objetos continuam à vista em cima; o comportamento é o de `RN-DV.13`. Ajustes de leitura, busca, sumário e grifos também abrem embaixo, com o texto visível em cima. Dicionário, nota e tradução pousam sem cobrir a palavra. Nenhum botão fica sobre a dobra.
+- `RN-DV.21` **Meio dobrado, o leitor se divide.** O texto fica na metade de cima. A de baixo tem botões grandes de voltar e virar, o tempo da sessão, Ajustes e Encerrar. Aberto, o leitor tem uma página só, e o texto passa pela dobra. Dobrar ou abrir mantém o ponto da leitura.
+- `RN-DV.22` **Ficha do livro, fim da sessão, Jardim e Meu desempenho usam uma folha em cada metade**, uma em cima e outra embaixo. A estante tem três capas por prateleira, e nenhuma capa cruza a dobra.
+
+Para depois: a tela externa, começando por um widget com o livro atual e os minutos do dia. O que a Samsung exige para ele aparecer ali está *(a validar)*. O leitor e o fim da sessão nessa tela, que estão no protótipo, dependem de a pessoa liberar o app nela.
+
+### 9.11 Dobráveis de gerações anteriores
+
+**Decisão de 15/12/2026, ainda não implementada.** Entram no plano junto com os modelos novos: do Galaxy Z Fold 2 ao Fold 7 e do Flip 3 ao Flip 7 FE. O primeiro Fold, de 2019, fica de fora por enquanto. Protótipo navegável: [`dobraveis-anteriores.html`](../mockups/ideacao/dobraveis-anteriores.html).
+
+| Modelo | Aberto (dp) | Fechado (dp) |
+|---|---|---|
+| Fold 7 | 750 × 832 | 411 × 960 |
+| Fold 6 | 707 × 823 | 369 × 905 |
+| Fold 4 e 5 | 690 × 829 | 344 × 882 |
+| Fold 2 e 3 | 674 × 841 | 317 × 864 |
+| Flip 7 | 360 × 840 | fora desta decisão |
+| Flip 3 a 6 e 7 FE | 360 × 880 | fora desta decisão |
+
+Medidas estimadas da resolução e da densidade de fábrica *(a validar nos aparelhos)*.
+
+- `RN-DV.23` **Os modelos anteriores usam as mesmas mesas.** Os Folds seguem `RN-DV.17` e `RN-DV.18`; os Flips, `RN-DV.19` a `RN-DV.22`. Não há composição por modelo. As duas metades lado a lado pedem pelo menos 330 dp *(a validar)* em cada uma; abaixo disso vale a mesa do celular.
+- `RN-DV.24` **A mesa se recalcula pela medida da janela.**
+  - Os objetos encolhem com a tela, mas nenhum fica menor que a área mínima de toque. As etiquetas não encolhem.
+  - Com menos de 400 dp de largura, somem o "boa noite" e o número de livros na etiqueta da Biblioteca. Com menos de 360 dp, some também o número na do Jardim. Com o Fold aberto, o número de livros some abaixo de 800 dp. Valores *(a validar)*.
+  - A altura que sobra vira espaço entre as fileiras, nunca objeto esticado.
+  - No leitor em duas páginas, as margens diminuem antes da letra.
+- `RN-DV.25` **No leitor do dobrável que abre na horizontal, a pessoa escolhe entre uma e duas páginas** *(a validar)*. Vale para a linha Fold, e para o iPhone Duo quando ele entrar no plano. A opção fica nos ajustes de leitura, é uma preferência como as de `RN-02.16` e só aparece com a tela aberta. O padrão proposto é duas páginas, para a lombada continuar na dobra.
+  - **Com uma página**, o texto passa por cima da dobra, numa coluna de até 530 dp *(a validar)*, centralizada. Ajustes de leitura, busca, sumário e grifos abrem na metade de baixo, e o texto continua inteiro em cima. Dicionário, nota e tradução pousam sem cobrir a palavra.
+  - Trocar a opção mantém o ponto da leitura.
+
+### 9.12 Linha Motorola Razr
+
+**Decisão de 15/12/2026, ainda não implementada.** Os Razr entram no plano com as mesas já decididas, sem composição própria. Não há protótipo específico.
+
+| Modelo | Tela interna (px) | Mesa que usa |
+|---|---|---|
+| Razr 2026 | 1080 × 2640 | a do Flip (`RN-DV.19` a `RN-DV.22`) |
+| Razr 60 Ultra e Razr Ultra 2026 | 1224 × 2992 | a do Flip (`RN-DV.19` a `RN-DV.22`) |
+| Razr Fold | 2232 × 2484 | a do Fold 8 Ultra (`RN-DV.17` e `RN-DV.18`) |
+
+Os dois primeiros têm a mesma proporção do Flip 3 ao 6 (2,44). O Razr Fold tem quase a mesma tela do Fold 8 Ultra, por dentro e por fora.
+
+- `RN-DV.26` **O Razr usa as mesas do Flip e do Fold 8 Ultra.** Quem decide é a janela e a dobra (`RN-DV.15`), nunca a marca. A escolha entre uma e duas páginas (`RN-DV.25`) vale para o Razr Fold.
+- `RN-DV.27` **A mesa do Flip acompanha a largura da janela.** O desenho de referência tem 360 dp. Numa janela mais larga, o livro e os objetos crescem na mesma proporção, e as etiquetas seguem `RN-DV.24`.
+
+A validar num aparelho: a largura em dp com o tamanho de exibição de fábrica, se a dobra fica no meio da tela e se o sistema informa que o aparelho está meio dobrado.
+
+Para depois: a tela externa, como no Flip. Nos modelos com tela externa grande, o sistema permite abrir quase qualquer app nela, com uma permissão por app, o que torna o leitor nessa tela mais viável que no Flip. O desenho precisa desviar das câmeras, que ficam em outra posição.
+
+### 9.13 A versão de computador: **a Bancada**
+
+**Decisão de 15/12/2026, ainda não implementada.** A versão de computador é um **site**, não um programa instalado, e continua na fase 3 (`mvp.md`). A página inicial é a Bancada. A mesa do celular, deitada, foi testada e recusada: os objetos ficam longe uns dos outros e sobra feltro. Protótipo navegável, em janelas de 1440 × 900 e 1120 × 720: [`desktop.html`](../mockups/ideacao/desktop.html), formato "Bancada". "Mesa", "Folha do dia" e "Estante", no mesmo arquivo, ficam só como comparação.
+
+- `RN-DV.28` **No computador, a tela inicial é a Bancada.** É a exceção a `RN-DV.1`. São três faixas:
+  - **Menu, à esquerda, sobre o feltro:** Início, Ler, Biblioteca, Jardim, Desempenho, Importar e Ajustes. Embaixo, "Lendo agora", com os livros em leitura e a página de cada um.
+  - **Livro, no meio, sobre o papel:** o texto do livro escolhido, no ponto em que a leitura parou. Clicar no texto ou em "Ler em tela cheia" abre o leitor.
+  - **Margem, à direita:** os grifos recentes, de qualquer livro, e as sessões, em duas abas. No pé, os minutos do dia e a meta.
+- `RN-DV.29` **O texto da tela inicial é uma amostra** *(a validar)*. Ele não vira página, não inicia sessão, não conta tempo nem muda a posição salva. A leitura só conta no leitor.
+- `RN-DV.30` **O menu lateral substitui a régua de feltro** (`RN-DV.11`) no computador. Fica em todas as telas, com a atual em latão, e some no leitor.
+- `RN-DV.31` **As demais telas aproveitam a largura.**
+  - **Leitor:** duas páginas, ou uma, à escolha da pessoa, com as notas na margem, ao lado do texto. Os ajustes de leitura abrem à direita e valem na hora.
+  - **Biblioteca:** lista com busca e filtros.
+  - **Importar e Ajustes:** uma folha que entra pela direita, com a tela inicial à vista. O comportamento é o de `RN-DV.13`. Importar também aceita um arquivo solto em qualquer ponto da janela.
+  - **Jardim e Meu desempenho:** o desenho à esquerda, os números à direita.
+- `RN-DV.32` **Tudo se alcança pelo teclado.** As setas para os lados trocam de livro na tela inicial. Esc fecha a folha aberta ou, sem folha, volta ao início. No leitor, as setas viram a página *(a validar, fora do protótipo)*.
+- `RN-DV.33` **Na janela estreita, a Bancada se recolhe** *(a validar, sem protótipo)*. Primeiro some a margem, depois o menu vira só ícones. Na largura de um celular, o site usa a mesa do celular. Quem decide é a janela, nunca o aparelho (`RN-DV.15`).
+
+A desenhar: a Bancada sem nenhum livro em leitura, que é o primeiro dia de uso, e a janela estreita. Em aberto: `Q-DV.17` e `Q-DV.18`.
