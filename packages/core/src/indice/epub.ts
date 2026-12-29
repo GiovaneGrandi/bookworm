@@ -345,3 +345,66 @@ export function montarIndiceEpub(bytes: Uint8Array): IndiceEpub {
 
   return { metadados, recursos, total, amostraInicial: amostra };
 }
+
+// A capa que o próprio arquivo traz, para a leitora poder escolher entre ela e a capa desenhada
+// pelo app. Nunca lança: arquivo sem capa, quebrado ou com capa num formato que o app não mostra
+// devolve null, e a importação segue com a capa desenhada.
+
+export type ExtensaoCapa = 'jpg' | 'png' | 'gif' | 'webp';
+export type CapaEpub = { bytes: Uint8Array; extensao: ExtensaoCapa };
+
+const EXTENSAO_POR_TIPO: Record<string, ExtensaoCapa> = {
+  'image/jpeg': 'jpg',
+  'image/jpg': 'jpg',
+  'image/png': 'png',
+  'image/gif': 'gif',
+  'image/webp': 'webp',
+};
+
+type ItemDoManifesto = { id: string; href: string; tipo: string; properties: string[] };
+
+/** A capa declarada no EPUB (EPUB 3 `cover-image`, EPUB 2 `<meta name="cover">`) ou, sem
+ * declaração, uma imagem com "cover" ou "capa" no nome. */
+export function extrairCapaEpub(bytes: Uint8Array): CapaEpub | null {
+  try {
+    const meta = descompactar(bytes, (nome) => nome === 'META-INF/container.xml');
+    const container = lerTexto(meta, 'META-INF/container.xml');
+    if (!container) return null;
+    const caminhoOpf = elementosXml(container).find((e) => e.nome === 'rootfile')?.attrs[
+      'full-path'
+    ];
+    if (!caminhoOpf) return null;
+    const opf = lerTexto(
+      descompactar(bytes, (nome) => nome === caminhoOpf),
+      caminhoOpf
+    );
+    if (!opf) return null;
+    const elementos = elementosXml(opf);
+
+    const itens: ItemDoManifesto[] = elementos
+      .filter((e) => e.nome === 'item' && e.attrs.id && e.attrs.href)
+      .map((e) => ({
+        id: e.attrs.id ?? '',
+        href: e.attrs.href ?? '',
+        tipo: (e.attrs['media-type'] ?? '').toLowerCase(),
+        properties: tokens(e.attrs.properties),
+      }));
+    const idDoMeta = elementos.find((e) => e.nome === 'meta' && e.attrs.name === 'cover')?.attrs
+      .content;
+    const imagem = (i: ItemDoManifesto) => i.tipo.startsWith('image/');
+    const declarada =
+      itens.find((i) => i.properties.includes('cover-image')) ??
+      itens.find((i) => i.id === idDoMeta);
+    const escolhida =
+      declarada ?? itens.find((i) => imagem(i) && /cover|capa/i.test(`${i.id} ${i.href}`));
+    if (!escolhida) return null;
+
+    const extensao = EXTENSAO_POR_TIPO[escolhida.tipo];
+    if (!extensao) return null;
+    const caminho = resolver(diretorioDe(caminhoOpf), escolhida.href);
+    const arquivo = descompactar(bytes, (nome) => nome === caminho)[caminho];
+    return arquivo && arquivo.byteLength > 0 ? { bytes: arquivo, extensao } : null;
+  } catch {
+    return null;
+  }
+}

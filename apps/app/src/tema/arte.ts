@@ -145,5 +145,23 @@ export const arte = {
       { fundo: '#6e4a2e', tinta: pigmento.papel },
       { fundo: '#a9854f', tinta: pigmento.tinta },
     ],
+    /**
+     * As cores que a leitora pode escolher para a capa: poucas e bem diferentes entre si, todas
+     * com o título a 4,5:1 ou mais (RN-DS.11).
+     */
+    capasEscolhiveis: {
+      verde: { fundo: pigmento.verdeTinta, tinta: pigmento.papel },
+      petroleo: { fundo: '#3f5a68', tinta: pigmento.papel },
+      ceu: { fundo: '#93a9c0', tinta: '#1f1a16' },
+      ameixa: { fundo: '#4b4060', tinta: pigmento.papel },
+      vinho: { fundo: '#5a2b25', tinta: pigmento.papel },
+      ferrugem: { fundo: '#8a4428', tinta: pigmento.papel },
+      mostarda: { fundo: '#c39d43', tinta: pigmento.tinta },
+      ambar: { fundo: '#e6c15c', tinta: pigmento.tinta },
+      areia: { fundo: '#d9c08c', tinta: pigmento.tinta },
+      marfim: { fundo: '#e8dcc4', tinta: pigmento.tinta },
+      cafe: { fundo: '#553a23', tinta: pigmento.papel },
+      grafite: { fundo: '#3b3a36', tinta: pigmento.papel },
+    },
   },
 } as const;

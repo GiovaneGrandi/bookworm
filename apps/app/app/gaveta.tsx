@@ -20,12 +20,21 @@ import { BwBotao } from '../src/componentes/BwBotao';
 import { BwMenuRapido, type ItemDoMenu, type MenuRapido } from '../src/componentes/BwMenuRapido';
 import { useParedeDaCamera, useTransicaoDaMesa } from '../src/componentes/BwTransicaoDaMesa';
 import { BwChegada } from '../src/componentes/estante/BwChegada';
+import { ALTURA_DAS_CORES, BwCoresDaCapa } from '../src/componentes/estante/BwCoresDaCapa';
 import { BwFichario, BwGavetaDoFichario } from '../src/componentes/estante/BwFichario';
 import { ALTURA_DA_JIBOIA, BwJiboia, LARGURA_DA_JIBOIA } from '../src/componentes/estante/BwJiboia';
 import { BwParedeNova } from '../src/componentes/estante/BwParedeNova';
 import { BwCapaNaParede, BwPrateleiras } from '../src/componentes/estante/BwPrateleiras';
 import { usePousarNaMesa } from '../src/componentes/usePousarNaMesa';
-import { marcarAberta, pausar, tirarDaGaveta, useObras } from '../src/dados/obras';
+import {
+  escolherCapa,
+  marcarAberta,
+  pausar,
+  pintarCapa,
+  removerDasLeiturasAtuais,
+  tirarDaGaveta,
+  useObras,
+} from '../src/dados/obras';
 import {
   favoritarParede,
   porNaParede,
@@ -34,7 +43,14 @@ import {
   useParedes,
 } from '../src/dados/paredes';
 import type { Obra } from '../src/dados/schema';
-import { fichaDaFrente, marcaDaCapa, rodapeDaEstante } from '../src/estante';
+import {
+  fichaDaFrente,
+  marcaDaCapa,
+  outrasCapas,
+  podeMudarACor,
+  rodapeDaEstante,
+} from '../src/estante';
+import { IMAGEM_RECUSADA, subirCapa } from '../src/importacao/capaPropria';
 import { espelhar, giro } from '../src/tema/geometria';
 import { tipo } from '../src/tema/tipografia';
 
@@ -44,13 +60,18 @@ type Segurada = {
   y: number;
   confirmando: boolean;
   escolhendoParede: boolean;
+  escolhendoCor: boolean;
+  escolhendoCapa: boolean;
+  /** A imagem que a leitora tentou subir não serviu. */
+  imagemRecusada: boolean;
 };
 
 /**
  * A estante como parede (direção B, 26/11/2026): as capas de frente em prateleiras presas na
  * parede, a busca numa tira de papel e, no chão, o fichário (jeito 2) e a jiboia no vaso. O
  * fichário guarda o estado, a ordem e as paredes próprias; a parede escolhida pinta o fundo.
- * Segurar uma capa pausa, põe numa parede, tira da parede ou tira da estante (Q15).
+ * Segurar uma capa pausa, troca a capa ou a cor dela, põe numa parede, tira da parede ou tira da
+ * estante (Q15).
  */
 export default function Gaveta() {
   const router = useRouter();
@@ -113,7 +134,15 @@ export default function Gaveta() {
       y: e.nativeEvent.pageY,
       confirmando: false,
       escolhendoParede: false,
+      escolhendoCor: false,
+      escolhendoCapa: false,
+      imagemRecusada: false,
     });
+
+  /** Com a imagem recusada, o menu volta ao mesmo lugar, dizendo por quê. */
+  async function subirImagem(s: Segurada) {
+    if ((await subirCapa(s.obra.id)) === 'recusada') setSegurada({ ...s, imagemRecusada: true });
+  }
 
   const itensDe = (s: Segurada): ItemDoMenu[] => {
     const outras = paredes.filter((p) => !p.obras.includes(s.obra.id));
@@ -123,10 +152,49 @@ export default function Gaveta() {
         aoTocar: () => porNaParede(p.id, s.obra.id),
       }));
     }
+    if (s.escolhendoCor) {
+      return s.obra.corCapa
+        ? [{ rotulo: 'Voltar à cor original', aoTocar: () => pintarCapa(s.obra.id, null) }]
+        : [];
+    }
+    if (s.escolhendoCapa) {
+      return [
+        ...outrasCapas(s.obra).map((c) => ({
+          rotulo: c.rotulo,
+          aoTocar: () => escolherCapa(s.obra.id, c.para),
+        })),
+        {
+          rotulo: s.obra.capaPropria ? 'Subir outra imagem' : 'Subir uma imagem',
+          aoTocar: () => subirImagem(s),
+        },
+      ];
+    }
     return [
       { rotulo: 'Abrir no leitor', primario: true, aoTocar: () => abrir(s.obra) },
       ...(acoesDaGaveta(s.obra.estado).includes('pausar')
         ? [{ rotulo: 'Pôr em pausa', aoTocar: () => pausar(s.obra.id) }]
+        : []),
+      ...(acoesDaGaveta(s.obra.estado).includes('remover_das_leituras')
+        ? [
+            {
+              rotulo: 'Remover das leituras atuais',
+              aoTocar: () => removerDasLeiturasAtuais(s.obra.id),
+            },
+          ]
+        : []),
+      {
+        rotulo: 'Trocar a capa',
+        manterAberto: true,
+        aoTocar: () => setSegurada({ ...s, escolhendoCapa: true }),
+      },
+      ...(podeMudarACor(s.obra)
+        ? [
+            {
+              rotulo: 'Mudar a cor da capa',
+              manterAberto: true,
+              aoTocar: () => setSegurada({ ...s, escolhendoCor: true }),
+            },
+          ]
         : []),
       ...(outras.length > 0
         ? [
@@ -152,13 +220,38 @@ export default function Gaveta() {
 
   const menu: MenuRapido | null = segurada && {
     titulo: segurada.obra.titulo.replace(/\s+/g, ' ').trim(),
-    sub: segurada.escolhendoParede ? 'Pôr numa parede' : marcaDaCapa(segurada.obra),
+    sub: segurada.escolhendoParede
+      ? 'Pôr numa parede'
+      : segurada.escolhendoCor
+        ? 'Cor da capa'
+        : segurada.escolhendoCapa
+          ? 'Trocar a capa'
+          : marcaDaCapa(segurada.obra),
+    peca: segurada.escolhendoCor
+      ? {
+          altura: ALTURA_DAS_CORES,
+          no: (
+            <BwCoresDaCapa
+              escolhida={segurada.obra.corCapa}
+              onEscolher={(nome) => {
+                pintarCapa(segurada.obra.id, nome);
+                setSegurada(null);
+              }}
+            />
+          ),
+        }
+      : undefined,
     itens: itensDe(segurada),
     aviso: segurada.confirmando
       ? 'O arquivo sai do aparelho junto. Toque de novo para confirmar.'
-      : parede && !segurada.escolhendoParede
-        ? 'Tirar desta parede não tira da estante.'
-        : undefined,
+      : segurada.imagemRecusada
+        ? IMAGEM_RECUSADA
+        : parede &&
+            !segurada.escolhendoParede &&
+            !segurada.escolhendoCor &&
+            !segurada.escolhendoCapa
+          ? 'Tirar desta parede não tira da estante.'
+          : undefined,
     x: segurada.x,
     y: segurada.y,
   };

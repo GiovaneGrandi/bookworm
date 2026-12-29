@@ -24,6 +24,16 @@ export type OpcoesFixture = {
   dirOpf?: string;
   extras?: Record<string, string>;
   semContainer?: boolean;
+  /** Imagens no manifesto (fora da espinha), para os testes de capa. */
+  imagens?: {
+    id: string;
+    href: string;
+    mediaType: string;
+    properties?: string;
+    bytes: Uint8Array;
+  }[];
+  /** O `<meta name="cover" content="…">` do EPUB 2. */
+  metaCover?: string;
 };
 
 export function xhtml(corpo: string, atributosBody = ''): string {
@@ -41,6 +51,7 @@ export function criarEpub(op: OpcoesFixture): Uint8Array {
     op.titulo !== undefined ? `<dc:title>${op.titulo}</dc:title>` : '',
     ...(op.autores ?? []).map((a) => `<dc:creator>${a}</dc:creator>`),
     op.idioma ? `<dc:language>${op.idioma}</dc:language>` : '',
+    op.metaCover ? `<meta name="cover" content="${op.metaCover}"/>` : '',
   ].join('\n');
   const manifesto = op.recursos
     .map(
@@ -48,6 +59,14 @@ export function criarEpub(op: OpcoesFixture): Uint8Array {
         `<item id="${r.id}" href="${r.href}" media-type="application/xhtml+xml"${
           r.properties ? ` properties="${r.properties}"` : ''
         }/>`
+    )
+    .concat(
+      (op.imagens ?? []).map(
+        (i) =>
+          `<item id="${i.id}" href="${i.href}" media-type="${i.mediaType}"${
+            i.properties ? ` properties="${i.properties}"` : ''
+          }/>`
+      )
     )
     .join('\n');
   const espinha = op.recursos
@@ -75,6 +94,7 @@ ${op.guide ?? ''}
   for (const r of op.recursos) {
     arquivos[`${prefixo}${r.href}`] = strToU8(xhtml(r.corpo, r.atributosBody));
   }
+  for (const i of op.imagens ?? []) arquivos[`${prefixo}${i.href}`] = i.bytes;
   for (const [nome, conteudo] of Object.entries(op.extras ?? {})) {
     arquivos[nome] = strToU8(conteudo);
   }

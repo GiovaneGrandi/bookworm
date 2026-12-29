@@ -24,6 +24,14 @@ function colunasDasMigracoes(): Map<string, string[]> {
     for (const m of sql.matchAll(/ALTER TABLE (\w+) ADD COLUMN (\w+)/g)) {
       tabelas.get(m[1] ?? '')?.push(m[2] ?? '');
     }
+    for (const m of sql.matchAll(/ALTER TABLE (\w+) DROP COLUMN (\w+)/g)) {
+      const colunas = tabelas.get(m[1] ?? '') ?? [];
+      colunas.splice(colunas.indexOf(m[2] ?? ''), 1);
+    }
+    for (const m of sql.matchAll(/ALTER TABLE (\w+) RENAME COLUMN (\w+) TO (\w+)/g)) {
+      const colunas = tabelas.get(m[1] ?? '') ?? [];
+      colunas[colunas.indexOf(m[2] ?? '')] = m[3] ?? '';
+    }
   }
   return tabelas;
 }
@@ -52,5 +60,13 @@ describe('paredes próprias (fichário)', () => {
   it('tirar a obra ou a parede leva junto o vínculo, nunca o livro', () => {
     expect(sql).toMatch(/parede_id TEXT NOT NULL REFERENCES parede\(id\) ON DELETE CASCADE/);
     expect(sql).toMatch(/obra_id TEXT NOT NULL REFERENCES obra\(id\) ON DELETE CASCADE/);
+  });
+});
+
+describe('capa própria', () => {
+  it('a escolha aceita a imagem da leitora, e as escolhas já feitas são copiadas', () => {
+    const sql = MIGRACOES.join('\n');
+    expect(sql).toMatch(/CHECK \(capa_nova IN \('arquivo', 'gerada', 'propria'\)\)/);
+    expect(sql).toMatch(/UPDATE obra SET capa_nova = capa_escolhida/);
   });
 });

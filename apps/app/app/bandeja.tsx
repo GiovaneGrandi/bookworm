@@ -1,17 +1,18 @@
-import { obraComMesmoArquivo } from '@bookworm/core';
 import { useLocalSearchParams, useRouter } from 'expo-router';
 import { useEffect, useState } from 'react';
 import { Pressable, Text, View } from 'react-native';
-import { StyleSheet, useUnistyles } from 'react-native-unistyles';
+import { StyleSheet } from 'react-native-unistyles';
 import { BwBotao } from '../src/componentes/BwBotao';
 import { BwEnvelope } from '../src/componentes/BwEnvelope';
 import { BwFolha } from '../src/componentes/BwFolha';
-import { usePousarNaMesa } from '../src/componentes/usePousarNaMesa';
-import { marcarAberta, useObras } from '../src/dados/obras';
+import { BwCoresDaCapa } from '../src/componentes/estante/BwCoresDaCapa';
+import { BwMiniaturaDeCapa } from '../src/componentes/estante/BwPrateleiras';
+import { escolherCapa, marcarAberta, pintarCapa, useObra } from '../src/dados/obras';
+import { type EscolhaDeCapa, podeMudarACor } from '../src/estante';
 import { formatarTamanho } from '../src/formatar';
-import { ACERVO, type ItemAcervo } from '../src/importacao/acervo';
-import { importarDoAcervo, importarDoAparelho, type Resultado } from '../src/importacao/importar';
-import { ALVO_MINIMO, raio } from '../src/tema/geometria';
+import { IMAGEM_RECUSADA, subirCapa } from '../src/importacao/capaPropria';
+import { importarDoAparelho, type Resultado } from '../src/importacao/importar';
+import { ALVO_MINIMO, espelhar, giro, raio } from '../src/tema/geometria';
 import { tipo } from '../src/tema/tipografia';
 
 const RECUSA = {
@@ -20,20 +21,13 @@ const RECUSA = {
   ilegivel: 'O EPUB está corrompido ou incompleto, e não deu para ler o texto dele.',
 } as const;
 
-/** A bandeja de entrada: pôr um livro na mesa, do aparelho ou do acervo (RN-02.1a, Q5, Q7). */
+/** A bandeja de entrada: pôr na mesa um arquivo da leitora, EPUB ou PDF (RN-02.1a, Q5). */
 export default function Bandeja() {
   const router = useRouter();
   const { escolher } = useLocalSearchParams<{ escolher?: string }>();
-  const { theme } = useUnistyles();
-  const pousar = usePousarNaMesa(theme.sup.papel.fundo);
-  const obras = useObras();
   const [carregando, setCarregando] = useState<string | null>(null);
   const [resultado, setResultado] = useState<Resultado | null>(null);
   const [falha, setFalha] = useState<string | null>(null);
-
-  const naGaveta = (item: ItemAcervo) =>
-    obras.some((o) => o.chaveAcervo === item.chave) ||
-    Boolean(obraComMesmoArquivo(obras, item.arquivo));
 
   async function receber(chave: string, importar: () => Promise<Resultado | null>) {
     setCarregando(chave);
@@ -59,6 +53,11 @@ export default function Bandeja() {
     router.replace(`/leitor/${obraId}`);
   }
 
+  /** O livro fica na estante, em Quero ler, para abrir quando a leitora quiser. */
+  function adicionarABiblioteca() {
+    router.replace({ pathname: '/gaveta', params: { via: 'bandeja' } });
+  }
+
   return (
     <BwFolha kicker="Bandeja de entrada" titulo="Pôr um livro na mesa" navegacao="importar">
       <View style={estilos.soltar}>
@@ -78,25 +77,10 @@ export default function Bandeja() {
         <Envelope
           resultado={resultado}
           onAbrir={abrirAgora}
-          onGuardar={pousar}
+          onAdicionar={adicionarABiblioteca}
           onOutro={() => setResultado(null)}
         />
       )}
-
-      <View style={estilos.regua} />
-      <Text style={estilos.kicker}>Ou do acervo de domínio público</Text>
-      <View>
-        {ACERVO.map((item) => (
-          <ItemDoAcervo
-            key={item.chave}
-            item={item}
-            naGaveta={naGaveta(item)}
-            carregando={carregando === item.chave}
-            desabilitado={carregando !== null}
-            onPegar={() => receber(item.chave, () => importarDoAcervo(item))}
-          />
-        ))}
-      </View>
     </BwFolha>
   );
 }
@@ -104,12 +88,12 @@ export default function Bandeja() {
 function Envelope({
   resultado,
   onAbrir,
-  onGuardar,
+  onAdicionar,
   onOutro,
 }: {
   resultado: Resultado;
   onAbrir: (id: string) => void;
-  onGuardar: () => void;
+  onAdicionar: () => void;
   onOutro: () => void;
 }) {
   if (resultado.tipo === 'recusada') {
@@ -177,6 +161,7 @@ function Envelope({
           e conta páginas canônicas.
         </Text>
       )}
+      <EscolhaDaCapa obraId={resultado.obraId} />
       <BwBotao
         variante="primario"
         superficie={pdf ? 'papelFundo' : 'papel'}
@@ -185,47 +170,147 @@ function Envelope({
       />
       <BwBotao
         superficie={pdf ? 'papelFundo' : 'papel'}
-        onPress={onGuardar}
-        rotulo="Guardar em Quero ler"
+        onPress={onAdicionar}
+        rotulo="Adicionar à biblioteca"
       />
     </BwEnvelope>
   );
 }
 
-function ItemDoAcervo({
-  item,
-  naGaveta,
-  carregando,
-  desabilitado,
-  onPegar,
-}: {
-  item: ItemAcervo;
-  naGaveta: boolean;
-  carregando: boolean;
-  desabilitado: boolean;
-  onPegar: () => void;
-}) {
+/**
+ * A capa do livro que chegou: a do arquivo, se ele trouxe uma, que vem marcada; a desenhada pelo
+ * app, em que se escolhe também a cor; ou uma imagem que a leitora sobe. Tudo vale na hora e
+ * aparece na estante.
+ */
+function EscolhaDaCapa({ obraId }: { obraId: string }) {
+  const obra = useObra(obraId);
+  const [recusada, setRecusada] = useState(false);
+  if (!obra) return null;
+  const opcoes: { valor: EscolhaDeCapa; rotulo: string; imagem: string | null }[] = [
+    ...(obra.capa ? [{ valor: 'arquivo' as const, rotulo: 'Do arquivo', imagem: obra.capa }] : []),
+    { valor: 'gerada', rotulo: 'Do BookWorm', imagem: null },
+    { valor: 'propria', rotulo: 'Sua imagem', imagem: obra.capaPropria },
+  ];
+
+  /** Sem imagem ainda, ou tocando de novo na que está marcada, abre o seletor. */
+  async function escolher(valor: EscolhaDeCapa) {
+    setRecusada(false);
+    if (valor === 'propria' && (!obra?.capaPropria || obra.capaEscolhida === 'propria')) {
+      setRecusada((await subirCapa(obraId)) === 'recusada');
+    } else {
+      escolherCapa(obraId, valor);
+    }
+  }
+
   return (
-    <Pressable
-      onPress={onPegar}
-      disabled={desabilitado}
-      accessibilityRole="button"
-      accessibilityLabel={`${item.titulo}, de ${item.autor}. ${naGaveta ? 'Já está na gaveta' : 'Pegar do acervo'}`}
-      accessibilityState={{ busy: carregando, disabled: desabilitado }}
-      style={({ pressed }) => [estilos.itemAcervo, pressed && estilos.itemPressionado]}
-    >
-      <View style={estilos.itemTexto}>
-        <Text style={estilos.itemTitulo}>{item.titulo}</Text>
-        <Text style={estilos.itemAutor}>{item.autor}</Text>
+    <View style={estilos.capas}>
+      <Text style={estilos.capasTitulo}>Capa</Text>
+      <View style={estilos.capasFileira} accessibilityRole="radiogroup" accessibilityLabel="Capa">
+        {opcoes.map((o, i) => {
+          const escolhida = obra.capaEscolhida === o.valor;
+          const porSubir = o.valor === 'propria' && !o.imagem;
+          return (
+            <Pressable
+              key={o.valor}
+              onPress={() => escolher(o.valor)}
+              accessibilityRole="radio"
+              accessibilityState={{ selected: escolhida }}
+              accessibilityLabel={
+                o.valor === 'propria' ? o.rotulo : `Capa ${o.rotulo.toLowerCase()}`
+              }
+              accessibilityHint={
+                porSubir
+                  ? 'Abre as imagens do aparelho'
+                  : o.valor === 'propria' && escolhida
+                    ? 'Toque para trocar a imagem'
+                    : undefined
+              }
+              style={[
+                estilos.capaOpcao,
+                escolhida
+                  ? estilos.capaEscolhida
+                  : { transform: [{ rotate: i % 2 ? espelhar(giro.plaqueta) : giro.rotulo }] },
+              ]}
+            >
+              {porSubir ? (
+                <View style={estilos.capaPorSubir}>
+                  <Text style={estilos.mais}>+</Text>
+                </View>
+              ) : (
+                <BwMiniaturaDeCapa obra={obra} imagem={o.imagem} />
+              )}
+              <Text style={[estilos.capaRotulo, escolhida && estilos.capaRotuloEscolhido]}>
+                {o.rotulo}
+              </Text>
+            </Pressable>
+          );
+        })}
       </View>
-      <Text style={estilos.itemAcao}>
-        {carregando ? 'pegando…' : naGaveta ? 'na gaveta' : 'pegar'}
-      </Text>
-    </Pressable>
+      {recusada ? (
+        <Text style={estilos.lapis}>{IMAGEM_RECUSADA}</Text>
+      ) : (
+        obra.capaEscolhida === 'propria' && (
+          <Text style={estilos.lapis}>toque nela de novo para trocar a imagem</Text>
+        )
+      )}
+      {podeMudarACor(obra) && (
+        <BwCoresDaCapa escolhida={obra.corCapa} onEscolher={(nome) => pintarCapa(obraId, nome)} />
+      )}
+    </View>
   );
 }
 
 const estilos = StyleSheet.create((theme) => ({
+  capas: {
+    gap: theme.esp[3],
+  },
+  capasTitulo: {
+    fontFamily: 'Spectral_600SemiBold',
+    fontSize: 17,
+    lineHeight: 24,
+    color: theme.sup.papel.tinta,
+  },
+  capasFileira: {
+    flexDirection: 'row',
+    gap: theme.esp[3],
+  },
+  capaPorSubir: {
+    aspectRatio: 2 / 3,
+    alignItems: 'center',
+    justifyContent: 'center',
+    borderWidth: 1.5,
+    borderStyle: 'dashed',
+    borderColor: theme.sup.papelFundo.tintaFraca,
+  },
+  mais: {
+    ...tipo.tituloCapitulo,
+    color: theme.sup.papelFundo.tintaFraca,
+  },
+  capaOpcao: {
+    flex: 1,
+    minHeight: ALVO_MINIMO,
+    gap: theme.esp[2],
+    padding: theme.esp[3],
+    backgroundColor: theme.sup.papelFundo.fundo,
+    borderWidth: 1,
+    borderColor: theme.sup.papel.borda,
+    boxShadow: theme.sup.papel.sombra.pousado,
+  },
+  capaEscolhida: {
+    backgroundColor: theme.sup.papel.fundo,
+    borderWidth: 1.5,
+    borderColor: theme.semantico.papel.selecionadoBorda,
+    boxShadow: theme.sup.papel.sombra.erguido,
+    transform: [{ translateY: -6 }],
+  },
+  capaRotulo: {
+    ...tipo.corpoPequeno,
+    textAlign: 'center',
+    color: theme.sup.papel.tintaFraca,
+  },
+  capaRotuloEscolhido: {
+    color: theme.sup.papel.acento,
+  },
   soltar: {
     marginTop: theme.esp[4],
     padding: theme.esp[5],
@@ -258,43 +343,5 @@ const estilos = StyleSheet.create((theme) => ({
     ...tipo.marginalia,
     color: theme.sup.papel.tintaFraca,
     transform: [{ rotate: '-1deg' }],
-  },
-  regua: {
-    height: 1,
-    backgroundColor: theme.sup.papel.borda,
-    marginVertical: theme.esp[5],
-  },
-  kicker: {
-    ...tipo.kicker,
-    color: theme.sup.papel.acento,
-  },
-  itemAcervo: {
-    minHeight: ALVO_MINIMO + 6,
-    flexDirection: 'row',
-    alignItems: 'center',
-    justifyContent: 'space-between',
-    gap: theme.esp[4],
-    borderBottomWidth: 1,
-    borderStyle: 'dotted',
-    borderBottomColor: theme.sup.papel.borda,
-  },
-  itemPressionado: {
-    backgroundColor: theme.semantico.papel.selecionadoFundo,
-  },
-  itemTexto: {
-    flex: 1,
-    paddingVertical: theme.esp[2],
-  },
-  itemTitulo: {
-    ...tipo.corpo,
-    color: theme.sup.papel.tinta,
-  },
-  itemAutor: {
-    ...tipo.corpoPequeno,
-    color: theme.sup.papel.tintaFraca,
-  },
-  itemAcao: {
-    ...tipo.kickerMicro,
-    color: theme.sup.papel.tinta,
   },
 }));

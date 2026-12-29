@@ -1,7 +1,14 @@
-import { abrirParaLer, type IndiceEpub, obraComMesmoArquivo, porEmPausa } from '@bookworm/core';
+import {
+  abrirParaLer,
+  type IndiceEpub,
+  obraComMesmoArquivo,
+  porEmPausa,
+  removerDasLeituras,
+} from '@bookworm/core';
 import { desc, eq } from 'drizzle-orm';
 import { useLiveQuery } from 'drizzle-orm/expo-sqlite';
 import { File } from 'expo-file-system';
+import type { EscolhaDeCapa, NomeDeCorDeCapa } from '../estante';
 import { db } from './banco';
 import { indiceCaracteres, type NovaObra, type Obra, obra } from './schema';
 
@@ -37,10 +44,6 @@ export function obraComArquivo(nomeArquivo: string): Obra | undefined {
   return obraComMesmoArquivo(db.select().from(obra).all(), nomeArquivo);
 }
 
-export function obraDoAcervo(chave: string): Obra | undefined {
-  return db.select().from(obra).where(eq(obra.chaveAcervo, chave)).get();
-}
-
 function salvar(o: Obra) {
   db.update(obra).set({ estado: o.estado, abertoEm: o.abertoEm }).where(eq(obra.id, o.id)).run();
 }
@@ -60,14 +63,43 @@ export function pausar(id: string): void {
   salvar(porEmPausa(buscar(id)));
 }
 
-/** Tirar da gaveta: some a obra, o índice (em cascata) e o arquivo copiado. */
+/** Aberto sem querer: volta a "Quero ler" e sai da mesa, guardando onde parou. */
+export function removerDasLeiturasAtuais(id: string): void {
+  salvar(removerDasLeituras(buscar(id)));
+}
+
+/** A capa que a leitora escolheu, na bandeja ou na estante, entre as que o livro já tem. */
+export function escolherCapa(id: string, capaEscolhida: EscolhaDeCapa): void {
+  db.update(obra).set({ capaEscolhida }).where(eq(obra.id, id)).run();
+}
+
+/** Põe à mostra a imagem que a leitora subiu e apaga a que ela tinha subido antes. */
+export function usarCapaPropria(id: string, uri: string): void {
+  const anterior = buscar(id).capaPropria;
+  db.update(obra).set({ capaPropria: uri, capaEscolhida: 'propria' }).where(eq(obra.id, id)).run();
+  apagarArquivos([anterior]);
+}
+
+/** A cor da capa desenhada pelo app; null devolve a sorteada. */
+export function pintarCapa(id: string, corCapa: NomeDeCorDeCapa | null): void {
+  db.update(obra).set({ corCapa }).where(eq(obra.id, id)).run();
+}
+
+/** Tirar da gaveta: some a obra, o índice (em cascata), o arquivo copiado e a capa. */
 export function tirarDaGaveta(id: string): void {
   const o = buscar(id);
   db.delete(obra).where(eq(obra.id, id)).run();
+  apagarArquivos([o.caminho, o.capa, o.capaPropria]);
+}
+
+function apagarArquivos(uris: (string | null)[]) {
   try {
-    const arquivo = new File(o.caminho);
-    if (arquivo.exists) arquivo.delete();
+    for (const uri of uris) {
+      if (!uri) continue;
+      const arquivo = new File(uri);
+      if (arquivo.exists) arquivo.delete();
+    }
   } catch {
-    // O registro já saiu; um arquivo órfão não impede a remoção.
+    // O registro já mudou; um arquivo órfão não impede a operação.
   }
 }

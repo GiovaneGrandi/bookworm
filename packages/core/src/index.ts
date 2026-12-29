@@ -9,6 +9,7 @@ export * from './biblioteca/titulo';
 export * from './biblioteca/ulid';
 export * from './indice/epub';
 export * from './indice/formato';
+export * from './indice/imagem';
 export * from './indice/posicao';
 export * from './leitura/pagina';
 export * from './leitura/preferencias';

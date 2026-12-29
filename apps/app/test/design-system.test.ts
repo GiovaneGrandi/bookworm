@@ -1,6 +1,7 @@
 import { readdirSync, readFileSync, statSync } from 'node:fs';
 import { join, relative, sep } from 'node:path';
 import { describe, expect, it } from 'vitest';
+import { CORES_DE_CAPA } from '../src/estante';
 import { ESCALA_TONICA } from '../src/tema/espacamento';
 import { temasDeLeitura } from '../src/tema/leitura';
 import { superficies } from '../src/tema/superficies';
@@ -93,6 +94,12 @@ describe('RN-DS.11 · texto nunca abaixo de 4,5:1', () => {
     it(`tema de leitura ${nome} (RN-02.17): tinta e tinta fraca sobre o fundo`, () => {
       expect(contraste(t.tinta, t.fundo)).toBeGreaterThanOrEqual(4.5);
       expect(contraste(t.tintaFraca, t.fundo)).toBeGreaterThanOrEqual(4.5);
+    });
+  }
+
+  for (const { rotulo, cor } of CORES_DE_CAPA) {
+    it(`capa ${rotulo}: o título sobre a cor que a leitora escolhe`, () => {
+      expect(contraste(cor.tinta, cor.fundo)).toBeGreaterThanOrEqual(4.5);
     });
   }
 
