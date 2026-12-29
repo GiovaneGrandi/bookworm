@@ -7,11 +7,14 @@ rem       testar-no-emulador.bat aqui      abre o código desta pasta, na branch
 rem       testar-no-emulador.bat build     força a recompilação (para mudança nativa que a
 rem                                        verificação não vê, como em apps/app/android)
 rem                                        (junto com aqui: testar-no-emulador.bat aqui build)
+rem Outro aparelho: set BOOKWORM_AVD=<nome> antes de rodar. Os atalhos da pasta dobraveis\
+rem fazem isso por você, um por modelo de celular dobrável.
 chcp 65001 >nul
 setlocal EnableDelayedExpansion
 
 set "RAIZ=%~dp0"
 set "AVD=BookWorm_API34"
+if defined BOOKWORM_AVD set "AVD=%BOOKWORM_AVD%"
 set "PACOTE=com.bookworm.app"
 if not defined ANDROID_HOME set "ANDROID_HOME=%LOCALAPPDATA%\Android\Sdk"
 set "PATH=%ANDROID_HOME%\platform-tools;%ANDROID_HOME%\emulator;%PATH%"
@@ -41,6 +44,25 @@ exit /b !errorlevel!
 :codigo_escolhido
 
 rem 1. Emulador
+emulator -list-avds 2>nul | findstr /x /c:"%AVD%" >nul || (
+  echo [x] O aparelho virtual %AVD% não existe neste computador.
+  echo     Crie-o pelo Device Manager do Android Studio. Os dobráveis: README, "Testar em dobráveis".
+  goto :falhou
+)
+adb get-state >nul 2>&1
+if not errorlevel 1 (
+  rem Já há um emulador ligado: só serve se for o aparelho pedido.
+  rem O console do emulador responde "nome\r\r\n": a comparação tolera o \r que sobra.
+  set "MESMO="
+  for /f "delims=" %%n in ('adb emu avd name 2^>nul ^| findstr /r /x /c:"%AVD%[^A-Za-z0-9_]*"') do set "MESMO=1"
+  if not defined MESMO (
+    set "ATUAL="
+    for /f "delims=" %%n in ('adb emu avd name 2^>nul') do if not defined ATUAL set "ATUAL=%%n"
+    echo [x] Já há outro emulador ligado. Feche-o e rode este atalho de novo.
+    echo     Ligado agora: !ATUAL!
+    goto :falhou
+  )
+)
 adb get-state >nul 2>&1
 if errorlevel 1 (
   echo [1/5] Ligando o emulador %AVD%...

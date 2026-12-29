@@ -11,7 +11,7 @@
 set -euo pipefail
 
 RAIZ="$(cd "$(dirname "$0")" && pwd)"
-AVD="BookWorm_API34"
+AVD="${BOOKWORM_AVD:-BookWorm_API34}"   # outro aparelho: BOOKWORM_AVD=<nome> ./testar-no-emulador.sh
 PACOTE="com.bookworm.app"
 export ANDROID_HOME="${ANDROID_HOME:-$HOME/Library/Android/sdk}"
 export PATH="$ANDROID_HOME/platform-tools:$ANDROID_HOME/emulator:$PATH"
