@@ -1,9 +1,12 @@
 @echo off
 rem Abre o BookWorm no emulador: liga o AVD, espera o Android, sobe o Metro e abre o app.
-rem Uso:  testar-no-emulador.bat           abre o app na versão do código: instala as dependências
+rem Uso:  testar-no-emulador.bat           abre o projeto como um todo: a main com todos os PRs
+rem                                        abertos, montada em ..\bw-todos; instala as dependências
 rem                                        e recompila sozinho quando a parte nativa mudou
+rem       testar-no-emulador.bat aqui      abre o código desta pasta, na branch em que ela estiver
 rem       testar-no-emulador.bat build     força a recompilação (para mudança nativa que a
 rem                                        verificação não vê, como em apps/app/android)
+rem                                        (junto com aqui: testar-no-emulador.bat aqui build)
 chcp 65001 >nul
 setlocal EnableDelayedExpansion
 
@@ -14,6 +17,28 @@ if not defined ANDROID_HOME set "ANDROID_HOME=%LOCALAPPDATA%\Android\Sdk"
 set "PATH=%ANDROID_HOME%\platform-tools;%ANDROID_HOME%\emulator;%PATH%"
 
 where adb >nul 2>&1 || (echo [x] adb não encontrado em %ANDROID_HOME%. & goto :falhou)
+
+rem 0. Qual código o emulador recebe. Sem "aqui", o projeto como um todo: o integrar.mjs junta a
+rem    main com os PRs abertos em ..\bw-todos (esta pasta não muda) e o resto deste script roda
+rem    lá, pela cópia que veio junto. BOOKWORM_DENTRO marca essa segunda volta.
+if defined BOOKWORM_DENTRO goto :codigo_escolhido
+rem Um Metro já aberto pode estar entregando o código de outra pasta.
+for /f "tokens=5" %%m in ('netstat -ano ^| findstr /r /c:":8081 .*LISTENING"') do taskkill /PID %%m /T /F >nul 2>&1
+if /i "%~1"=="aqui" (
+  echo [0/5] Usando o código desta pasta.
+  shift
+  goto :codigo_escolhido
+)
+echo [0/5] Juntando a main com todos os PRs abertos em ..\bw-todos...
+where gh >nul 2>&1 || echo [!] Sem o gh, entra só a main. Instale e entre com: gh auth login
+set "PASTA="
+for /f "tokens=1,* delims==" %%a in ('node "%RAIZ%scripts\integrar.mjs"') do if "%%a"=="PASTA" set "PASTA=%%b"
+if not defined PASTA goto :falhou
+set "BOOKWORM_DENTRO=1"
+call "!PASTA!\testar-no-emulador.bat" %*
+exit /b !errorlevel!
+
+:codigo_escolhido
 
 rem 1. Emulador
 adb get-state >nul 2>&1

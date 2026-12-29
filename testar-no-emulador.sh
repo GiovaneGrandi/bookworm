@@ -1,9 +1,12 @@
 #!/usr/bin/env bash
 # Abre o BookWorm no emulador: liga o AVD, espera o Android, sobe o Metro e abre o app.
-# Uso:  ./testar-no-emulador.sh          abre o app na versão do código: instala as dependências
+# Uso:  ./testar-no-emulador.sh          abre o projeto como um todo: a main com todos os PRs
+#                                        abertos, montada em ../bw-todos; instala as dependências
 #                                        e recompila sozinho quando a parte nativa mudou
+#       ./testar-no-emulador.sh aqui     abre o código desta pasta, na branch em que ela estiver
 #       ./testar-no-emulador.sh build    força a recompilação (para mudança nativa que a
 #                                        verificação não vê, como em apps/app/android)
+#                                        (junto com aqui: ./testar-no-emulador.sh aqui build)
 # É o par do testar-no-emulador.bat, para macOS (e Linux).
 set -euo pipefail
 
@@ -14,6 +17,25 @@ export ANDROID_HOME="${ANDROID_HOME:-$HOME/Library/Android/sdk}"
 export PATH="$ANDROID_HOME/platform-tools:$ANDROID_HOME/emulator:$PATH"
 
 command -v adb >/dev/null || { echo "[x] adb não encontrado em $ANDROID_HOME."; exit 1; }
+
+# 0. Qual código o emulador recebe. Sem "aqui", o projeto como um todo: o integrar.mjs junta a
+#    main com os PRs abertos em ../bw-todos (esta pasta não muda) e o resto deste script roda
+#    lá, pela cópia que veio junto. BOOKWORM_DENTRO marca essa segunda volta.
+if [ -z "${BOOKWORM_DENTRO:-}" ]; then
+  # Um Metro já aberto pode estar entregando o código de outra pasta.
+  METRO="$(lsof -ti tcp:8081 -sTCP:LISTEN 2>/dev/null || true)"
+  [ -n "$METRO" ] && kill $METRO 2>/dev/null || true
+  if [ "${1:-}" = "aqui" ]; then
+    echo "[0/5] Usando o código desta pasta."
+    shift
+  else
+    echo "[0/5] Juntando a main com todos os PRs abertos em ../bw-todos..."
+    command -v gh >/dev/null || echo "[!] Sem o gh, entra só a main. Instale e entre com: gh auth login"
+    PASTA="$(node "$RAIZ/scripts/integrar.mjs" | sed -n 's/^PASTA=//p')"
+    [ -n "$PASTA" ] || exit 1
+    BOOKWORM_DENTRO=1 exec "$PASTA/testar-no-emulador.sh" "$@"
+  fi
+fi
 
 # 1. Emulador. -no-snapshot: boot a frio, e o que for instalado ou gravado fica.
 if [ "$(adb get-state 2>/dev/null || true)" = "device" ]; then
