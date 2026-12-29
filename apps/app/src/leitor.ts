@@ -1,4 +1,5 @@
 import type { Aba } from '@bookworm/core';
+import type { Locator } from 'react-native-readium';
 
 /**
  * O cabeçalho do leitor tem um só ícone de ajustes. Ele abre o fichário em tela cheia, com as
@@ -43,4 +44,16 @@ export function restaurar(alvo: AlvoDeRestaurar): {
     pergunta: `Restaurar a ${NOME[alvo]}?`,
     explicacao: `${O_QUE_VOLTA[alvo]} voltam ao padrão. ${PREDEFINICOES_FICAM}`,
   };
+}
+
+/**
+ * Onde o leitor reabre o livro (RN-02.9). O Readium guarda, junto da posição, o começo do parágrafo
+ * em que a página começa; se a posição o leva junto, ele procura esse texto e reabre na página onde
+ * o parágrafo começa, que pode ser a anterior, e a cada volta recua mais. A fração da página dentro
+ * do capítulo é exata: é por ela que se volta.
+ */
+export function ondeReabrir(locator: Locator | undefined): Locator | undefined {
+  if (!locator) return undefined;
+  const { text: _paragrafo, ...semTexto } = locator;
+  return semTexto;
 }
