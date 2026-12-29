@@ -5,6 +5,7 @@ import {
   capituloAtual,
   lerPaginaDigitada,
   lugarDaPagina,
+  ondeEstaLendo,
   PAGINA_CANONICA_CARACTERES,
   paginaDoLugar,
   saltar,
@@ -136,6 +137,23 @@ describe('sumário', () => {
     expect(capituloAtual(itens, 4 * P + 10)).toBe(2);
   });
 
+  it('âncora com caracteres codificados no href acha a medida decodificada', () => {
+    const umArquivo = [
+      { href: 'livro.xhtml', title: 'O Cortiço' },
+      { href: 'livro.xhtml#cap%C3%ADtulo2', title: 'II' },
+      { href: 'livro.xhtml#mal%E0formado', title: 'III' },
+    ];
+    const itens = sumarioComPaginas(
+      umArquivo,
+      {
+        recursos: [{ href: 'livro.xhtml', inicio: 0, caracteres: 9 * P, incluido: true }],
+        total: 9 * P,
+      },
+      { 'livro.xhtml#capítulo2': 4 * P, 'livro.xhtml#mal%E0formado': 6 * P }
+    );
+    expect(itens.map((i) => i.posicao)).toEqual([0, 4 * P, 6 * P]);
+  });
+
   it('o capítulo atual é o último que começa antes da posição', () => {
     const itens = sumarioComPaginas(toc, indice);
     expect(capituloAtual(itens, 10)).toBe(0);
@@ -195,5 +213,10 @@ describe('consultar não move o marcador', () => {
 
   it('fora de consulta, mover é só ler', () => {
     expect(aoMoverNaConsulta(null)).toEqual({ consulta: null, continuou: false });
+  });
+
+  it('numa consulta, ela ainda lê no marcador: a sessão não conta as páginas saltadas', () => {
+    expect(ondeEstaLendo(saltar(null, 'p201'), 'p300')).toBe('p201');
+    expect(ondeEstaLendo(null, 'p300')).toBe('p300');
   });
 });

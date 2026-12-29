@@ -5,8 +5,11 @@
 /** Os destinos da régua. */
 export type Destino = 'mesa' | 'ler' | 'biblioteca' | 'jardim';
 
-/** As telas em que a barra pode estar: os destinos e a bandeja, que tem a barra mas não é item dela. */
-export type Tela = Destino | 'importar';
+/**
+ * As telas em que a barra pode estar: os destinos, e a bandeja e os Ajustes, que têm a barra mas
+ * não são itens dela (abrem-se da mesa).
+ */
+export type Tela = Destino | 'importar' | 'ajustes';
 
 export type ItemDaBarra = {
   destino: Destino;

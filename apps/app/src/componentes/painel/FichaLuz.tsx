@@ -21,7 +21,7 @@ import { ALVO_MINIMO, espelhar, giro } from '../../tema/geometria';
 import { amostraDeBrilhoSobrePapel, amostraDeLuzSobrePapel } from '../../tema/leitura';
 import { tipo } from '../../tema/tipografia';
 import { BwBotao } from '../BwBotao';
-import { Chave, giroDe, Kicker, Passo } from './pecas';
+import { Chave, giroDe, Kicker, mudancaDe, Passo } from './pecas';
 
 type Props = {
   preferencias: PreferenciasLeitura;
@@ -44,7 +44,7 @@ const TEMAS: readonly { valor: TemaLeitura; rotulo: string }[] = [
 /** Ficha I, em cima: predefinições, temperatura, brilho e tema. */
 export function FichaLuz({ preferencias: p, onMudar, temperaturaAgora }: Props) {
   const { theme } = useUnistyles();
-  const mudar = (m: Partial<PreferenciasLeitura>) => onMudar(aplicar(p, m));
+  const mudar = mudancaDe(p, onMudar);
   // Escolher uma temperatura à mão vence o horário: ela passa a valer na hora.
   const temperatura = (k: number) => mudar({ temperatura: k, temperaturaPeloHorario: false });
   const amostraPerto = maisPerto(CARTELA_DE_TEMPERATURA, temperaturaAgora);
@@ -192,7 +192,7 @@ export function FichaLuz({ preferencias: p, onMudar, temperaturaAgora }: Props) 
 
 /** Ficha I, embaixo: o que a luz faz sozinha. */
 export function FichaLuzMais({ preferencias: p, onMudar }: Props) {
-  const mudar = (m: Partial<PreferenciasLeitura>) => onMudar(aplicar(p, m));
+  const mudar = mudancaDe(p, onMudar);
   return (
     <>
       <Kicker texto="Automático" />

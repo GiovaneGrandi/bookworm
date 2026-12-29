@@ -18,6 +18,7 @@ import {
   useGrifos,
 } from '../../dados/grifos';
 import { lembrarNoEstojo, lerEstojo, lerLocator } from '../../dados/leitura';
+import type { Destaque } from '../../dados/schema';
 import { aoSelecionar, type EstojoAberto, type FolhaDoEstojo, juntarNota } from '../../estojo';
 import { tintaDaConsulta, tintaDoGrifo, tintaDoTrecho } from '../../tema/leitura';
 
@@ -25,6 +26,11 @@ import { tintaDaConsulta, tintaDoGrifo, tintaDoTrecho } from '../../tema/leitura
 const TINTA_FRESCA_MS = 1500;
 
 type Ponto = { x: number; y: number };
+
+/** O estojo aberto sobre um grifo que já existe, com o trecho acabando na altura `fundo`. */
+function menuDoGrifo(g: Destaque, fundo: number): EstojoAberto {
+  return { folha: 'menu', trecho: g.trecho, locator: lerLocator(g.locator), grifoId: g.id, fundo };
+}
 
 /**
  * O estojo do leitor: o que está aberto, os grifos e as consultas desenhados na página, e o que
@@ -181,14 +187,7 @@ export function useEstojo(
         setBalao({ grifoId: tocado.id, toque: ponto });
         return true;
       }
-      const { trecho, locator } = tocado;
-      setAberto({
-        folha: 'menu',
-        trecho,
-        locator: lerLocator(locator),
-        grifoId: tocado.id,
-        fundo: ponto.y,
-      });
+      setAberto(menuDoGrifo(tocado, ponto.y));
       return true;
     },
     /** O balão da nota aberto, com o grifo e onde ela tocou; null sem balão. */
@@ -198,13 +197,7 @@ export function useEstojo(
     editarDoBalao() {
       if (!grifoDoBalao || !balao) return;
       setBalao(null);
-      setAberto({
-        folha: 'menu',
-        trecho: grifoDoBalao.trecho,
-        locator: lerLocator(grifoDoBalao.locator),
-        grifoId: grifoDoBalao.id,
-        fundo: balao.toque.y,
-      });
+      setAberto(menuDoGrifo(grifoDoBalao, balao.toque.y));
     },
     /** O toque duplo: o dicionário direto, na palavra sob o dedo. */
     async procurarPalavra(ponto: Ponto): Promise<void> {

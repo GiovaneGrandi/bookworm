@@ -41,6 +41,13 @@ describe('Barra de navegação · os itens', () => {
     expect(itens.some((i) => i.atual)).toBe(false);
   });
 
+  it('nos Ajustes a barra aparece, sem item marcado, para voltar à mesa de um toque', () => {
+    expect(barraVisivel('ajustes', false)).toBe(true);
+    const itens = itensDaBarra('ajustes', livro);
+    expect(itens.some((i) => i.atual)).toBe(false);
+    expect(itens.find((i) => i.destino === 'mesa')?.disponivel).toBe(true);
+  });
+
   it('"Ler" continua o livro em leitura e diz qual é', () => {
     const ler = itensDaBarra('biblioteca', livro).find((i) => i.destino === 'ler');
     expect(ler?.disponivel).toBe(true);

@@ -6,9 +6,12 @@ import { GestureHandlerRootView } from 'react-native-gesture-handler';
 import { SafeAreaProvider } from 'react-native-safe-area-context';
 import { useUnistyles } from 'react-native-unistyles';
 import { BwTransicaoDaMesa } from '../src/componentes/BwTransicaoDaMesa';
+import { fecharOrfas } from '../src/dados/sessoes';
 import { arquivosDeFonte } from '../src/tema/fontes';
 
 SplashScreen.preventAutoHideAsync();
+// RN-TEL.41: uma sessão que ficou sem fim é de um processo morto; fecha antes de tudo.
+fecharOrfas();
 
 /**
  * Quem já se ergueu da mesa pela folha que cresce do objeto (BwTransicaoDaMesa) entra sem a
@@ -68,6 +71,7 @@ export default function Raiz() {
               }
             />
             <Stack.Screen name="info/[id]" options={{ animation: 'slide_from_bottom' }} />
+            <Stack.Screen name="ajustes" options={{ animation: 'slide_from_bottom' }} />
             <Stack.Screen name="leitor/[id]" options={entrada('fade')} />
           </Stack>
         </BwTransicaoDaMesa>

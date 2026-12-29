@@ -7,7 +7,7 @@ import type { Obra } from '../../dados/schema';
 import { corDaCapa } from '../../estante';
 import { ALVO_MINIMO } from '../../tema/geometria';
 import { tipo } from '../../tema/tipografia';
-import { BwIcone } from './BwIcone';
+import { BwIcone } from '../BwIcone';
 import { BwLinhaDaFicha } from './BwLinhaDaFicha';
 
 const umaLinha = (titulo: string) => titulo.replace(/\s+/g, ' ').trim();

@@ -1,6 +1,6 @@
-import { Text, View, type ViewStyle } from 'react-native';
+import { Pressable, Text, View, type ViewStyle } from 'react-native';
 import { StyleSheet } from 'react-native-unistyles';
-import { type Giro, giro, raio } from '../../tema/geometria';
+import { ALVO_MINIMO, type Giro, giro, raio } from '../../tema/geometria';
 import { tipo } from '../../tema/tipografia';
 import { BwEtiqueta } from '../BwEtiqueta';
 
@@ -17,6 +17,8 @@ type Props = {
   rotacao?: string;
   etiquetaEm: ViewStyle;
   rotacaoEtiqueta?: Giro | string;
+  /** Quando já há uma tela, mesmo provisória, o lugar a abre (os Ajustes da sessão). */
+  onTocar?: () => void;
 };
 
 /**
@@ -34,23 +36,30 @@ export function BwLugarReservado({
   rotacao = '0deg',
   etiquetaEm,
   rotacaoEtiqueta,
+  onTocar,
 }: Props) {
   return (
-    <View
-      accessible
-      accessibilityLabel={`${etiqueta}: ${descricao}. Em breve`}
-      accessibilityState={{ disabled: true }}
-      style={[estilos.lugar, posicao, { width: largura, height: altura, zIndex: camada }]}
+    <Pressable
+      onPress={onTocar}
+      disabled={!onTocar}
+      accessibilityRole={onTocar ? 'button' : undefined}
+      accessibilityLabel={`${etiqueta}: ${descricao}${onTocar ? '' : '. Em breve'}`}
+      accessibilityState={{ disabled: !onTocar }}
+      style={[
+        estilos.lugar,
+        posicao,
+        { width: largura, height: altura, minHeight: ALVO_MINIMO, zIndex: camada },
+      ]}
     >
       <View style={[estilos.giro, { transform: [{ rotate: rotacao }] }]}>
         <View style={[estilos.contorno, forma === 'circulo' && estilos.circulo]}>
-          <Text style={estilos.lapis}>em breve</Text>
+          <Text style={estilos.lapis}>{onTocar ? 'abrir' : 'em breve'}</Text>
         </View>
         <View style={[estilos.etiqueta, etiquetaEm]}>
           <BwEtiqueta rotacao={rotacaoEtiqueta}>{etiqueta}</BwEtiqueta>
         </View>
       </View>
-    </View>
+    </Pressable>
   );
 }
 

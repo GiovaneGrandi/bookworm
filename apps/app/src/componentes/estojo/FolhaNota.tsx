@@ -13,6 +13,7 @@ export function FolhaNota({
   onFechar,
   onGuardar,
   onApagar,
+  onDigitar,
 }: {
   nota: string | null;
   superficie: SuperficieDoEstojo;
@@ -20,6 +21,7 @@ export function FolhaNota({
   onGuardar: (nota: string) => void;
   /** Só num grifo que já existe. */
   onApagar?: () => void;
+  onDigitar?: () => void;
 }) {
   const { theme } = useUnistyles();
   const [texto, setTexto] = useState(nota ?? '');
@@ -44,7 +46,10 @@ export function FolhaNota({
     >
       <TextInput
         value={texto}
-        onChangeText={setTexto}
+        onChangeText={(t) => {
+          setTexto(t);
+          onDigitar?.();
+        }}
         autoFocus
         multiline
         maxLength={NOTA_MAX}

@@ -11,8 +11,14 @@ import { useTransicaoDaMesa } from './BwTransicaoDaMesa';
  * @param cor o papel desta tela, para a folha que encolhe ter a cor dela.
  * @param sair uma saída própria no lugar da folha que encolhe (v2: a estante sai girando); ela
  *   chama `fim` quando terminar, e só então a mesa volta.
+ * @param antes o que precisa acontecer antes de sair (o leitor: o cartão ao fim da sessão,
+ *   RN-03.33); ele chama `seguir` quando a saída pode continuar.
  */
-export function usePousarNaMesa(cor: string, sair?: (fim: () => void) => void): () => void {
+export function usePousarNaMesa(
+  cor: string,
+  sair?: (fim: () => void) => void,
+  antes?: (seguir: () => void) => void
+): () => void {
   const router = useRouter();
   const caminho = usePathname();
   const { pousar: pousarComArte } = useTransicaoDaMesa();
@@ -22,9 +28,13 @@ export function usePousarNaMesa(cor: string, sair?: (fim: () => void) => void): 
       if (router.canDismiss()) router.dismissAll();
       else router.replace('/');
     };
-    if (sair) sair(voltar);
-    else pousarComArte(caminho, cor, voltar);
-  }, [router, caminho, cor, sair, pousarComArte]);
+    const ir = () => {
+      if (sair) sair(voltar);
+      else pousarComArte(caminho, cor, voltar);
+    };
+    if (antes) antes(ir);
+    else ir();
+  }, [router, caminho, cor, sair, antes, pousarComArte]);
 
   useFocusEffect(
     useCallback(() => {

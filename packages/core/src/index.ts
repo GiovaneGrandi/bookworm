@@ -17,3 +17,4 @@ export * from './leitura/estudo';
 export * from './leitura/navegacao';
 export * from './leitura/pagina';
 export * from './leitura/preferencias';
+export * from './leitura/sessao';

@@ -326,6 +326,50 @@ describe('Q-02.11 · âncoras dentro de um arquivo', () => {
     expect(indice.total).toBe('Livro Abcde. I Fgh. II'.length);
   });
 
+  it('espaços em sequência, quebras e emoji contam como o índice os conta', () => {
+    const epub = criarEpub({
+      recursos: [
+        {
+          id: 'l',
+          href: 'livro.xhtml',
+          corpo:
+            '\n  <p>  Um\t\n  dois 😀</p>\n<h2 id="a">três</h2>  <p id="b">\u00a0 quatro</p><p id="c"></p>',
+        },
+      ],
+    });
+    const ancoras = ancorasDoEpub(epub, [
+      'OEBPS/livro.xhtml#a',
+      'OEBPS/livro.xhtml#b',
+      'OEBPS/livro.xhtml#c',
+    ]);
+    // "Um dois 😀 três quatro ": o emoji é um caractere; o \u00a0 se junta aos espaços em volta.
+    expect(ancoras['OEBPS/livro.xhtml#a']).toBe(10);
+    expect(ancoras['OEBPS/livro.xhtml#b']).toBe(15);
+    expect(ancoras['OEBPS/livro.xhtml#c']).toBe(21);
+  });
+
+  it('um livro num arquivo só, com 200 capítulos, mede as âncoras numa passada', () => {
+    const capitulo = `<p>${'Palavra de texto corrido. '.repeat(300)}</p>`;
+    let corpo = '';
+    const hrefs: string[] = [];
+    for (let i = 0; i < 200; i++) {
+      corpo += `<h2 id="c${i}">Capítulo ${i}</h2>${capitulo}`;
+      hrefs.push(`OEBPS/livro.xhtml#c${i}`);
+    }
+    const epub = criarEpub({ recursos: [{ id: 'l', href: 'livro.xhtml', corpo }] });
+    const inicio = performance.now();
+    const ancoras = ancorasDoEpub(epub, hrefs);
+    const ms = performance.now() - inicio;
+    expect(Object.keys(ancoras)).toHaveLength(200);
+    expect(ancoras['OEBPS/livro.xhtml#c0']).toBe(0);
+    // Cada capítulo tem o mesmo texto: de um a outro, o mesmo passo (só o número muda de largura).
+    const pos = hrefs.map((h) => ancoras[h] ?? -1);
+    const passos = pos.slice(1).map((p, i) => p - (pos[i] ?? 0));
+    expect(passos[10]).toBe(passos[11]);
+    expect(passos[198]).toBe(passos[149]);
+    expect(ms).toBeLessThan(800);
+  });
+
   it('âncora que não existe no arquivo fica de fora', () => {
     const ancoras = ancorasDoEpub(livro(), ['OEBPS/livro.xhtml#nada', 'OEBPS/outro.xhtml#x']);
     expect(ancoras).toEqual({});

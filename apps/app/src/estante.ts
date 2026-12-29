@@ -1,4 +1,10 @@
-import type { EstadoObra, FiltroDeEstado, OrdemDaEstante } from '@bookworm/core';
+import type {
+  EscolhaDeCapa,
+  EstadoObra,
+  FiltroDeEstado,
+  NomeDeCorDeCapa,
+  OrdemDaEstante,
+} from '@bookworm/core';
 import { arte } from './tema/arte';
 
 // Os textos e a cor das capas da estante (v2, tela 6). A capa é desenho de objeto: não há
@@ -10,8 +16,8 @@ export const CAPAS = arte.estante.capas;
 export type CorDeCapa = { fundo: string; tinta: string };
 
 const ESCOLHIVEIS = arte.estante.capasEscolhiveis;
-/** O nome guardado no banco; a cor em si fica no tema. */
-export type NomeDeCorDeCapa = keyof typeof ESCOLHIVEIS;
+
+export type { EscolhaDeCapa, NomeDeCorDeCapa };
 
 const ROTULO_DA_COR: Record<NomeDeCorDeCapa, string> = {
   verde: 'Verde-tinta',
@@ -126,8 +132,6 @@ export function fichaDaFrente({
     : [ROTULO_DO_ESTADO[estado]];
   return [...partes, ROTULO_DA_ORDEM[ordem]].join(' · ');
 }
-
-export type EscolhaDeCapa = 'arquivo' | 'gerada' | 'propria';
 
 type CapasDaObra = {
   capa: string | null;
