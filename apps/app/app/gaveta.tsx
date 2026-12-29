@@ -70,7 +70,7 @@ type Segurada = {
  * A estante como parede (direção B, 26/11/2026): as capas de frente em prateleiras presas na
  * parede, a busca numa tira de papel e, no chão, o fichário (jeito 2) e a jiboia no vaso. O
  * fichário guarda o estado, a ordem e as paredes próprias; a parede escolhida pinta o fundo.
- * Segurar uma capa pausa, troca a capa ou a cor dela, põe numa parede, tira da parede ou tira da
+ * Segurar uma capa abre a ficha do livro (Info), pausa, troca a capa ou a cor dela, põe numa parede, tira da parede ou tira da
  * estante (Q15).
  */
 export default function Gaveta() {
@@ -171,6 +171,7 @@ export default function Gaveta() {
     }
     return [
       { rotulo: 'Abrir no leitor', primario: true, aoTocar: () => abrir(s.obra) },
+      { rotulo: 'Info', aoTocar: () => router.push(`/info/${s.obra.id}`) },
       ...(acoesDaGaveta(s.obra.estado).includes('pausar')
         ? [{ rotulo: 'Pôr em pausa', aoTocar: () => pausar(s.obra.id) }]
         : []),

@@ -80,6 +80,19 @@ export function usarCapaPropria(id: string, uri: string): void {
   apagarArquivos([anterior]);
 }
 
+/** A leitora corrige o que o arquivo trouxe errado. Sem título não fica: vale o anterior. */
+export function corrigirObra(id: string, campo: 'titulo' | 'autor', texto: string): void {
+  const limpo = texto.replace(/\s+/g, ' ').trim();
+  if (campo === 'autor') {
+    db.update(obra)
+      .set({ autor: limpo || null })
+      .where(eq(obra.id, id))
+      .run();
+  } else if (limpo) {
+    db.update(obra).set({ titulo: limpo }).where(eq(obra.id, id)).run();
+  }
+}
+
 /** A cor da capa desenhada pelo app; null devolve a sorteada. */
 export function pintarCapa(id: string, corCapa: NomeDeCorDeCapa | null): void {
   db.update(obra).set({ corCapa }).where(eq(obra.id, id)).run();

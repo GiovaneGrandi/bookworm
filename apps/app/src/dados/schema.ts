@@ -85,5 +85,45 @@ export const paredeObra = sqliteTable(
   (t) => [primaryKey({ columns: [t.paredeId, t.obraId] })]
 );
 
+/** O que a leitora escreve na ficha do livro (Info). Só dela; nada aqui sai do aparelho. */
+export const ficha = sqliteTable('ficha', {
+  obraId: text('obra_id')
+    .primaryKey()
+    .references(() => obra.id, { onDelete: 'cascade' }),
+  genero: text('genero'),
+  /** "Em uma linha": o livro nas palavras dela. */
+  resumo: text('resumo'),
+  /** O ano da obra, que o arquivo não sabe; texto livre ("1899", "por volta de 1900"). */
+  ano: text('ano'),
+  edicao: text('edicao'),
+  /** "Eu daria a": só aparece depois de lido. */
+  daria: text('daria'),
+  /** A primeira impressão, guardada no envelope. */
+  carta: text('carta'),
+  cartaEm: integer('carta_em'),
+  cartaLacrada: integer('carta_lacrada', { mode: 'boolean' }).notNull().default(false),
+  /** "E agora, no fim?": a resposta à carta, depois de lido. */
+  depois: text('depois'),
+  resenha: text('resenha'),
+  /** Quando foi passada a limpo e em que página ela estava; null enquanto é rascunho. */
+  resenhaLimpaEm: integer('resenha_limpa_em'),
+  resenhaPagina: integer('resenha_pagina'),
+});
+
+/** "Ver também": dois livros ligados. Vale nos dois sentidos, numa linha só (ids em ordem). */
+export const ligacao = sqliteTable(
+  'ligacao',
+  {
+    obraId: text('obra_id')
+      .notNull()
+      .references(() => obra.id, { onDelete: 'cascade' }),
+    outraId: text('outra_id')
+      .notNull()
+      .references(() => obra.id, { onDelete: 'cascade' }),
+  },
+  (t) => [primaryKey({ columns: [t.obraId, t.outraId] })]
+);
+
+export type Ficha = typeof ficha.$inferSelect;
 export type Obra = typeof obra.$inferSelect;
 export type NovaObra = typeof obra.$inferInsert;
