@@ -45,9 +45,37 @@ O `build` compila e instala o app (a primeira vez leva de 5 a 15 minutos). O scr
 ### No dia a dia
 
 - **Windows:** `testar-no-emulador.bat` · **macOS:** `./testar-no-emulador.sh`
-- Sem `build`, ele só abre o app já instalado e carrega o código pelo Metro. Na janela do Metro, `r` recarrega depois de mudar o código.
-- Use `build` de novo depois de mudar código nativo: um plugin em `apps/app/plugins/`, o `app.json`, um patch ou uma dependência nativa.
+- O emulador recebe o projeto como um todo: a `main` com todos os PRs abertos juntos, e não só a branch em uso na sua pasta. O script monta essa versão em `../bw-todos`, uma segunda pasta do mesmo repositório (um `git worktree`), refeita a cada vez. A sua pasta de trabalho não muda, e nada dessa junção vai para o GitHub. A montagem fica em `scripts/integrar.mjs`.
+  - **Ordem:** os PRs entram do mais novo para o mais antigo. Um PR empilhado sobre outro já traz o de baixo.
+  - **O que fica de fora:** PR que conflita com o que já entrou fica de fora, e o script diz qual e em que arquivos. Ficam de fora também os PRs do Dependabot e os vindos de fora do repositório.
+  - **Requisito:** listar os PRs exige o `gh` instalado e logado (`gh auth login`). Sem ele, entra só a `main`.
+  - **A primeira vez é lenta:** a pasta nova instala as dependências e compila o app do zero.
+- `aqui` abre o código da sua pasta, na branch em que ela estiver, como antes: `testar-no-emulador.bat aqui` (ou `aqui build`).
+- Antes de abrir, o script fecha um Metro que já esteja rodando, porque ele poderia estar entregando o código de outra pasta.
+- O script deixa o app na versão do código antes de abrir. Se o `pnpm-lock.yaml` mudou (depois de um `git pull`, por exemplo), ele roda o `pnpm install`. Se mudou alguma peça que só chega ao aparelho compilando (dependências, o `app.json`, um plugin em `apps/app/plugins/` ou um patch), ele recompila e reinstala o app. Para isso, para o Metro antes. A verificação fica em `scripts/estado-do-app.mjs`.
+- Mudança só de JavaScript não precisa disso: chega pelo Metro. Na janela do Metro, `r` recarrega.
+- `build` força a recompilação, para uma mudança nativa que a verificação não vê (como mexer à mão em `apps/app/android/`).
 - **Windows:** o script liga o emulador com renderização por software (`-gpu swiftshader_indirect`). Com a GPU do PC (modo `host`), o emulador caía de vez em quando ao trocar de tela, sem erro no app. Para testar com a GPU mesmo assim: `set BOOKWORM_GPU=host` antes de rodar o script.
+- Outro aparelho virtual: `set BOOKWORM_AVD=<nome>` (Windows) ou `BOOKWORM_AVD=<nome> ./testar-no-emulador.sh` (macOS). Com um emulador já ligado, o script só segue se for o aparelho pedido; se for outro, pede para fechá-lo.
+
+### Testar em dobráveis
+
+A pasta `dobraveis/` tem um atalho por formato de celular dobrável vendido no Brasil. O nome do arquivo diz quais modelos ele representa. Dois cliques abrem o app no aparelho virtual certo. Cada atalho aceita os mesmos argumentos do script principal (`aqui`, `build`), e o código que chega ao emulador é o mesmo: sem `aqui`, a `main` com todos os PRs abertos.
+
+| Atalho | Modelos | Aparelho virtual | Perfil no Device Manager |
+|---|---|---|---|
+| `testar-galaxy-z-fold8-e-iphone-duo.bat` | Galaxy Z Fold 8, iPhone Duo (só as medidas) | `BookWorm_Fold43_API36` | Foldable (4:3 inner display) |
+| `testar-galaxy-z-fold8-ultra-fold7-e-razr-fold.bat` | Galaxy Z Fold 8 Ultra, Z Fold 7, Razr Fold | `BookWorm_Fold11_API36` | Foldable (1:1 inner display) |
+| `testar-galaxy-z-flip8-e-razr-70.bat` | Galaxy Z Flip 8, Z Flip 7 FE, Razr 70, Razr 70 Ultra | `BookWorm_Flip_API36` | 6.7" Horizontal Fold-in |
+| `testar-redimensionavel-todos-os-formatos.bat` | celular, dobrável, tablet e desktop | `BookWorm_Resizable_API36` | Resizable (Experimental) |
+
+Os aparelhos virtuais não vão para o git: crie cada um no Device Manager com o perfil da tabela, a imagem **Android 16 (API 36)** com Google Play e o nome exato da coluna "Aparelho virtual". Ou, pela linha de comando (cmdline-tools 24 ou mais nova, que conhece os perfis 4:3 e 1:1):
+
+```sh
+avdmanager create avd -n BookWorm_Fold43_API36 -k "system-images;android-36;google_apis_playstore;x86_64" -d foldable_4_3
+```
+
+Troque o nome e o `-d` por `foldable_1_1`, `"6.7in Foldable"` ou `resizable`. Dobrar e abrir: botões da barra lateral do emulador. No Flip, dobrar só apaga a tela, porque o emulador não simula a telinha externa. No Redimensionável, a troca de formato é pelo botão de modo de exibição.
 
 ### Testes e qualidade
 
@@ -72,7 +100,7 @@ A `main` é protegida e ninguém faz push direto nela, nem o dono do repositóri
 2. Faça os commits e suba a branch: `git push -u origin minha-mudanca`.
 3. Abra o PR (`gh pr create` ou pelo site).
 4. O CI roda `lint`, `typecheck` e `test`. Os três precisam passar.
-5. A outra pessoa revisa e aprova. Cada push novo derruba a aprovação anterior, e todas as conversas da revisão precisam estar resolvidas.
+5. A aprovação da outra pessoa não é obrigatória; a revisão é bem-vinda quando a mudança pedir um segundo olhar. Se houver conversas na revisão, todas precisam estar resolvidas antes do merge.
 6. Com a branch atualizada com a `main`, o merge é por **squash**, e a branch é apagada sozinha.
 
 O Claude Code deste repositório segue as mesmas regras (`CLAUDE.md`, "Fluxo de trabalho a dois"). As skills do projeto ficam em `.claude/skills/`. Regras pessoais vão num `CLAUDE.local.md`, que fica fora do git.
