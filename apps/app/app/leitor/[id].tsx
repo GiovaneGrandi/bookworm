@@ -22,15 +22,7 @@ import * as Haptics from 'expo-haptics';
 import { useFocusEffect, useLocalSearchParams, useRouter } from 'expo-router';
 import { StatusBar } from 'expo-status-bar';
 import { memo, useCallback, useEffect, useMemo, useRef, useState } from 'react';
-import {
-  BackHandler,
-  Image,
-  Keyboard,
-  Pressable,
-  Text,
-  useWindowDimensions,
-  View,
-} from 'react-native';
+import { BackHandler, Image, Keyboard, Pressable, Text, View } from 'react-native';
 import { Gesture, GestureDetector } from 'react-native-gesture-handler';
 import {
   type File as ArquivoReadium,
@@ -70,6 +62,7 @@ import { BwRodapeDoChecar } from '../../src/componentes/sessao/BwRodapeDoChecar'
 import { useSessao } from '../../src/componentes/sessao/useSessao';
 import { useAparelhoDoLeitor } from '../../src/componentes/useAparelhoDoLeitor';
 import { useBordaDaRolagem } from '../../src/componentes/useBordaDaRolagem';
+import { useMetades } from '../../src/componentes/useMetades';
 import { usePousarNaMesa } from '../../src/componentes/usePousarNaMesa';
 import { usePreferenciasDoLeitor } from '../../src/componentes/usePreferenciasDoLeitor';
 import { medirAncoras } from '../../src/dados/ancoras';
@@ -84,7 +77,7 @@ import { tirarDaGaveta, useObra } from '../../src/dados/obras';
 import type { Destaque, Obra } from '../../src/dados/schema';
 import { type AbaDoIndice, hrefsComAncora, locatorDoLugar } from '../../src/indiceDoLivro';
 import { arranjoDoLeitor, COLUNA_DE_UMA_PAGINA, ladoOposto } from '../../src/janela';
-import { abrirAjustes, ondeReabrir } from '../../src/leitor';
+import { abrirAjustes, ondeReabrir, ondeVoltar } from '../../src/leitor';
 import { corDaCamadaDeBrilho, corDaCamadaDeLuz, tintaDoTrecho } from '../../src/tema/leitura';
 import { tipo } from '../../src/tema/tipografia';
 
@@ -152,7 +145,8 @@ const LeitorFixo = memo(
 function LeitorDaObra({ obra, checar }: PropsDoLeitor) {
   const { theme } = useUnistyles();
   const { top, bottom } = useSafeAreaInsets();
-  const { width, height } = useWindowDimensions();
+  const janela = useMetades();
+  const { largura: width, altura: height } = janela;
   const { p, mudarPreferencias, temaAgora, temperaturaAgora } = usePreferenciasDoLeitor();
   const router = useRouter();
   // A sessão de leitura (RN-03.5). O início manual vale como estava ao abrir: mudar a chave na
@@ -216,6 +210,8 @@ function LeitorDaObra({ obra, checar }: PropsDoLeitor) {
   // vários ajustes seguidos o erro acumula. Guardar a posição de antes e voltar a ela depois de
   // cada repaginação é o que faz valer RN-02.16e: nenhum ajuste altera a posição.
   const posicaoDaLeitora = useRef<Locator | undefined>(lerLocator(obra.locator));
+  // A paginação em que essa posição foi guardada: o ajuste do texto e a largura da janela.
+  const paginacaoDaPosicao = useRef<string | null>(null);
   const repaginandoAte = useRef(0);
   // RN-02.9a: um salto é consulta. O marcador (a posição salva) fica onde ela lia até ela
   // continuar lendo do ponto novo; a tira de volta mostra de onde ela saiu.
@@ -244,7 +240,7 @@ function LeitorDaObra({ obra, checar }: PropsDoLeitor) {
   const epub = obra.formato === 'epub';
   // RN-DV.14 e RN-DV.25: com o aparelho aberto, duas páginas, ou uma coluna por cima da dobra. O
   // que se abre durante a leitura pousa na página da direita, ou embaixo com uma página só.
-  const arranjo = arranjoDoLeitor({ largura: width, altura: height }, p, epub);
+  const arranjo = arranjoDoLeitor(janela, p, epub);
   const duasPaginas = arranjo === 'duas_paginas';
   const umaPagina = arranjo === 'uma_pagina';
   const aberto = arranjo !== 'folha';
@@ -521,6 +517,7 @@ function LeitorDaObra({ obra, checar }: PropsDoLeitor) {
     if (primeiraPosicao.current) paraDeEsperar.current = sessao.textoPronto() ?? null;
     primeiraPosicao.current = false;
     posicaoDaLeitora.current = novo;
+    paginacaoDaPosicao.current = paginacao;
     if (virou || doSalto) sessao.virou(); // interação; no início automático, abre a sessão
     const trecho = trechoDoSalto.current;
     if (doSalto && trecho && trecho.href === novo.href) {
@@ -555,11 +552,11 @@ function LeitorDaObra({ obra, checar }: PropsDoLeitor) {
   // camadas por cima da página: reaplicar as preferências e repaginar a cada passo do
   // deslizante era trabalho jogado fora, dezenas de vezes por segundo.
   const texto = assinaturaDoTexto(p, temaAgora, duasPaginas);
+  const paginacao = `${texto}|${width}`;
 
   // RN-02.16e: depois de cada ajuste do texto, a leitora volta exatamente para onde estava.
   const primeiroAjuste = useRef(true);
   // Abrir, fechar ou girar o aparelho também repagina, e vale a mesma volta (RN-DV.15).
-  // biome-ignore lint/correctness/useExhaustiveDependencies: `texto` e `width` são os gatilhos (o que repagina), não valores lidos.
   useEffect(() => {
     if (primeiroAjuste.current) {
       primeiroAjuste.current = false;
@@ -568,13 +565,13 @@ function LeitorDaObra({ obra, checar }: PropsDoLeitor) {
     // As posições que o Readium emitir enquanto repagina são dele, não da leitora.
     repaginandoAte.current = Date.now() + REPAGINACAO_MS;
     const espera = setTimeout(() => {
-      const fixa = posicaoDaLeitora.current;
+      const fixa = ondeVoltar(posicaoDaLeitora.current, paginacaoDaPosicao.current === paginacao);
       if (!fixa) return;
       repaginandoAte.current = Date.now() + JANELA_DO_RETORNO_MS;
       readium.current?.goTo(fixa);
     }, REPAGINACAO_MS);
     return () => clearTimeout(espera);
-  }, [texto, width]);
+  }, [paginacao]);
 
   // RN-02.29: o tutor, tiras de papel vegetal (carvão nos temas escuros) com a tradução de cada
   // frase. Olha a página de novo a cada virada, ajuste do texto ou troca de tema.

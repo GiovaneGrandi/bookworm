@@ -3,13 +3,12 @@ import { type GestureResponderEvent, Image, Pressable, Text, View } from 'react-
 import { StyleSheet } from 'react-native-unistyles';
 import type { Obra } from '../../dados/schema';
 import { capaParaMostrar, corDaCapa, marcaDaCapa, rotuloDaCapa } from '../../estante';
+import { capasPorMetade } from '../../janela';
 import { ALVO_MINIMO, espelhar, giro } from '../../tema/geometria';
 import { tipo, tipoMiniatura } from '../../tema/tipografia';
 import { useMetades } from '../useMetades';
 
 const POR_PRATELEIRA = 3;
-/** Com o aparelho aberto, uma prateleira de quatro capas em cada metade (RN-DV.14). */
-const POR_METADE = 4;
 /** Os lugares vazios da última prateleira, para as capas não esticarem. */
 const VAOS = ['vao-1', 'vao-2', 'vao-3', 'vao-4'] as const;
 /** Antes de medir a fileira, quem cai começa bem acima, fora de vista. */
@@ -19,8 +18,8 @@ const FOLGA_DA_QUEDA = 54;
 
 /**
  * As prateleiras presas na parede (direção B): três capas de frente por prateleira, cada fileira
- * apoiada numa tábua de madeira. Com o aparelho aberto são duas prateleiras de quatro por fileira, uma
- * de cada lado da dobra. Quem desenha a capa é quem chama.
+ * apoiada numa tábua de madeira. Com o aparelho aberto são duas prateleiras por fileira, uma de cada
+ * lado da dobra, com quatro capas ou, na tela alta, três. Quem desenha a capa é quem chama.
  */
 export function BwPrateleiras({
   obras,
@@ -32,9 +31,10 @@ export function BwPrateleiras({
 }) {
   const [fundos, setFundos] = useState<Record<string, number>>({});
   const fileiras: Obra[][] = [];
-  const { metades } = useMetades();
-  const porTabua = metades ? POR_METADE : POR_PRATELEIRA;
-  const porFileira = metades ? 2 * POR_METADE : POR_PRATELEIRA;
+  const janela = useMetades();
+  const { metades } = janela;
+  const porTabua = metades ? capasPorMetade(janela) : POR_PRATELEIRA;
+  const porFileira = metades ? 2 * porTabua : POR_PRATELEIRA;
   for (let i = 0; i < obras.length; i += porFileira) {
     fileiras.push(obras.slice(i, i + porFileira));
   }
@@ -52,7 +52,7 @@ export function BwPrateleiras({
             }}
           >
             <View style={estilos.tabuas}>
-              {(metades ? [0, POR_METADE] : [0]).map((de) => {
+              {(metades ? [0, porTabua] : [0]).map((de) => {
                 const naTabua = livros.slice(de, de + porTabua);
                 return (
                   <View key={de} style={estilos.prateleira}>

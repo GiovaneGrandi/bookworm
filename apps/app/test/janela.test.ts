@@ -3,6 +3,7 @@ import { join } from 'node:path';
 import { describe, expect, it } from 'vitest';
 import {
   arranjoDoLeitor,
+  capasPorMetade,
   composicaoDaJanela,
   duasMetades,
   FAIXA_DA_DOBRA,
@@ -146,7 +147,7 @@ describe('RN-DV.14 · estante, ficha e fim da sessão nas duas metades', () => {
   const ler = (c: string) => readFileSync(join(__dirname, '..', c), 'utf8');
 
   it('cada metade da estante tem quatro capas, e o fichário abre na direita', () => {
-    expect(ler('src/componentes/estante/BwPrateleiras.tsx')).toContain('POR_METADE = 4');
+    expect(capasPorMetade(ABERTO)).toBe(4);
     expect(ler('src/componentes/estante/BwFichario.tsx')).toMatch(/naDireita: \{ left: '50%' \}/);
   });
 
@@ -154,5 +155,78 @@ describe('RN-DV.14 · estante, ficha e fim da sessão nas duas metades', () => {
     const bloco = ler('app/info/[id].tsx').match(/ABAS_DAS_METADES = \[([\s\S]*?)\] as const/)?.[1];
     const abas = [...(bloco ?? '').matchAll(/'(\w+)'/g)].map((m) => m[1]);
     expect(abas.sort()).toEqual(['ficha', 'grifos', 'impressoes', 'leituras']);
+  });
+});
+
+describe('RN-DV.17 e RN-DV.18 · o Fold 8 Ultra, quase quadrado e em pé', () => {
+  const ULTRA = { largura: 864, altura: 960, dobraVertical: true };
+  const EMULADOR = { largura: 864, altura: 864, dobraVertical: true };
+  const GIRADO = { largura: 960, altura: 864, dobraVertical: false };
+  const p = { paginasAbertas: 'duas', rolagem: false } as const;
+
+  it('a dobra vertical no meio abre as duas metades; sem ela, uma folha só', () => {
+    expect(duasMetades(ULTRA)).toBe(true);
+    expect(duasMetades(EMULADOR)).toBe(true);
+    expect(duasMetades({ ...ULTRA, dobraVertical: false })).toBe(false);
+  });
+
+  it('a dobra não basta numa janela estreita ou comprida', () => {
+    expect(duasMetades({ largura: 432, altura: 480, dobraVertical: true })).toBe(false);
+    expect(duasMetades({ largura: 864, altura: 1300, dobraVertical: true })).toBe(false);
+  });
+
+  it('a mesa alta em pé, a do passaporte girado, e a do celular fechado e em meia tela', () => {
+    expect(composicaoDaJanela(ULTRA)).toBe('dobraAlta');
+    expect(composicaoDaJanela(EMULADOR)).toBe('dobraAlta');
+    expect(composicaoDaJanela(GIRADO)).toBe('dobra');
+    expect(composicaoDaJanela({ largura: 432, altura: 1008 })).toBe('prancha');
+    expect(composicaoDaJanela({ largura: 432, altura: 960 })).toBe('prancha');
+  });
+
+  it('o leitor em duas páginas, e três capas por metade na estante', () => {
+    expect(arranjoDoLeitor(ULTRA, p, true)).toBe('duas_paginas');
+    expect(capasPorMetade(ULTRA)).toBe(3);
+    expect(capasPorMetade(GIRADO)).toBe(4);
+  });
+
+  it('o Readium aceita duas colunas desde a mesma largura em que o app as pede', () => {
+    const gradle = readFileSync(
+      join(__dirname, '../modules/leitor-nativo/android/build.gradle'),
+      'utf8'
+    );
+    const em = Number(gradle.match(/, '\(min-width:(\d+)em\)'\)/)?.[1]);
+    const noLimite = { largura: em * 16, altura: em * 16, dobraVertical: true };
+    expect(duasMetades(noLimite)).toBe(true);
+    expect(duasMetades({ ...noLimite, largura: em * 16 - 1 })).toBe(false);
+  });
+
+  it('a lombada cai na dobra, e a mesa usa quase toda a largura', () => {
+    const { dobraAlta } = COMPOSICOES;
+    const { escala, x } = encaixarComposicao(ULTRA, { topo: 24, baixo: 24 }, dobraAlta);
+    expect(x + (dobraAlta.livro.left + dobraAlta.livro.largura / 2) * escala).toBeCloseTo(432, 1);
+    expect(escala).toBeGreaterThan(0.97);
+  });
+
+  it('os objetos ficam abaixo do livro, dois em cada metade, fora da faixa da dobra', () => {
+    const { livro, jardim, desempenho, biblioteca, bandeja, largura } = COMPOSICOES.dobraAlta;
+    for (const o of [jardim, desempenho, biblioteca, bandeja]) {
+      expect(o.top).toBeGreaterThan(livro.top + livro.altura);
+      expect(o.left).toBeGreaterThanOrEqual(0);
+      expect(o.left + o.largura).toBeLessThanOrEqual(largura);
+    }
+    for (const o of [jardim, desempenho]) {
+      expect(o.left + o.largura).toBeLessThanOrEqual((largura - FAIXA_DA_DOBRA) / 2);
+    }
+    for (const o of [biblioteca, bandeja]) {
+      expect(o.left).toBeGreaterThanOrEqual((largura + FAIXA_DA_DOBRA) / 2);
+    }
+  });
+
+  it('as capas vizinhas aparecem cortadas nas bordas laterais', () => {
+    const { anterior, proximo, largura } = COMPOSICOES.dobraAlta;
+    expect(anterior.left).toBeLessThan(0);
+    expect(anterior.left + anterior.largura).toBeGreaterThan(48);
+    expect(proximo.left + proximo.largura).toBeGreaterThan(largura);
+    expect(largura - proximo.left).toBeGreaterThan(48);
   });
 });

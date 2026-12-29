@@ -207,12 +207,13 @@ const pousar = (
 });
 
 /**
- * As três mesas. `prancha` é a do celular (mockup B v2, 390 × 836). `compacta` é a do passaporte
+ * As quatro mesas. `prancha` é a do celular (mockup B v2, 390 × 836). `compacta` é a do passaporte
  * fechado e da meia tela (RN-DV.13, RN-DV.16). `dobra` é a do aparelho aberto, com a lombada do
  * livro na dobradiça e os objetos numa fileira embaixo, dois em cada metade (RN-DV.12); as duas
- * vêm de mockups/ideacao/fold8-passaporte.html.
+ * vêm de mockups/ideacao/fold8-passaporte.html. `dobraAlta` é a mesma mesa na tela quase quadrada
+ * do Fold 8 Ultra (RN-DV.17), de mockups/ideacao/fold8-ultra.html: as vizinhas ficam na borda.
  */
-export const COMPOSICOES: Record<'prancha' | 'compacta' | 'dobra', Composicao> = {
+export const COMPOSICOES: Record<'prancha' | 'compacta' | 'dobra' | 'dobraAlta', Composicao> = {
   prancha: {
     largura: 390,
     altura: 836,
@@ -289,6 +290,31 @@ export const COMPOSICOES: Record<'prancha' | 'compacta' | 'dobra', Composicao> =
       penumbra: { cx: 512, cy: 340, rx: 760, ry: 520 },
       feixe: { x: 330, y: -20, w: 690, h: 520 },
       poca: { x: 112, y: -30, w: 800, h: 580 },
+    },
+  },
+  dobraAlta: {
+    largura: 864,
+    altura: 908,
+    cabeca: { left: 24, top: 20 },
+    ajustes: pousar(PLACA, 1, 24, 68, '-2deg', { left: 6, bottom: -9 }),
+    livro: pousar(LIVRO, 620 / LIVRO.largura, 122, 194, '0deg', { left: 32, bottom: -14 }),
+    anterior: pousar(CAPA, 1.27, -58, 304, '5deg'),
+    proximo: pousar(CAPA, 1.27, 772, 304, '-5deg'),
+    fitas: 164,
+    jardim: pousar({ largura: 150, altura: 150 }, 1, 34, 716, '0deg', { left: 24, top: 154 }),
+    desempenho: pousar({ largura: 136, altura: 164 }, 1, 244, 708, '2deg', { left: 14, top: 168 }),
+    biblioteca: pousar(LOMBADAS_JUSTAS, 1.2, 478, 726, '-1deg', { left: 0, top: 137 }),
+    bandeja: pousar(BANDEJA, 1.05, 668, 742, '2deg', { left: 30, top: 121 }),
+    bandejaVazia: pousar(BANDEJA, 2.2, 260, 300, '0deg', { left: 24, bottom: -14 }),
+    fileira: false,
+    fechaAoTrocar: true,
+    percurso: 415,
+    luminaria: { dx: 486, dy: -24 },
+    luz: {
+      folga: 160,
+      penumbra: { cx: 432, cy: 430, rx: 680, ry: 640 },
+      feixe: { x: 190, y: -20, w: 670, h: 640 },
+      poca: { x: 52, y: 90, w: 760, h: 640 },
     },
   },
 };
