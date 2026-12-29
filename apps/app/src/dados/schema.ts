@@ -1,5 +1,6 @@
 import type { CorDeParede, EstadoObra, Formato } from '@bookworm/core';
 import { integer, primaryKey, real, sqliteTable, text } from 'drizzle-orm/sqlite-core';
+import type { EscolhaDeCapa, NomeDeCorDeCapa } from '../estante';
 
 // Tudo local, em SQLite (Q8). A forma das tabelas acompanha `migracoes.ts`; mudar uma exige
 // uma migração nova, nunca editar uma antiga.
@@ -25,6 +26,14 @@ export const obra = sqliteTable('obra', {
   progresso: real('progresso').notNull().default(0),
   /** Total de caracteres do conteúdo principal (RN-02.10); null para PDF (Q5). */
   totalCaracteres: integer('total_caracteres'),
+  /** URI da imagem de capa que veio no arquivo, copiada para o app; null se não veio. */
+  capa: text('capa'),
+  /** URI da imagem que a leitora subiu para capa, copiada para o app; null se não subiu. */
+  capaPropria: text('capa_propria'),
+  /** Qual capa a leitora escolheu: a do arquivo, a desenhada pelo app ou a imagem dela. */
+  capaEscolhida: text('capa_escolhida').$type<EscolhaDeCapa>().notNull().default('gerada'),
+  /** A cor que a leitora deu à capa desenhada pelo app; null fica com a sorteada pelo id. */
+  corCapa: text('cor_capa').$type<NomeDeCorDeCapa>(),
 });
 
 /** Índice de caracteres por recurso da espinha, gerado uma vez na importação (RN-ST.8). */
@@ -76,5 +85,45 @@ export const paredeObra = sqliteTable(
   (t) => [primaryKey({ columns: [t.paredeId, t.obraId] })]
 );
 
+/** O que a leitora escreve na ficha do livro (Info). Só dela; nada aqui sai do aparelho. */
+export const ficha = sqliteTable('ficha', {
+  obraId: text('obra_id')
+    .primaryKey()
+    .references(() => obra.id, { onDelete: 'cascade' }),
+  genero: text('genero'),
+  /** "Em uma linha": o livro nas palavras dela. */
+  resumo: text('resumo'),
+  /** O ano da obra, que o arquivo não sabe; texto livre ("1899", "por volta de 1900"). */
+  ano: text('ano'),
+  edicao: text('edicao'),
+  /** "Eu daria a": só aparece depois de lido. */
+  daria: text('daria'),
+  /** A primeira impressão, guardada no envelope. */
+  carta: text('carta'),
+  cartaEm: integer('carta_em'),
+  cartaLacrada: integer('carta_lacrada', { mode: 'boolean' }).notNull().default(false),
+  /** "E agora, no fim?": a resposta à carta, depois de lido. */
+  depois: text('depois'),
+  resenha: text('resenha'),
+  /** Quando foi passada a limpo e em que página ela estava; null enquanto é rascunho. */
+  resenhaLimpaEm: integer('resenha_limpa_em'),
+  resenhaPagina: integer('resenha_pagina'),
+});
+
+/** "Ver também": dois livros ligados. Vale nos dois sentidos, numa linha só (ids em ordem). */
+export const ligacao = sqliteTable(
+  'ligacao',
+  {
+    obraId: text('obra_id')
+      .notNull()
+      .references(() => obra.id, { onDelete: 'cascade' }),
+    outraId: text('outra_id')
+      .notNull()
+      .references(() => obra.id, { onDelete: 'cascade' }),
+  },
+  (t) => [primaryKey({ columns: [t.obraId, t.outraId] })]
+);
+
+export type Ficha = typeof ficha.$inferSelect;
 export type Obra = typeof obra.$inferSelect;
 export type NovaObra = typeof obra.$inferInsert;

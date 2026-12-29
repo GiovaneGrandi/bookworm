@@ -345,3 +345,156 @@ export function montarIndiceEpub(bytes: Uint8Array): IndiceEpub {
 
   return { metadados, recursos, total, amostraInicial: amostra };
 }
+
+/** Os elementos do OPF e a pasta dele; null se o arquivo não leva até lá. */
+function abrirOpf(bytes: Uint8Array): { elementos: Elemento[]; dir: string } | null {
+  const meta = descompactar(bytes, (nome) => nome === 'META-INF/container.xml');
+  const container = lerTexto(meta, 'META-INF/container.xml');
+  if (!container) return null;
+  const caminho = elementosXml(container).find((e) => e.nome === 'rootfile')?.attrs['full-path'];
+  if (!caminho) return null;
+  const opf = lerTexto(
+    descompactar(bytes, (nome) => nome === caminho),
+    caminho
+  );
+  return opf ? { elementos: elementosXml(opf), dir: diretorioDe(caminho) } : null;
+}
+
+// A capa que o próprio arquivo traz, para a leitora poder escolher entre ela e a capa desenhada
+// pelo app. Nunca lança: arquivo sem capa, quebrado ou com capa num formato que o app não mostra
+// devolve null, e a importação segue com a capa desenhada.
+
+export type ExtensaoCapa = 'jpg' | 'png' | 'gif' | 'webp';
+export type CapaEpub = { bytes: Uint8Array; extensao: ExtensaoCapa };
+
+const EXTENSAO_POR_TIPO: Record<string, ExtensaoCapa> = {
+  'image/jpeg': 'jpg',
+  'image/jpg': 'jpg',
+  'image/png': 'png',
+  'image/gif': 'gif',
+  'image/webp': 'webp',
+};
+
+type ItemDoManifesto = { id: string; href: string; tipo: string; properties: string[] };
+
+/** A capa declarada no EPUB (EPUB 3 `cover-image`, EPUB 2 `<meta name="cover">`) ou, sem
+ * declaração, uma imagem com "cover" ou "capa" no nome. */
+export function extrairCapaEpub(bytes: Uint8Array): CapaEpub | null {
+  try {
+    const opf = abrirOpf(bytes);
+    if (!opf) return null;
+    const { elementos, dir } = opf;
+
+    const itens: ItemDoManifesto[] = elementos
+      .filter((e) => e.nome === 'item' && e.attrs.id && e.attrs.href)
+      .map((e) => ({
+        id: e.attrs.id ?? '',
+        href: e.attrs.href ?? '',
+        tipo: (e.attrs['media-type'] ?? '').toLowerCase(),
+        properties: tokens(e.attrs.properties),
+      }));
+    const idDoMeta = elementos.find((e) => e.nome === 'meta' && e.attrs.name === 'cover')?.attrs
+      .content;
+    const imagem = (i: ItemDoManifesto) => i.tipo.startsWith('image/');
+    const declarada =
+      itens.find((i) => i.properties.includes('cover-image')) ??
+      itens.find((i) => i.id === idDoMeta);
+    const escolhida =
+      declarada ?? itens.find((i) => imagem(i) && /cover|capa/i.test(`${i.id} ${i.href}`));
+    if (!escolhida) return null;
+
+    const extensao = EXTENSAO_POR_TIPO[escolhida.tipo];
+    if (!extensao) return null;
+    const caminho = resolver(dir, escolhida.href);
+    const arquivo = descompactar(bytes, (nome) => nome === caminho)[caminho];
+    return arquivo && arquivo.byteLength > 0 ? { bytes: arquivo, extensao } : null;
+  } catch {
+    return null;
+  }
+}
+
+// O que o arquivo diz sobre si mesmo, para o verso da ficha do livro (Info). Só lê o OPF; campo
+// que o arquivo não traz fica null, e nada aqui é deduzido.
+
+export type FichaDoArquivo = {
+  sinopse: string | null;
+  assuntos: string[];
+  serie: { nome: string; volume: string | null } | null;
+  traducao: string | null;
+  ilustracao: string | null;
+  editora: string | null;
+  isbn: string | null;
+  direitos: string | null;
+  /** De onde o arquivo veio: a fonte declarada ou um identificador que é endereço. */
+  origem: string | null;
+  /** A data do arquivo, como veio (ISO). É desta edição digital, não a da obra. */
+  data: string | null;
+};
+
+const semMarcacao = (texto: string) =>
+  texto
+    .replace(/<\/(p|div|li)>|<br\s*\/?>/gi, ' ')
+    .replace(/<[^>]+>/g, '')
+    .replace(/&nbsp;/g, ' ')
+    .replace(/&amp;/g, '&')
+    .replace(/\s+/g, ' ')
+    .trim();
+
+/** Nunca lança: arquivo quebrado devolve null, e a tela mostra só o que o app já sabe. */
+export function lerFichaDoEpub(bytes: Uint8Array): FichaDoArquivo | null {
+  try {
+    const opf = abrirOpf(bytes);
+    if (!opf) return null;
+    const { elementos } = opf;
+    const todos = (nome: string) => elementos.filter((e) => e.nome === nome && e.texto.trim());
+    const primeiro = (nome: string) => todos(nome)[0]?.texto.trim() ?? null;
+    const metas = elementos.filter((e) => e.nome === 'meta');
+    const metaDe = (id: string | undefined, propriedade: string) =>
+      id
+        ? metas.find((m) => m.attrs.refines === `#${id}` && m.attrs.property === propriedade)
+        : undefined;
+    // O papel de quem contribuiu: atributo no EPUB 2, `<meta refines>` no EPUB 3.
+    const comPapel = (papel: string) =>
+      [...todos('contributor'), ...todos('creator')]
+        .filter((e) => (e.attrs['opf:role'] ?? metaDe(e.attrs.id, 'role')?.texto.trim()) === papel)
+        .map((e) => e.texto.trim())
+        .join(', ') || null;
+
+    const calibre = (nome: string) =>
+      metas.find((m) => m.attrs.name === `calibre:${nome}`)?.attrs.content?.trim() || null;
+    const colecao = metas.find((m) => m.attrs.property === 'belongs-to-collection');
+    const nomeDaSerie = colecao?.texto.trim() || calibre('series');
+    const volume = colecao
+      ? metaDe(colecao.attrs.id, 'group-position')?.texto.trim() || null
+      : calibre('series_index');
+
+    const ids = todos('identifier').map((e) => ({
+      valor: e.texto.trim(),
+      isbn: /isbn/i.test(`${e.attrs['opf:scheme'] ?? ''} ${e.texto}`),
+    }));
+    const isbn = ids
+      .map((i) => ({ ...i, numero: i.valor.replace(/^urn:isbn:|^isbn:?\s*/i, '') }))
+      .find((i) => {
+        const digitos = i.numero.replace(/[-\s]/g, '');
+        return /^97[89]\d{10}$/.test(digitos) || (i.isbn && /^\d{9}[\dXx]$/.test(digitos));
+      })?.numero;
+
+    const descricao = semMarcacao(primeiro('description') ?? '');
+    return {
+      sinopse: descricao || null,
+      assuntos: [...new Set(todos('subject').map((e) => e.texto.replace(/\s+/g, ' ').trim()))],
+      serie: nomeDaSerie
+        ? { nome: nomeDaSerie, volume: volume?.replace(/\.0+$/, '') || null }
+        : null,
+      traducao: comPapel('trl'),
+      ilustracao: comPapel('ill'),
+      editora: primeiro('publisher'),
+      isbn: isbn ?? null,
+      direitos: primeiro('rights'),
+      origem: primeiro('source') ?? ids.find((i) => /^https?:\/\//.test(i.valor))?.valor ?? null,
+      data: primeiro('date'),
+    };
+  } catch {
+    return null;
+  }
+}

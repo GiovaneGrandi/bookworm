@@ -1,9 +1,10 @@
 import { useRef, useState } from 'react';
-import { type GestureResponderEvent, Text, View } from 'react-native';
+import { type GestureResponderEvent, Image, Text, View } from 'react-native';
 import { StyleSheet } from 'react-native-unistyles';
 import { ALVO_MINIMO } from '../tema/geometria';
 import type { NomeSuperficie } from '../tema/superficies';
 import { tipo } from '../tema/tipografia';
+import { degradeEmImagem } from './degradeEmImagem';
 
 type Props = {
   rotulo: string;
@@ -17,8 +18,8 @@ type Props = {
   superficie?: NomeSuperficie;
   /** O controle de maior peso do painel (RN-02.16a: a temperatura). */
   grande?: boolean;
-  /** Pinta o trilho: a régua de temperatura vai do âmbar ao azulado. */
-  fundoDoTrilho?: string;
+  /** Pinta o trilho em degradê, da esquerda à direita: a régua de temperatura vai do âmbar ao azulado. */
+  coresDoTrilho?: readonly string[];
 };
 
 /**
@@ -35,11 +36,12 @@ export function BwDeslizante({
   onMudar,
   superficie = 'papel',
   grande = false,
-  fundoDoTrilho,
+  coresDoTrilho,
 }: Props) {
   const largura = useRef(1);
   const [arrastando, setArrastando] = useState(false);
   const fracao = (valor - min) / (max - min || 1);
+  const degrade = coresDoTrilho ? degradeEmImagem(coresDoTrilho) : null;
 
   function emX(e: GestureResponderEvent) {
     const x = Math.min(largura.current, Math.max(0, e.nativeEvent.locationX));
@@ -82,13 +84,16 @@ export function BwDeslizante({
         onResponderTerminate={() => setArrastando(false)}
         style={estilos.area}
       >
-        <View
-          pointerEvents="none"
-          style={[
-            estilos.trilho(superficie, grande),
-            fundoDoTrilho ? { experimental_backgroundImage: fundoDoTrilho } : null,
-          ]}
-        />
+        {degrade ? (
+          <Image
+            source={{ uri: degrade }}
+            resizeMode="stretch"
+            fadeDuration={0}
+            style={estilos.trilho(superficie, grande)}
+          />
+        ) : (
+          <View pointerEvents="none" style={estilos.trilho(superficie, grande)} />
+        )}
         <View
           pointerEvents="none"
           style={[estilos.marca(superficie, grande, arrastando), { left: `${fracao * 100}%` }]}

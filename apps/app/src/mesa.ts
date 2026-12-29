@@ -119,11 +119,11 @@ export function textosDaBandeja(mesaVazia: boolean): Textos {
   return mesaVazia
     ? {
         etiqueta: 'Ponha um livro na mesa',
-        rotulo: 'Ponha um livro na mesa: importar EPUB, PDF ou um livro do acervo',
+        rotulo: 'Ponha um livro na mesa: importar um EPUB ou PDF seu',
       }
     : {
         etiqueta: 'Importar',
-        rotulo: 'Importar: adicionar EPUB, PDF ou um livro do acervo',
+        rotulo: 'Importar: adicionar um EPUB ou PDF seu',
       };
 }
 

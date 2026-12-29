@@ -2,6 +2,7 @@ import {
   type Aba,
   acaoDoToque,
   aplicar,
+  assinaturaDoTexto,
   corDaTemperatura,
   type PreferenciasLeitura,
   paginaCanonica,
@@ -35,7 +36,7 @@ import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { StyleSheet, useUnistyles } from 'react-native-unistyles';
 import { BwAncora } from '../../src/componentes/BwAncora';
 import { BwBarraDeNavegacao } from '../../src/componentes/BwBarraDeNavegacao';
-import { BwIconesDoLeitor } from '../../src/componentes/BwIconesDoLeitor';
+import { BwIconeDeAjustes } from '../../src/componentes/BwIconesDoLeitor';
 import { BwPainelLeitura } from '../../src/componentes/BwPainelLeitura';
 import { useTransicaoDaMesa } from '../../src/componentes/BwTransicaoDaMesa';
 import { useAparelhoDoLeitor } from '../../src/componentes/useAparelhoDoLeitor';
@@ -49,7 +50,7 @@ import {
 } from '../../src/dados/leitura';
 import { useObra } from '../../src/dados/obras';
 import type { Obra } from '../../src/dados/schema';
-import { tocarIcone } from '../../src/leitor';
+import { abrirAjustes } from '../../src/leitor';
 import { corDaCamadaDeBrilho, corDaCamadaDeLuz } from '../../src/tema/leitura';
 import { tipo } from '../../src/tema/tipografia';
 
@@ -113,6 +114,12 @@ function LeitorDaObra({ obra }: { obra: Obra }) {
   const [controles, setControles] = useState(false);
   // O grupo do painel aberto pelo ícone do cabeçalho; null com a persiana recolhida.
   const [painel, setPainel] = useState<Aba | null>(null);
+  // A última ficha aberta: os ajustes reabrem nela.
+  const ultimaFicha = useRef<Aba | null>(null);
+  const verFicha = (aba: Aba) => {
+    ultimaFicha.current = aba;
+    setPainel(aba);
+  };
   const [locator, setLocator] = useState<Locator | undefined>(() => lerLocator(obra.locator));
   const [progresso, setProgresso] = useState(obra.progresso);
   const [paginasPdf, setPaginasPdf] = useState(0);
@@ -231,9 +238,14 @@ function LeitorDaObra({ obra }: { obra: Obra }) {
     if (virou) somDaVirada(); // RN-02.17b
   }
 
-  // RN-02.16e: depois de cada ajuste, a leitora volta exatamente para onde estava.
+  // Só os ajustes que redesenham o texto mexem no navegador EPUB. Luz, brilho e grão são
+  // camadas por cima da página: reaplicar as preferências e repaginar a cada passo do
+  // deslizante era trabalho jogado fora, dezenas de vezes por segundo.
+  const texto = assinaturaDoTexto(p, temaAgora);
+
+  // RN-02.16e: depois de cada ajuste do texto, a leitora volta exatamente para onde estava.
   const primeiroAjuste = useRef(true);
-  // biome-ignore lint/correctness/useExhaustiveDependencies: `p` é o gatilho (roda a cada ajuste do painel), não um valor lido.
+  // biome-ignore lint/correctness/useExhaustiveDependencies: `texto` é o gatilho (roda a cada ajuste que repagina), não um valor lido.
   useEffect(() => {
     if (primeiroAjuste.current) {
       primeiroAjuste.current = false;
@@ -246,9 +258,10 @@ function LeitorDaObra({ obra }: { obra: Obra }) {
       readium.current?.goTo(fixa);
     }, REPAGINACAO_MS);
     return () => clearTimeout(espera);
-  }, [p]);
+  }, [texto]);
 
   const tema = theme.leitura[temaAgora];
+  // biome-ignore lint/correctness/useExhaustiveDependencies: `texto` resume de `p` e `temaAgora` só o que o navegador EPUB lê.
   const preferenciasReadium = useMemo(
     () =>
       epub
@@ -259,7 +272,7 @@ function LeitorDaObra({ obra }: { obra: Obra }) {
             textColor: tema.tinta,
           }
         : { backgroundColor: tema.fundo },
-    [epub, p, tema, temaAgora]
+    [epub, texto, tema]
   );
 
   const rotuloDaAncora = (() => {
@@ -337,34 +350,35 @@ function LeitorDaObra({ obra }: { obra: Obra }) {
         />
       )}
 
-      {controles && (
+      {controles && !painel && (
         <>
-          {/* O título com os ícones; a persiana do painel desce logo abaixo dele. */}
+          {/* O título e o único ícone, o de ajustes. */}
           <View style={estilos.alto}>
             <View style={[estilos.topo, { paddingTop: top + theme.esp[1] }]}>
               <Text style={estilos.tituloObra} numberOfLines={1}>
                 {obra.titulo}
               </Text>
-              <BwIconesDoLeitor
-                aberta={painel}
-                onTocar={(aba) => setPainel((aberta) => tocarIcone(aberta, aba))}
-              />
+              <BwIconeDeAjustes onTocar={() => verFicha(abrirAjustes(ultimaFicha.current))} />
             </View>
-            {painel && (
-              <BwPainelLeitura
-                key={painel}
-                aba={painel}
-                preferencias={p}
-                onMudar={mudarPreferencias}
-                temperaturaAgora={temperaturaAgora}
-              />
-            )}
           </View>
           {/* RN-DV.11: no leitor, a barra só aparece junto do menu. */}
           <View style={estilos.base}>
             <BwBarraDeNavegacao atual="ler" onMesa={pousar} />
           </View>
         </>
+      )}
+
+      {/* Os ajustes ocupam a tela inteira: cada controle já é a prévia do que muda no texto. */}
+      {painel && (
+        <BwPainelLeitura
+          key={painel}
+          aba={painel}
+          onTrocarAba={verFicha}
+          onFechar={fecharControles}
+          preferencias={p}
+          onMudar={mudarPreferencias}
+          temperaturaAgora={temperaturaAgora}
+        />
       )}
     </View>
   );

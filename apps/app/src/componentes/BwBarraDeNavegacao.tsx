@@ -8,6 +8,7 @@ import { type Destino, itensDaBarra, type Tela } from '../navegacao';
 import { ALVO_MINIMO } from '../tema/geometria';
 import { tipo } from '../tema/tipografia';
 import { useTransicaoDaMesa } from './BwTransicaoDaMesa';
+import { degradeEmImagem } from './degradeEmImagem';
 import { iconeEmImagem } from './iconeEmImagem';
 
 // Os ícones de traço da régua, desenhados numa grade de 24 (protótipo da barra, estilo A).
@@ -74,13 +75,23 @@ export function BwBarraDeNavegacao({ atual, onMesa }: Props) {
             accessibilityState={{ selected: item.atual, disabled: !item.disponivel }}
             style={({ pressed }) => [estilos.item, pressed && estilos.pressionado]}
           >
-            {item.atual && <View style={estilos.filete} />}
+            {item.atual && <Filete cores={theme.arte.barra.latao} />}
             <IconeDaBarra destino={item.destino} cor={cor} />
             <Text style={[estilos.rotulo, { color: cor }]}>{item.rotulo}</Text>
           </Pressable>
         );
       })}
     </View>
+  );
+}
+
+/** O filete de latão sobre o destino atual: degradê desenhado como imagem, ver `degradeEmImagem`. */
+function Filete({ cores }: { cores: readonly string[] }) {
+  const uri = degradeEmImagem(cores);
+  return uri ? (
+    <Image source={{ uri }} resizeMode="stretch" fadeDuration={0} style={estilos.filete} />
+  ) : (
+    <View style={estilos.filete} />
   );
 }
 
@@ -113,7 +124,7 @@ const estilos = StyleSheet.create((theme) => ({
     left: '30%',
     right: '30%',
     height: 2,
-    experimental_backgroundImage: `linear-gradient(90deg, ${theme.arte.barra.latao[0]}, ${theme.arte.barra.latao[1]})`,
+    backgroundColor: theme.arte.barra.latao[1],
   },
   icone: { width: LADO, height: LADO },
   rotulo: {
