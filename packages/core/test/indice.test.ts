@@ -3,6 +3,7 @@ import { join } from 'node:path';
 import { strToU8, zipSync } from 'fflate';
 import { describe, expect, it } from 'vitest';
 import {
+  ancorasDoEpub,
   detectarFormato,
   ErroEpub,
   montarIndiceEpub,
@@ -300,4 +301,33 @@ describe('RN-02.10 · acervo embutido (apps/app/assets/acervo)', () => {
       expect(indice.amostraInicial).not.toMatch(/Project Gutenberg/i);
     });
   }
+});
+
+describe('Q-02.11 · âncoras dentro de um arquivo', () => {
+  const livro = () =>
+    criarEpub({
+      recursos: [
+        {
+          id: 'l',
+          href: 'livro.xhtml',
+          corpo:
+            '<h1 id="topo">Livro</h1><p>Abcde.</p><h2 id="cap1">I</h2><p>Fgh.</p>' +
+            '<div class="pg-boilerplate">licença longa</div><h2 id="cap2">II</h2>',
+        },
+      ],
+    });
+
+  it('a âncora fica onde o índice contaria o texto que vem antes dela', () => {
+    const indice = montarIndiceEpub(livro());
+    const ancoras = ancorasDoEpub(livro(), ['OEBPS/livro.xhtml#cap1', 'OEBPS/livro.xhtml#cap2']);
+    // "Livro Abcde. I Fgh. II": cap1 começa em "I", cap2 em "II" (a licença não conta).
+    expect(ancoras['OEBPS/livro.xhtml#cap1']).toBe('Livro Abcde. '.length);
+    expect(ancoras['OEBPS/livro.xhtml#cap2']).toBe('Livro Abcde. I Fgh. '.length);
+    expect(indice.total).toBe('Livro Abcde. I Fgh. II'.length);
+  });
+
+  it('âncora que não existe no arquivo fica de fora', () => {
+    const ancoras = ancorasDoEpub(livro(), ['OEBPS/livro.xhtml#nada', 'OEBPS/outro.xhtml#x']);
+    expect(ancoras).toEqual({});
+  });
 });
