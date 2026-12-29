@@ -147,23 +147,29 @@ export function Chave({
   rotulo,
   ligado,
   onMudar,
+  desabilitado,
 }: {
   rotulo: string;
   ligado: boolean;
   onMudar: (ligado: boolean) => void;
+  /** Tinta fraca e sem toque: o motivo vai escrito logo abaixo, por quem usa a chave. */
+  desabilitado?: boolean;
 }) {
   return (
     <Pressable
       onPress={() => onMudar(!ligado)}
+      disabled={desabilitado}
       accessibilityRole="switch"
-      accessibilityState={{ checked: ligado }}
+      accessibilityState={{ checked: ligado, disabled: !!desabilitado }}
       accessibilityLabel={rotulo}
       style={({ pressed }) => [estilos.chave, pressed && estilos.pressionado]}
     >
-      <View style={estilos.chaveCaixa}>
-        {ligado ? <Text style={estilos.chaveX}>×</Text> : null}
+      <View style={[estilos.chaveCaixa, desabilitado && estilos.chaveCaixaDesabilitada]}>
+        {ligado && !desabilitado ? <Text style={estilos.chaveX}>×</Text> : null}
       </View>
-      <Text style={estilos.chaveRotulo}>{rotulo}</Text>
+      <Text style={[estilos.chaveRotulo, desabilitado && estilos.chaveRotuloDesabilitado]}>
+        {rotulo}
+      </Text>
     </Pressable>
   );
 }
@@ -311,6 +317,13 @@ export const estilos = StyleSheet.create((theme) => ({
     ...tipo.corpoPequeno,
     fontSize: 14,
     color: theme.sup.papel.tinta,
+  },
+  chaveCaixaDesabilitada: {
+    borderColor: theme.sup.papel.borda,
+    borderStyle: 'dashed',
+  },
+  chaveRotuloDesabilitado: {
+    color: theme.sup.papel.tintaFraca,
   },
   passo: {
     width: ALVO_MINIMO,

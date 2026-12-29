@@ -27,6 +27,7 @@ import org.json.JSONTokener
  * - Perguntar à página o que há sob o dedo (um grifo, uma palavra) e soltar a seleção: o pacote
  *   não dá acesso à WebView, então ela é procurada na árvore de visões da atividade.
  * - Traduzir no próprio aparelho, com o ML Kit; o texto do livro não sai dele.
+ * - Rodar um trecho de JS em todas as páginas montadas: é como o modo estudo pousa o tutor.
  */
 class LeitorNativoModule : Module() {
   private var embrulho: Embrulho? = null
@@ -91,6 +92,28 @@ class LeitorNativoModule : Module() {
       }
     }.runOnQueue(Queues.MAIN)
 
+    // Roda o mesmo trecho de JS em todas as páginas que o leitor tem montadas (a visível e as
+    // vizinhas que o Readium já carregou) e devolve a resposta de cada uma, como texto. É assim
+    // que o modo estudo (RN-02.29) marca as frases e pousa as tiras do tutor.
+    AsyncFunction("rodarNasPaginas") { js: String, promessa: Promise ->
+      val raiz = appContext.currentActivity?.window?.decorView
+      val paginas = if (raiz == null) emptyList() else todasAsPaginas(raiz)
+      if (paginas.isEmpty()) {
+        promessa.resolve(emptyList<String>())
+        return@AsyncFunction
+      }
+      val respostas = arrayOfNulls<String>(paginas.size)
+      var faltam = paginas.size
+      paginas.forEachIndexed { i, pagina ->
+        pagina.evaluateJavascript("(function(){$js})()") { resposta ->
+          val valor = runCatching { JSONTokener(resposta ?: "null").nextValue() }.getOrNull()
+          respostas[i] = valor as? String ?: ""
+          faltam -= 1
+          if (faltam == 0) promessa.resolve(respostas.map { it ?: "" })
+        }
+      }
+    }.runOnQueue(Queues.MAIN)
+
     AsyncFunction("idiomasBaixados") { promessa: Promise ->
       RemoteModelManager.getInstance().getDownloadedModels(TranslateRemoteModel::class.java)
         .addOnSuccessListener { modelos -> promessa.resolve(modelos.map { it.language }) }
@@ -134,6 +157,18 @@ class LeitorNativoModule : Module() {
       if (visao is WebView) {
         val area = Rect()
         if (visao.isShown && visao.getGlobalVisibleRect(area)) add(visao to area)
+      } else if (visao is ViewGroup) {
+        for (i in 0 until visao.childCount) procurar(visao.getChildAt(i))
+      }
+    }
+    procurar(raiz)
+  }
+
+  // Todas as WebViews presas à janela, à vista ou não: as páginas vizinhas também recebem o tutor.
+  private fun todasAsPaginas(raiz: View): List<WebView> = buildList {
+    fun procurar(visao: View) {
+      if (visao is WebView) {
+        if (visao.isAttachedToWindow) add(visao)
       } else if (visao is ViewGroup) {
         for (i in 0 until visao.childCount) procurar(visao.getChildAt(i))
       }

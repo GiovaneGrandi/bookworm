@@ -1,7 +1,9 @@
 import {
+  type EstudosPorObra,
   gerarUlid,
   limparNomeDePredefinicao,
   normalizarEstojo,
+  normalizarEstudos,
   normalizarPredefinicoes,
   normalizarPreferencias,
   type Predefinicao,
@@ -42,6 +44,8 @@ export function salvarPreferencias(p: PreferenciasLeitura): void {
 const LINHA_DAS_PREFERENCIAS = 1;
 const LINHA_DAS_PREDEFINICOES = 2;
 const LINHA_DO_ESTOJO = 3;
+// O modo estudo, por obra (RN-02.29): só a preferência, nunca texto traduzido (RN-02.37).
+const LINHA_DO_ESTUDO = 4;
 
 function gravarLinha(id: number, valor: unknown): void {
   const dados = JSON.stringify(valor);
@@ -96,6 +100,19 @@ export function lembrarNoEstojo(mudanca: Partial<PreferenciasDoEstojo>): void {
 }
 
 /** O índice de caracteres da obra, como foi gravado na importação (RN-ST.8). */
+/** Os ajustes do modo estudo de todas as obras, ao vivo. */
+export function useEstudos(): EstudosPorObra {
+  const { data } = useLiveQuery(
+    db.select().from(preferenciasLeitura).where(eq(preferenciasLeitura.id, LINHA_DO_ESTUDO))
+  );
+  const linha = data?.[0];
+  return normalizarEstudos(linha ? lerJson(linha.dados) : null);
+}
+
+export function salvarEstudos(estudos: EstudosPorObra): void {
+  gravarLinha(LINHA_DO_ESTUDO, estudos);
+}
+
 export function carregarIndice(obraId: string): { recursos: RecursoIndice[]; total: number } {
   const recursos = db
     .select()

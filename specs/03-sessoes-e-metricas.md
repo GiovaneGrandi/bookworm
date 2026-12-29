@@ -31,6 +31,7 @@ Leitor.
 | `SES-07` | Como leitor, quero que sessões feitas offline entrem corretamente no meu histórico ao reconectar. |
 | `SES-08` | Como leitor, quero corrigir ou descartar uma sessão obviamente errada para meu histórico permanecer fiel. |
 | `SES-09` | Como leitor, quero entender por que uma sessão não contou, quando isso acontecer. |
+| `SES-10` | Como leitor que estuda um idioma, quero ver meu progresso em cada língua, separando o que li com e sem tutor, para saber se já estou largando o apoio. |
 | `SES-10` | Como leitor, quero dizer quando começo a ler, para que abrir um livro só para consultar um trecho não vire uma sessão nas minhas métricas. |
 | `SES-11` | Como leitor, quero deixar um comentário e dizer como foi a leitura ao fim da sessão, quando eu quiser, e poder desligar esse pedido. |
 
@@ -136,6 +137,12 @@ Métricas geram moeda com valor real (`07`), então precisam de barreira. Todas 
 - `RN-03.31` Cada agregado guarda: tempo ativo, páginas canônicas, sessões válidas, sessões curtas, interações qualitativas, maior bloco de foco, média de Leitura Consciente, **distribuição de estilo de leitura** (`RN-03.22`) e obras concluídas.
 - `RN-03.32` Agregados são recalculáveis a partir do histórico bruto de sessões. Nenhum número exibido pode existir apenas como contador incremental sem lastro — caso contrário, correções (`RN-03.29`) tornam-se impossíveis.
 
+### 5.8 Leitura em outro idioma
+
+- `RN-03.33` Toda sessão em obra cujo idioma difere do idioma do app soma normalmente no tempo total, na ofensiva, no jardim e nas Sementes, com ou sem modo estudo (`RN-02.38`).
+- `RN-03.34` Cada idioma ganha uma **trilha própria**: tempo ativo, obras e volume lido. O volume conta **só o texto original**; a tradução do tutor nunca soma volume. A trilha é tipografia (`P-11`), nunca gráfico.
+- `RN-03.35` A trilha tem **dois ritmos: com tutor e sem tutor.** O ritmo sem tutor é o principal, porque é o sinal honesto de progresso no idioma. Conta como "com tutor" todo intervalo com o modo estudo ligado, visível ou dobrado. O ritmo de sessão em outro idioma **não entra** na média de ritmo geral nem na baseline do Ghost Reader (`RN-06.4`): ler com tutor é mais lento por natureza e distorceria os dois.
+- `RN-03.36` **Registrar desde já, mostrar depois.** As telas da trilha chegam junto com as métricas da leitura comum, mas o idioma da obra e o tempo com tutor são registrados desde o primeiro dia do modo estudo (`RN-TEL.62`), para a trilha já nascer com histórico.
 ### 5.8 Comentário ao fim da sessão
 
 - `RN-03.33` Ao encerrar uma sessão por saída do leitor ou por Encerrar sessão, o app oferece um **cartão de comentário**: um campo de texto livre e uma escolha rápida de **como foi a leitura**, entre cinco palavras em carimbos — *absorto*, *tranquilo*, *disperso*, *cansado*, *emocionado* — de que se escolhe no máximo uma, e tocar de novo desmarca. As duas partes são opcionais e independentes, e o cartão tem sempre um caminho de **pular** sem resposta. Encerramento por timeout, troca de obra ou virada do dia não abre o cartão, porque o leitor não está ali para respondê-lo.
@@ -294,12 +301,13 @@ E em nenhum momento sou acusado de fraude
 
 | Entidade | Campos principais | Propósito |
 |---|---|---|
-| `SessaoLeitura` | id, usuario_id, obra_id, tipo (obra, amostra, pilula), iniciada_em, encerrada_em, tempo_bruto_s, tempo_ativo_s, maior_bloco_continuo_s, locator_inicio, locator_fim, caracteres_lidos, paginas_canonicas, interacoes_qualitativas, leitura_consciente, estilo_leitura (focado, metodico, equilibrado), status (valida, curta, suspeita, rejeitada_sobreposicao, descartada_pelo_usuario), motivo_status, conta_para_meta, dispositivo, origem (online, offline), sincronizada_em | Unidade central de medição. `conta_para_meta` é verdadeiro para `valida`, `curta` e `suspeita` (`RN-03.24`), falso apenas para sessões rejeitadas ou descartadas pelo usuário |
+| `SessaoLeitura` | id, usuario_id, obra_id, idioma_obra, tipo (obra, amostra, pilula), iniciada_em, encerrada_em, tempo_bruto_s, tempo_ativo_s, tempo_com_tutor_s, maior_bloco_continuo_s, locator_inicio, locator_fim, caracteres_lidos, paginas_canonicas, interacoes_qualitativas, leitura_consciente, estilo_leitura (focado, metodico, equilibrado), status (valida, curta, suspeita, rejeitada_sobreposicao, descartada_pelo_usuario), motivo_status, conta_para_meta, dispositivo, origem (online, offline), sincronizada_em | Unidade central de medição. `conta_para_meta` é verdadeiro para `valida`, `curta` e `suspeita` (`RN-03.24`), falso apenas para sessões rejeitadas ou descartadas pelo usuário |
 | `IntervaloInatividade` | sessao_id, inicio, fim | Auditoria do tempo ativo |
 | `ComentarioSessao` | sessao_id, texto (opcional), humor (opcional), criado_em, editado_em | Aba Leituras da ficha (`RN-03.33c`); fora de qualquer métrica |
 | `AgregadoDiario` | usuario_id, data, fuso, tempo_ativo_s, paginas_canonicas, sessoes_validas, interacoes, leitura_consciente_media, obras_concluidas, meta_cumprida | Base de ofensiva, heat map e dashboards |
 | `AgregadoPorObra` | usuario_id, obra_id, tempo_ativo_s, sessoes, paginas_canonicas, ritmo_medio, destaques, iniciada_em, concluida_em | Estatística por livro |
 | `AgregadoPorAutorLido` | usuario_id, autor_id, obras_lidas, primeira_leitura_em | Insumo do gatilho de diversidade (`07`) |
+| `AgregadoPorIdioma` | usuario_id, idioma, tempo_ativo_s, tempo_com_tutor_s, obras, caracteres_originais, ritmo_com_tutor, ritmo_sem_tutor | Trilha por idioma (`RN-03.34`, `RN-03.35`) |
 
 ---
 

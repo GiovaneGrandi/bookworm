@@ -268,5 +268,5 @@ E há ação de reportar resposta incorreta
 | `Q-11.3` | **Em debate.** A modelagem indica que a cota de `RN-11.25` custa cerca de 5× o preço de uma assinatura de R$ 19,90 — o chat é responsável por quase todo esse custo, enquanto resumos pré-computados e compartilhados (`RN-11.33`) custam centavos. As opções são cortar a cota de chat, removê-lo, ou vender crédito avulso. **Decisão pendente; a spec segue inalterada até lá.** |
 | `Q-11.4` | As cotas propostas são adequadas? Precisam ser validadas contra o uso real de um assinante intenso. |
 | `Q-11.5` | Haverá recursos de IA para o autor (revisão, sugestão de sinopse, análise de ritmo)? O rascunho não menciona, mas é extensão natural do plano de criador. |
-| `Q-11.6` | Como tratar obras em idiomas diferentes do idioma do leitor — tradução assistida entra no escopo? |
+| `Q-11.6` | ✅ **Resolvida** pelo modo estudo de [`02`](02-biblioteca-e-leitor.md) (`RN-02.29`–`RN-02.38`): tradução feita no aparelho, frase a frase, para quem pratica um idioma. Fica fora da IA premium: é gratuita e não usa serviço na nuvem. |
 | `Q-11.7` | Qual o SLA aceitável de latência para o chat? Acima de alguns segundos, a experiência deixa de parecer conversa. |
