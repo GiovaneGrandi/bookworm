@@ -26,6 +26,7 @@ type LeitorNativo = {
   baixarIdioma(idioma: string): Promise<void>;
   traduzir(texto: string, de: string, para: string): Promise<string>;
   rodarNasPaginas(js: string): Promise<string[]>;
+  travarDeslizeLateral?(ligado: boolean): Promise<void>;
   addListener<K extends keyof Eventos>(evento: K, ouvinte: Eventos[K]): Assinatura;
 };
 
@@ -129,6 +130,94 @@ export async function traduzir(texto: string, de: string, para: string): Promise
 
 const rodar = async (js: string): Promise<string[]> =>
   (await nativo?.rodarNasPaginas(js).catch(() => [] as string[])) ?? [];
+
+// Rolando, o gesto do app é cancelado assim que o dedo anda (a página reivindica o arrasto), mas
+// o dedo continua chegando à página. Então é a folha tocada que mede tudo, no próprio toque: se
+// estava na borda quando o dedo pousou (visível, ela já está desenhada; uma folha recém-montada
+// diz 0 de 0 e pareceria estar no fim), quanto o dedo andou e se ela rolou. O app só lê.
+const VIGIA = `
+  if (!window.__bwVigia) {
+    var v = (window.__bwVigia = { n: 0, y0: 0, s0: 0, fim: false, comeco: false, rolouEm: 0, toque: null });
+    addEventListener('touchstart', function (e) {
+      if (e.touches.length !== 1) return;
+      var r = document.scrollingElement;
+      v.y0 = e.touches[0].clientY;
+      v.s0 = r.scrollTop;
+      v.fim = r.scrollTop >= r.scrollHeight - innerHeight - 2;
+      v.comeco = r.scrollTop <= 2;
+      // Dedo pousado segura a folha: um arrasto durante o deslizamento do anterior somaria as
+      // velocidades (a WebView acelera flings seguidos) e dezenas de páginas passariam em segundos.
+      // Não passivo de propósito: assim a WebView espera este freio antes de começar o arrasto
+      // novo; passivo, ela já somava o fling antes de o freio rodar.
+      if (performance.now() - v.rolouEm < 150) r.scrollTo({ top: Math.round(r.scrollTop) + 1, behavior: 'instant' });
+    }, { capture: true, passive: false });
+    addEventListener('scroll', function () {
+      v.rolouEm = performance.now();
+    }, { passive: true });
+    addEventListener('touchend', function (e) {
+      if (e.touches.length !== 0 || !e.changedTouches[0]) return;
+      v.n++;
+      v.toque = {
+        id: location.pathname + '#' + v.n,
+        noFim: v.fim,
+        noComeco: v.comeco,
+        caminho: e.changedTouches[0].clientY - v.y0,
+        rolou: Math.abs(document.scrollingElement.scrollTop - v.s0) > 2,
+      };
+    }, { capture: true, passive: true });
+  }`;
+
+/**
+ * Rolando, o deslize lateral não troca de capítulo: só se passa o texto de cima para baixo
+ * (RN-02.16h). Vale para as folhas montadas agora; repetir é inofensivo.
+ */
+export async function travarDeslizeLateral(ligado: boolean): Promise<void> {
+  await nativo?.travarDeslizeLateral?.(ligado).catch(() => {});
+}
+
+/** Põe o vigia dos toques nas folhas montadas; repetir é inofensivo. */
+export async function vigiarToques(): Promise<void> {
+  await rodar(`${VIGIA}
+  return '';`);
+}
+
+/** Quantos toques cada folha montada já anotou, pela folha. */
+export async function toquesAnotados(): Promise<Record<string, number>> {
+  const linhas = await rodar(`${VIGIA}
+  return location.pathname + '|' + window.__bwVigia.n;`);
+  const contagem: Record<string, number> = {};
+  for (const linha of linhas) {
+    const corte = linha.lastIndexOf('|');
+    if (corte > 0) contagem[linha.slice(0, corte)] = Number(linha.slice(corte + 1));
+  }
+  return contagem;
+}
+
+export type ToqueNaFolha = {
+  /** Folha e número do toque: dois toques seguidos podem ler a mesma anotação. */
+  id: string;
+  noFim: boolean;
+  noComeco: boolean;
+  caminho: number;
+  rolou: boolean;
+};
+
+/** O toque que alguma folha anotou depois da contagem `antes`, ou null se nenhuma anotou. */
+export async function toqueNovo(antes: Record<string, number>): Promise<ToqueNaFolha | null> {
+  const js = `${VIGIA}
+  var antes = ${JSON.stringify(antes)}[location.pathname] || 0;
+  return window.__bwVigia.n > antes && window.__bwVigia.toque ? JSON.stringify(window.__bwVigia.toque) : '';`;
+  const achado = (await rodar(js)).find((r) => r.startsWith('{'));
+  return achado ? JSON.parse(achado) : null;
+}
+
+/** Leva a folha do capítulo `href` ao fim: voltar subindo continua do fim do anterior. */
+export async function irAoFimDaFolha(href: string): Promise<void> {
+  const alvo = JSON.stringify(href.split('#')[0]);
+  await rodar(`if (!decodeURIComponent(location.pathname).endsWith(${alvo})) return '';
+  scrollTo(0, document.scrollingElement.scrollHeight - innerHeight);
+  return '1';`);
+}
 
 /** O modo estudo depende do módulo compilado com `rodarNasPaginas` e da tradução no aparelho. */
 export const podeEstudar = typeof nativo?.rodarNasPaginas === 'function' && podeTraduzir;

@@ -1,6 +1,13 @@
-import { type Alinhamento, aplicar, type Margem, type PreferenciasLeitura } from '@bookworm/core';
-import { View } from 'react-native';
+import {
+  type Alinhamento,
+  AVISO_DA_ROLAGEM,
+  aplicar,
+  type Margem,
+  type PreferenciasLeitura,
+} from '@bookworm/core';
+import { Text, View } from 'react-native';
 import { StyleSheet } from 'react-native-unistyles';
+import { tipo } from '../../tema/tipografia';
 import { Chave, Opcoes } from './pecas';
 
 type Props = {
@@ -116,6 +123,12 @@ export function FichaPaginaMais({ preferencias: p, onMudar }: Props) {
           { valor: 'rolar', rotulo: 'Rolar' },
         ]}
       />
+      {/* RN-02.16h: rolando, as páginas viradas (RN-03.37) não contam; o aviso informa, não pede. */}
+      {p.rolagem && (
+        <Text style={estilos.aviso} accessibilityLiveRegion="polite">
+          {AVISO_DA_ROLAGEM}
+        </Text>
+      )}
       {/* Rolando não há página a virar: o jeito e as bordas somem até voltar às páginas. */}
       {p.rolagem ? null : (
         <>
@@ -169,6 +182,10 @@ const estilos = StyleSheet.create((theme) => ({
     backgroundColor: theme.sup.papel.fundo,
     borderWidth: 1,
     borderColor: theme.sup.papel.borda,
+  },
+  aviso: {
+    ...tipo.corpoPequeno,
+    color: theme.sup.papel.tintaFraca,
   },
   linhaDaProva: {
     height: 2,

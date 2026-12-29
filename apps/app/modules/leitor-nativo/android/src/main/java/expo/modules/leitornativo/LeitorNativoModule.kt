@@ -2,8 +2,10 @@ package expo.modules.leitornativo
 
 import android.graphics.Rect
 import android.view.KeyEvent
+import android.view.MotionEvent
 import android.view.View
 import android.view.ViewGroup
+import android.view.ViewTreeObserver
 import android.view.Window
 import android.webkit.WebView
 import com.google.mlkit.common.model.DownloadConditions
@@ -28,9 +30,13 @@ import org.json.JSONTokener
  *   não dá acesso à WebView, então ela é procurada na árvore de visões da atividade.
  * - Traduzir no próprio aparelho, com o ML Kit; o texto do livro não sai dele.
  * - Rodar um trecho de JS em todas as páginas montadas: é como o modo estudo pousa o tutor.
+ * - Rolando, travar o deslize lateral: o Readium troca de capítulo quando o dedo anda de lado
+ *   (menos de 200 px na vertical), e rolando só se passa o texto de cima para baixo (RN-02.16h).
  */
 class LeitorNativoModule : Module() {
   private var embrulho: Embrulho? = null
+  private val travaLateral = TravaLateral()
+  private var travaNoLayout: ViewTreeObserver.OnGlobalLayoutListener? = null
 
   override fun definition() = ModuleDefinition {
     Name("LeitorNativo")
@@ -114,6 +120,21 @@ class LeitorNativoModule : Module() {
       }
     }.runOnQueue(Queues.MAIN)
 
+    // Liga ou desliga a trava; repetir é inofensivo. Ligada, ela vale também para as páginas que
+    // o Readium montar depois (vizinhas, ou todas de novo ao trocar o jeito de passar o texto).
+    AsyncFunction("travarDeslizeLateral") { ligado: Boolean ->
+      val raiz = appContext.currentActivity?.window?.decorView ?: return@AsyncFunction
+      soltarTrava(raiz)
+      if (ligado) {
+        val aplicar = ViewTreeObserver.OnGlobalLayoutListener {
+          todasAsPaginas(raiz).forEach { it.setOnTouchListener(travaLateral) }
+        }
+        aplicar.onGlobalLayout()
+        raiz.viewTreeObserver.addOnGlobalLayoutListener(aplicar)
+        travaNoLayout = aplicar
+      }
+    }.runOnQueue(Queues.MAIN)
+
     AsyncFunction("idiomasBaixados") { promessa: Promise ->
       RemoteModelManager.getInstance().getDownloadedModels(TranslateRemoteModel::class.java)
         .addOnSuccessListener { modelos -> promessa.resolve(modelos.map { it.language }) }
@@ -142,8 +163,17 @@ class LeitorNativoModule : Module() {
 
     OnDestroy {
       val janela = appContext.currentActivity?.window ?: return@OnDestroy
-      janela.decorView.post { soltar(janela) }
+      janela.decorView.post {
+        soltar(janela)
+        soltarTrava(janela.decorView)
+      }
     }
+  }
+
+  private fun soltarTrava(raiz: View) {
+    travaNoLayout?.let { raiz.viewTreeObserver.removeOnGlobalLayoutListener(it) }
+    travaNoLayout = null
+    todasAsPaginas(raiz).forEach { it.setOnTouchListener(null) }
   }
 
   private fun soltar(janela: Window) {
@@ -194,5 +224,26 @@ class LeitorNativoModule : Module() {
 
   companion object {
     const val PROPRIEDADE_VIRADA = "bookworm.virada.animada"
+  }
+}
+
+/**
+ * Ao soltar o dedo, devolve-o ao X onde pousou. O Readium (`R2WebView.onTouchEvent`) compara o X
+ * do pouso com o da soltura para trocar de capítulo; com os dois iguais, não há deslize lateral.
+ * O resto do toque segue intacto: a rolagem vertical e os toques que a página lê.
+ */
+private class TravaLateral : View.OnTouchListener {
+  private var xDoPouso = Float.NaN
+
+  override fun onTouch(v: View, e: MotionEvent): Boolean {
+    when (e.actionMasked) {
+      MotionEvent.ACTION_DOWN -> xDoPouso = e.x
+      MotionEvent.ACTION_UP -> {
+        if (!xDoPouso.isNaN()) e.offsetLocation(xDoPouso - e.x, 0f)
+        xDoPouso = Float.NaN
+      }
+      MotionEvent.ACTION_CANCEL -> xDoPouso = Float.NaN
+    }
+    return false
   }
 }
