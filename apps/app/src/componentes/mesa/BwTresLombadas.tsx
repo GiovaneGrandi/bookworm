@@ -40,7 +40,7 @@ export function BwTresLombadas({
   const origem = justas ? RECORTE : { x: 0, y: 0 };
 
   return (
-    <Canvas style={{ width: tela.largura * escala, height: tela.altura * escala }}>
+    <Canvas key={escala} style={{ width: tela.largura * escala, height: tela.altura * escala }}>
       <Group transform={[{ scale: escala }, { translateX: -origem.x }, { translateY: -origem.y }]}>
         <Oval x={42} y={121} width={116} height={16}>
           <RadialGradient

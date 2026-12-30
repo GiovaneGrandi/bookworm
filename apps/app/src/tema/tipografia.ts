@@ -23,6 +23,7 @@ export const tipo = {
   corpoPequeno: voz('Spectral_400Regular', 12, 20),
   tituloCapitulo: voz('Spectral_300Light_Italic', 27, 32, 0.01),
   dadoTabular: voz('Spectral_600SemiBold', 22, 27, 0, { fontVariant: ['tabular-nums'] }),
+  celebracao: voz('Spectral_600SemiBold', 96, 96, 0, { fontVariant: ['tabular-nums'] }),
   microcopy: voz('Spectral_300Light_Italic', 17, 24),
   cartaEditorial: voz('EBGaramond_400Regular_Italic', 17, 27),
   kickerMicro: voz('CourierPrime_400Regular', 7.5, 12, 0.2, { textTransform: 'uppercase' }),

@@ -28,24 +28,27 @@ const VASO = 'M16 266 H 78 L 70.5 328 H 23.5 Z';
  * A jiboia no vaso de chão, ao pé da estante: o jardim da leitora, que ainda não existe. Por ora
  * é só objeto da parede; quando o jardim chegar, a altura da planta acompanha os dias de leitura.
  */
-export function BwJiboia() {
+export function BwJiboia({ escala = 1 }: { escala?: number }) {
   const { theme } = useUnistyles();
   const j = theme.arte.jiboia;
   return (
     <Canvas
+      key={escala}
       pointerEvents="none"
       accessible={false}
       importantForAccessibility="no-hide-descendants"
-      style={{ width: LARGURA_DA_JIBOIA, height: ALTURA_DA_JIBOIA }}
+      style={{ width: LARGURA_DA_JIBOIA * escala, height: ALTURA_DA_JIBOIA * escala }}
     >
-      <Rect x={44} y={20} width={7} height={246} color={j.tutor} />
-      <Path path={CAULE} style="stroke" strokeWidth={2} color={j.caule} />
-      <Group>
-        <Path path={FOLHAS_CLARAS} color={j.folha} />
-        <Path path={FOLHAS_ESCURAS} color={j.folhaEscura} />
+      <Group transform={[{ scale: escala }]}>
+        <Rect x={44} y={20} width={7} height={246} color={j.tutor} />
+        <Path path={CAULE} style="stroke" strokeWidth={2} color={j.caule} />
+        <Group>
+          <Path path={FOLHAS_CLARAS} color={j.folha} />
+          <Path path={FOLHAS_ESCURAS} color={j.folhaEscura} />
+        </Group>
+        <Path path={VASO} color={j.vaso} />
+        <Rect x={12} y={256} width={70} height={10} color={j.vasoBorda} />
       </Group>
-      <Path path={VASO} color={j.vaso} />
-      <Rect x={12} y={256} width={70} height={10} color={j.vasoBorda} />
     </Canvas>
   );
 }

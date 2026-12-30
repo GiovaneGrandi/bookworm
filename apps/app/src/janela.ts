@@ -35,6 +35,9 @@ export function duasMetades({ largura, altura, dobraVertical }: Janela): boolean
 
 const emPe = ({ largura, altura }: Janela) => altura >= largura;
 
+/** A estante do Ultra: as duas metades em pé, com as tábuas quase até as bordas (RN-DV.18). */
+export const estanteAlta = (janela: Janela): boolean => duasMetades(janela) && emPe(janela);
+
 /** Quantas capas cabem na prateleira de cada metade da estante (RN-DV.14, RN-DV.18). */
 export const capasPorMetade = (janela: Janela): 3 | 4 => (emPe(janela) ? 3 : 4);
 

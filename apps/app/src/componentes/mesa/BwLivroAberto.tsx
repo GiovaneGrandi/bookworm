@@ -68,7 +68,7 @@ export function BwLivroAberto({ autor, titulo, folios, escala = 1 }: Props) {
 
   return (
     <View style={{ width: LIVRO.largura * escala, height: LIVRO.altura * escala }}>
-      <Canvas style={estilos.arte(escala)}>
+      <Canvas key={escala} style={estilos.arte(escala)}>
         <Group transform={[{ scale: escala }, { translateX: FOLGA.x }, { translateY: FOLGA.y }]}>
           <RoundedRect x={0} y={0} width={PAGINA} height={LIVRO.altura} r={4} color={papel}>
             <Shadow dx={-8} dy={14} blur={11} color={a.sombraPagina} />

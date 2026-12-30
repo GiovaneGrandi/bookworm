@@ -943,6 +943,7 @@ function LeitorDaObra({ obra, checar }: PropsDoLeitor) {
       {sessao.cartao && (
         <BwCartaoDaSessao
           cartao={sessao.cartao}
+          titulo={obra.titulo}
           topo={top + theme.esp[6]}
           onResponder={sessao.responder}
         />

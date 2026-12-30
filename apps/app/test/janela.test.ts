@@ -1,11 +1,14 @@
 import { readFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { describe, expect, it } from 'vitest';
+import { cabecaDaBandeja } from '../src/bandeja';
+import { topoDaEstante } from '../src/estante';
 import {
   arranjoDoLeitor,
   capasPorMetade,
   composicaoDaJanela,
   duasMetades,
+  estanteAlta,
   FAIXA_DA_DOBRA,
   ladoOposto,
 } from '../src/janela';
@@ -134,6 +137,16 @@ describe('RN-DV.13 · Importar e Ajustes em meia tela', () => {
 describe('defeitos que só apareceram no aparelho aberto', () => {
   const fonte = (c: string) => readFileSync(join(__dirname, '..', 'src', 'componentes', c), 'utf8');
 
+  // A Skia não refaz o desenho quando a escala muda com o Canvas montado: o livro ficava cortado.
+  it.each([
+    'mesa/BwLivroAberto.tsx',
+    'mesa/BwBandejaDeArame.tsx',
+    'mesa/BwTresLombadas.tsx',
+    'estante/BwJiboia.tsx',
+  ])('%s remonta o desenho ao trocar de escala', (c) => {
+    expect(fonte(c)).toMatch(/<Canvas\s+key=\{escala\}/);
+  });
+
   it('a sombra da dobra deixa passar o toque no meio do livro', () => {
     expect(fonte('BwDobraDaPagina.tsx')).toMatch(/<View\s+pointerEvents="none"/);
   });
@@ -155,6 +168,44 @@ describe('RN-DV.14 · estante, ficha e fim da sessão nas duas metades', () => {
     const bloco = ler('app/info/[id].tsx').match(/ABAS_DAS_METADES = \[([\s\S]*?)\] as const/)?.[1];
     const abas = [...(bloco ?? '').matchAll(/'(\w+)'/g)].map((m) => m[1]);
     expect(abas.sort()).toEqual(['ficha', 'grifos', 'impressoes', 'leituras']);
+  });
+});
+
+describe('o que faltava para as telas do Ultra seguirem o protótipo', () => {
+  const ler = (c: string) => readFileSync(join(__dirname, '..', c), 'utf8');
+  const ULTRA = { largura: 864, altura: 960, dobraVertical: true };
+
+  it('a estante alta é a das duas metades em pé; o passaporte e o celular ficam como estão', () => {
+    expect(estanteAlta(ULTRA)).toBe(true);
+    expect(estanteAlta({ ...ULTRA, altura: 864 })).toBe(true);
+    expect(estanteAlta(ABERTO)).toBe(false);
+    expect(estanteAlta(CELULAR)).toBe(false);
+  });
+
+  it('o alto da estante conta os livros só quando ela está inteira', () => {
+    expect(topoDaEstante(11, true)).toBe('toda a estante · 11 livros');
+    expect(topoDaEstante(1, true)).toBe('toda a estante · 1 livro');
+    expect(topoDaEstante(3, false)).toBeNull();
+    expect(topoDaEstante(0, true)).toBeNull();
+  });
+
+  it('aberta, a bandeja troca o convite pelo livro que chegou', () => {
+    const recebida = { tipo: 'importada', titulo: 'Iracema', formato: 'epub' } as const;
+    const convite = { kicker: 'Bandeja de entrada', titulo: 'Pôr um livro na mesa' };
+    expect(cabecaDaBandeja(null, true)).toEqual(convite);
+    expect(cabecaDaBandeja(recebida, true)).toEqual({
+      kicker: 'Chegou agora · EPUB',
+      titulo: 'Iracema',
+    });
+    expect(cabecaDaBandeja(recebida, false)).toEqual(convite);
+    expect(cabecaDaBandeja({ tipo: 'recusada' }, true)).toEqual(convite);
+    expect(ler('app/bandeja.tsx')).toMatch(/\{!\(metades && resultado\) && /);
+  });
+
+  it('o fim da sessão diz o trecho lido, com as páginas em que ela começou e parou', () => {
+    expect(ler('src/componentes/sessao/BwCartaoDaSessao.tsx')).toMatch(
+      /trechoLido\(cartao\.inicio, cartao\.fim\)/
+    );
   });
 });
 

@@ -3,7 +3,7 @@ import { type GestureResponderEvent, Image, Pressable, Text, View } from 'react-
 import { StyleSheet } from 'react-native-unistyles';
 import type { Obra } from '../../dados/schema';
 import { capaParaMostrar, corDaCapa, marcaDaCapa, rotuloDaCapa } from '../../estante';
-import { capasPorMetade } from '../../janela';
+import { capasPorMetade, estanteAlta } from '../../janela';
 import { ALVO_MINIMO, espelhar, giro } from '../../tema/geometria';
 import { tipo, tipoMiniatura } from '../../tema/tipografia';
 import { useMetades } from '../useMetades';
@@ -34,6 +34,7 @@ export function BwPrateleiras({
   const janela = useMetades();
   const { metades } = janela;
   const porTabua = metades ? capasPorMetade(janela) : POR_PRATELEIRA;
+  const alta = estanteAlta(janela);
   const porFileira = metades ? 2 * porTabua : POR_PRATELEIRA;
   for (let i = 0; i < obras.length; i += porFileira) {
     fileiras.push(obras.slice(i, i + porFileira));
@@ -56,7 +57,7 @@ export function BwPrateleiras({
                 const naTabua = livros.slice(de, de + porTabua);
                 return (
                   <View key={de} style={estilos.prateleira}>
-                    <View style={estilos.fileira}>
+                    <View style={[estilos.fileira, alta && estilos.fileiraAlta]}>
                       {naTabua.map((o) => (
                         <View key={o.id} style={estilos.lugar}>
                           {capa(o, queda)}
@@ -209,6 +210,8 @@ const estilos = StyleSheet.create((theme) => ({
     gap: theme.esp[4],
     paddingHorizontal: theme.esp[2],
   },
+  // Na estante alta as tábuas vão quase até as bordas, e as capas ficam folgadas sobre elas.
+  fileiraAlta: { gap: theme.esp[5], paddingHorizontal: theme.esp[5] },
   lugar: { flex: 1 },
   tabua: {
     height: 12,

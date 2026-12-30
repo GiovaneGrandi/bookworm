@@ -132,6 +132,7 @@ const estilos = StyleSheet.create((theme) => ({
     boxShadow: theme.sup.mesa.sombra.flutuante,
   }),
   miolo: {
+    flexGrow: 1,
     paddingHorizontal: theme.esp[7],
     paddingTop: theme.esp[6],
     gap: theme.esp[3],

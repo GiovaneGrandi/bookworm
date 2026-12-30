@@ -93,6 +93,12 @@ export function rodapeDaEstante(n: number, naParedePropria = false): string {
   return `${n} ${n === 1 ? 'livro' : 'livros'} ${onde}`;
 }
 
+/** Ao lado da busca, na estante alta: quantos livros há, quando nada esconde parte deles. */
+export function topoDaEstante(n: number, inteira: boolean): string | null {
+  if (!inteira || n === 0) return null;
+  return `toda a estante · ${n} ${n === 1 ? 'livro' : 'livros'}`;
+}
+
 /** O que o leitor de tela anuncia numa capa (RN-DS.12). */
 export function rotuloDaCapa(obra: NaCapa & { titulo: string; autor: string | null }): string {
   const quem = obra.autor ? `, de ${obra.autor}` : '';
