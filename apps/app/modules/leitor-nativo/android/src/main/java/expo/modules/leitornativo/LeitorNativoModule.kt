@@ -33,11 +33,13 @@ import org.json.JSONTokener
  * - Rodar um trecho de JS em todas as páginas montadas: é como o modo estudo pousa o tutor.
  * - Rolando, travar o deslize lateral: o Readium troca de capítulo quando o dedo anda de lado
  *   (menos de 200 px na vertical), e rolando só se passa o texto de cima para baixo (RN-02.16h).
+ * - Virando páginas, decidir se o arrasto vira ou não (ver `ViradaNoArrasto`).
  */
 class LeitorNativoModule : Module() {
   private var embrulho: Embrulho? = null
   private val travaLateral = TravaLateral()
-  private var travaNoLayout: ViewTreeObserver.OnGlobalLayoutListener? = null
+  private val viradaNoArrasto = ViradaNoArrasto()
+  private var arrastoNoLayout: ViewTreeObserver.OnGlobalLayoutListener? = null
   // Um tradutor por par de idiomas, aberto uma vez: criar um por frase recarregava o modelo a
   // cada chamada, e o modo estudo traduz uma página inteira de frases em paralelo.
   private val tradutores = mutableMapOf<String, Translator>()
@@ -132,18 +134,24 @@ class LeitorNativoModule : Module() {
       }
     }.runOnQueue(Queues.MAIN)
 
-    // Liga ou desliga a trava; repetir é inofensivo. Ligada, ela vale também para as páginas que
+    // O que o dedo andando de lado faz na página: "travar" (rolando), "virar" (virando páginas) ou
+    // "soltar", que devolve tudo ao Readium. Repetir é inofensivo. Ligado, vale também para as páginas que
     // o Readium montar depois (vizinhas, ou todas de novo ao trocar o jeito de passar o texto).
-    AsyncFunction("travarDeslizeLateral") { ligado: Boolean ->
+    AsyncFunction("ajustarArrasto") { modo: String ->
       val raiz = appContext.currentActivity?.window?.decorView ?: return@AsyncFunction
-      soltarTrava(raiz)
-      if (ligado) {
+      soltarArrasto(raiz)
+      val ouvinte = when (modo) {
+        "travar" -> travaLateral
+        "virar" -> viradaNoArrasto
+        else -> null
+      }
+      if (ouvinte != null) {
         val aplicar = ViewTreeObserver.OnGlobalLayoutListener {
-          todasAsPaginas(raiz).forEach { it.setOnTouchListener(travaLateral) }
+          todasAsPaginas(raiz).forEach { it.setOnTouchListener(ouvinte) }
         }
         aplicar.onGlobalLayout()
         raiz.viewTreeObserver.addOnGlobalLayoutListener(aplicar)
-        travaNoLayout = aplicar
+        arrastoNoLayout = aplicar
       }
     }.runOnQueue(Queues.MAIN)
 
@@ -177,14 +185,14 @@ class LeitorNativoModule : Module() {
       val janela = appContext.currentActivity?.window ?: return@OnDestroy
       janela.decorView.post {
         soltar(janela)
-        soltarTrava(janela.decorView)
+        soltarArrasto(janela.decorView)
       }
     }
   }
 
-  private fun soltarTrava(raiz: View) {
-    travaNoLayout?.let { raiz.viewTreeObserver.removeOnGlobalLayoutListener(it) }
-    travaNoLayout = null
+  private fun soltarArrasto(raiz: View) {
+    arrastoNoLayout?.let { raiz.viewTreeObserver.removeOnGlobalLayoutListener(it) }
+    arrastoNoLayout = null
     todasAsPaginas(raiz).forEach { it.setOnTouchListener(null) }
   }
 

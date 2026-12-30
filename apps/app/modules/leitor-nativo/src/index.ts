@@ -13,6 +13,8 @@ export type { CoresDoTutor } from './tutor';
 
 export type DirecaoDoVolume = 'avancar' | 'voltar';
 
+export type ModoDoArrasto = 'travar' | 'virar' | 'soltar';
+
 type Assinatura = { remove(): void };
 
 type Eventos = { onVolume: (e: { direcao: DirecaoDoVolume }) => void };
@@ -26,7 +28,7 @@ type LeitorNativo = {
   baixarIdioma(idioma: string): Promise<void>;
   traduzir(texto: string, de: string, para: string): Promise<string>;
   rodarNasPaginas(js: string): Promise<string[]>;
-  travarDeslizeLateral?(ligado: boolean): Promise<void>;
+  ajustarArrasto?(modo: ModoDoArrasto): Promise<void>;
   addListener<K extends keyof Eventos>(evento: K, ouvinte: Eventos[K]): Assinatura;
 };
 
@@ -173,11 +175,12 @@ const VIGIA = `
   }`;
 
 /**
- * Rolando, o deslize lateral não troca de capítulo: só se passa o texto de cima para baixo
- * (RN-02.16h). Vale para as folhas montadas agora; repetir é inofensivo.
+ * O que o dedo andando de lado faz na página. `travar`: rolando, não troca de capítulo, só se
+ * passa o texto de cima para baixo (RN-02.16h). `virar`: um arrasto longo o bastante vira a página
+ * mesmo parando antes de soltar. `soltar` devolve o gesto ao Readium. Repetir é inofensivo.
  */
-export async function travarDeslizeLateral(ligado: boolean): Promise<void> {
-  await nativo?.travarDeslizeLateral?.(ligado).catch(() => {});
+export async function ajustarArrasto(modo: ModoDoArrasto): Promise<void> {
+  await nativo?.ajustarArrasto?.(modo).catch(() => {});
 }
 
 /** Põe o vigia dos toques nas folhas montadas; repetir é inofensivo. */
