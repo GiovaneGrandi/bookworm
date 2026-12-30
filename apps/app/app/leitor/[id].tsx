@@ -34,6 +34,12 @@ import {
 import Animated, { useAnimatedStyle, useReducedMotion, withTiming } from 'react-native-reanimated';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { StyleSheet, useUnistyles } from 'react-native-unistyles';
+import {
+  esquecerLugar,
+  marcarLugar,
+  segurarLugar,
+  voltarAoLugar,
+} from '../../modules/leitor-nativo/src';
 import { useBuscaNoLivro } from '../../src/buscaNoLivro';
 import { BwAncora } from '../../src/componentes/BwAncora';
 import { BwBarraDeNavegacao } from '../../src/componentes/BwBarraDeNavegacao';
@@ -90,6 +96,8 @@ const RECOLHER_EM_MS = 3000;
  */
 const REPAGINACAO_MS = 500;
 const JANELA_DO_RETORNO_MS = 1500;
+/** Trocar entre virar e rolar monta as folhas de novo; este é o tempo de elas assentarem. */
+const FOLHAS_NOVAS_MS = 1000;
 /**
  * Um salto (busca, sumário, página, grifo) leva o Readium a outro capítulo, o que pode levar um
  * instante; as posições que chegam nesta janela são do próprio salto, não da leitora virando.
@@ -213,6 +221,8 @@ function LeitorDaObra({ obra, checar }: PropsDoLeitor) {
   // A paginação em que essa posição foi guardada: o ajuste do texto e a largura da janela.
   const paginacaoDaPosicao = useRef<string | null>(null);
   const repaginandoAte = useRef(0);
+  // A última posição que o Readium emitiu, mesmo repaginando: depois da volta, é a página à vista.
+  const ultimaEmitida = useRef<Locator | undefined>(undefined);
   // RN-02.9a: um salto é consulta. O marcador (a posição salva) fica onde ela lia até ela
   // continuar lendo do ponto novo; a tira de volta mostra de onde ela saiu.
   const [consulta, setConsulta] = useState<Consulta<Locator>>(null);
@@ -508,6 +518,7 @@ function LeitorDaObra({ obra, checar }: PropsDoLeitor) {
   }
 
   function aoMudarPosicao(novo: Locator) {
+    ultimaEmitida.current = novo;
     if (Date.now() < repaginandoAte.current) return; // efeito do retorno à posição da leitora
     const doSalto = Date.now() < saltandoAte.current;
     const virou =
@@ -525,6 +536,7 @@ function LeitorDaObra({ obra, checar }: PropsDoLeitor) {
       saltandoAte.current = Date.now() + JANELA_DO_SALTO_MS;
       readium.current?.goTo(trecho);
     }
+    if (epub) marcarLugar(novo.href);
     setLocator(novo);
     // Numa consulta, o marcador só anda quando ela continua lendo do ponto novo (RN-02.9a).
     // A posição do Readium é grossa (uma a cada mil e tantos caracteres): duas telas seguidas
@@ -548,30 +560,89 @@ function LeitorDaObra({ obra, checar }: PropsDoLeitor) {
     if (virou) somDaVirada(); // RN-02.17b
   }
 
+  /**
+   * Repaginado e de volta à letra que ela lia, a posição guardada passa a ser a da página à vista.
+   * Sem isso ficava a que o Readium anuncia no meio da dobra, já deslocada. Não é virada: não
+   * vibra, não soa e não conta na sessão.
+   */
+  function assentarPosicao() {
+    const agora = ultimaEmitida.current;
+    if (!agora) return;
+    posicaoDaLeitora.current = agora;
+    paginacaoDaPosicao.current = paginacaoAgora.current;
+    setLocator(agora);
+    marcarLugar(agora.href);
+    if (!consultaAgora.current && !checar) setProgresso(salvarPosicao(obra.id, agora, indice));
+  }
+
   // Só os ajustes que redesenham o texto mexem no navegador EPUB. Luz, brilho e grão são
   // camadas por cima da página: reaplicar as preferências e repaginar a cada passo do
   // deslizante era trabalho jogado fora, dezenas de vezes por segundo.
   const texto = assinaturaDoTexto(p, temaAgora, duasPaginas);
   const paginacao = `${texto}|${width}`;
+  const paginacaoAgora = useRef(paginacao);
+  paginacaoAgora.current = paginacao;
+
+  const assentarAgora = useRef(assentarPosicao);
+  assentarAgora.current = assentarPosicao;
 
   // RN-02.16e: depois de cada ajuste do texto, a leitora volta exatamente para onde estava.
   const primeiroAjuste = useRef(true);
+  const jeitoDoLugar = useRef(p.rolagem);
   // Abrir, fechar ou girar o aparelho também repagina, e vale a mesma volta (RN-DV.15).
   useEffect(() => {
     if (primeiroAjuste.current) {
       primeiroAjuste.current = false;
       return undefined;
     }
-    // As posições que o Readium emitir enquanto repagina são dele, não da leitora.
-    repaginandoAte.current = Date.now() + REPAGINACAO_MS;
-    const espera = setTimeout(() => {
+    // As posições que o Readium emitir enquanto repagina são dele, não da leitora. Sem prazo, até a
+    // volta: com o app ocupado, a espera passa do tempo, e o "estou no começo" das folhas novas
+    // chegava no intervalo e virava a posição dela.
+    repaginandoAte.current = Number.POSITIVE_INFINITY;
+    if (epub) segurarLugar();
+    let assentar: ReturnType<typeof setTimeout> | undefined;
+    let vale = true;
+    // Trocar entre virar e rolar monta as folhas de novo, e a letra guardada fica na folha velha.
+    const mesmasFolhas = jeitoDoLugar.current === p.rolagem;
+    const espera = setTimeout(async () => {
+      jeitoDoLugar.current = p.rolagem;
+      const lugar = posicaoDaLeitora.current;
+      if (epub && lugar && mesmasFolhas) {
+        repaginandoAte.current = Date.now() + JANELA_DO_RETORNO_MS;
+        const voltou = await voltarAoLugar(lugar.href);
+        if (!vale) return;
+        if (voltou) {
+          assentar = setTimeout(() => assentarAgora.current(), JANELA_DO_RETORNO_MS);
+          return;
+        }
+      }
+      // PDF, iOS, página sem texto ou folhas novas: o lugar é o do locator.
       const fixa = ondeVoltar(posicaoDaLeitora.current, paginacaoDaPosicao.current === paginacao);
-      if (!fixa) return;
-      repaginandoAte.current = Date.now() + JANELA_DO_RETORNO_MS;
-      readium.current?.goTo(fixa);
+      if (!fixa) {
+        repaginandoAte.current = 0;
+        return;
+      }
+      const irAte = () => {
+        repaginandoAte.current = Date.now() + JANELA_DO_RETORNO_MS;
+        if (epub) {
+          esquecerLugar();
+          assentar = setTimeout(() => marcarLugar(fixa.href), JANELA_DO_RETORNO_MS);
+        }
+        readium.current?.goTo(fixa);
+      };
+      irAte();
+      // Folhas novas ainda se arrumam depois da primeira ida, que para antes do lugar: vai de novo.
+      if (!mesmasFolhas) {
+        clearTimeout(assentar);
+        assentar = setTimeout(irAte, FOLHAS_NOVAS_MS);
+      }
     }, REPAGINACAO_MS);
-    return () => clearTimeout(espera);
-  }, [paginacao]);
+    return () => {
+      vale = false;
+      clearTimeout(espera);
+      clearTimeout(assentar);
+    };
+  }, [paginacao, epub, p.rolagem]);
 
   // RN-02.29: o tutor, tiras de papel vegetal (carvão nos temas escuros) com a tradução de cada
   // frase. Olha a página de novo a cada virada, ajuste do texto ou troca de tema.

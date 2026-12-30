@@ -1,5 +1,6 @@
 import { requireOptionalNativeModule } from 'expo';
 import { Platform } from 'react-native';
+import { esquecer, marcar, segurar, voltar } from './lugar';
 import {
   type CoresDoTutor,
   MODO_DO_TUTOR,
@@ -226,6 +227,33 @@ export async function irAoFimDaFolha(href: string): Promise<void> {
   await rodar(`if (!decodeURIComponent(location.pathname).endsWith(${alvo})) return '';
   scrollTo(0, document.scrollingElement.scrollHeight - innerHeight);
   return '1';`);
+}
+
+/** Guarda, na folha do capítulo `href`, a primeira letra que a leitora vê (ver `lugar.ts`). */
+export async function marcarLugar(href: string): Promise<void> {
+  const vez = ++vezDoLugar;
+  // Ao abrir o livro, o aviso de posição chega antes de a folha existir: insiste até ela responder.
+  for (let i = 0; i < 12 && vez === vezDoLugar; i++) {
+    if ((await rodar(marcar(href))).includes('1')) return;
+    await new Promise((r) => setTimeout(r, 400));
+  }
+}
+let vezDoLugar = 0;
+
+/** Um ajuste do texto está para repaginar: as folhas guardam a letra que já tinham. */
+export async function segurarLugar(): Promise<void> {
+  await rodar(segurar());
+}
+
+/** Esquece a letra guardada em todas as folhas, até o próximo `marcarLugar`. */
+export async function esquecerLugar(): Promise<void> {
+  vezDoLugar++;
+  await rodar(esquecer());
+}
+
+/** Volta à página dessa letra depois de repaginar. Falso se não há lugar guardado ali. */
+export async function voltarAoLugar(href: string): Promise<boolean> {
+  return (await rodar(voltar(href))).includes('1');
 }
 
 /** O modo estudo depende do módulo compilado com `rodarNasPaginas` e da tradução no aparelho. */
