@@ -1,8 +1,11 @@
 import { requireOptionalNativeModule } from 'expo';
 import { Platform } from 'react-native';
 
+/** A dobra no meio da janela; `-meio` com o aparelho meio dobrado. */
+export type Dobra = 'nenhuma' | 'vertical' | 'vertical-meio' | 'horizontal' | 'horizontal-meio';
+
 type JanelaNativa = {
-  dobraVertical(): boolean;
+  dobra(): Dobra;
   addListener(evento: 'onDobra', ouvinte: () => void): { remove(): void };
 };
 
@@ -10,10 +13,10 @@ type JanelaNativa = {
 const nativo =
   Platform.OS === 'android' ? requireOptionalNativeModule<JanelaNativa>('JanelaNativa') : null;
 
-/** Há uma dobra vertical no meio da janela? */
-export const temDobraVertical = (): boolean => nativo?.dobraVertical() ?? false;
+/** A dobra que o sistema informa agora. */
+export const dobraDaJanela = (): Dobra => nativo?.dobra() ?? 'nenhuma';
 
-/** Avisa quando a dobra aparece ou some (abrir, fechar, girar). Devolve a função que para. */
+/** Avisa quando a dobra muda (abrir, fechar, girar, meio dobrar). Devolve a função que para. */
 export function ouvirDobra(aoMudar: () => void): () => void {
   const assinatura = nativo?.addListener('onDobra', aoMudar);
   return () => assinatura?.remove();

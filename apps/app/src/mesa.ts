@@ -169,6 +169,8 @@ export type Composicao = {
   fechaAoTrocar: boolean;
   /** Quanto o livro anda ao ser trocado. */
   percurso: number;
+  /** Quanto ele desce no caminho, quando as vizinhas estão abaixo dele. */
+  descida: number;
   /** Quanto a luminária se desloca do lugar dela na prancha do celular. */
   luminaria: { dx: number; dy: number };
   luz: {
@@ -207,13 +209,18 @@ const pousar = (
 });
 
 /**
- * As quatro mesas. `prancha` é a do celular (mockup B v2, 390 × 836). `compacta` é a do passaporte
+ * As cinco mesas. `prancha` é a do celular (mockup B v2, 390 × 836). `compacta` é a do passaporte
  * fechado e da meia tela (RN-DV.13, RN-DV.16). `dobra` é a do aparelho aberto, com a lombada do
  * livro na dobradiça e os objetos numa fileira embaixo, dois em cada metade (RN-DV.12); as duas
  * vêm de mockups/ideacao/fold8-passaporte.html. `dobraAlta` é a mesma mesa na tela quase quadrada
  * do Fold 8 Ultra (RN-DV.17), de mockups/ideacao/fold8-ultra.html: as vizinhas ficam na borda.
+ * `concha` é a do Flip (RN-DV.19), de mockups/ideacao/flip8.html: o livro na metade de baixo, os
+ * objetos na de cima. A dobra fica no meio exato da altura dela.
  */
-export const COMPOSICOES: Record<'prancha' | 'compacta' | 'dobra' | 'dobraAlta', Composicao> = {
+export const COMPOSICOES: Record<
+  'prancha' | 'compacta' | 'dobra' | 'dobraAlta' | 'concha',
+  Composicao
+> = {
   prancha: {
     largura: 390,
     altura: 836,
@@ -234,6 +241,7 @@ export const COMPOSICOES: Record<'prancha' | 'compacta' | 'dobra' | 'dobraAlta',
     fileira: false,
     fechaAoTrocar: false,
     percurso: 220,
+    descida: 0,
     luminaria: { dx: 0, dy: 0 },
     luz: {
       folga: 400,
@@ -259,6 +267,7 @@ export const COMPOSICOES: Record<'prancha' | 'compacta' | 'dobra' | 'dobraAlta',
     fileira: true,
     fechaAoTrocar: false,
     percurso: 270,
+    descida: 0,
     luminaria: { dx: 106, dy: -24 },
     luz: {
       folga: 200,
@@ -284,6 +293,7 @@ export const COMPOSICOES: Record<'prancha' | 'compacta' | 'dobra' | 'dobraAlta',
     fileira: false,
     fechaAoTrocar: true,
     percurso: 402,
+    descida: 0,
     luminaria: { dx: 646, dy: -24 },
     luz: {
       folga: 160,
@@ -309,6 +319,7 @@ export const COMPOSICOES: Record<'prancha' | 'compacta' | 'dobra' | 'dobraAlta',
     fileira: false,
     fechaAoTrocar: true,
     percurso: 415,
+    descida: 0,
     luminaria: { dx: 486, dy: -24 },
     luz: {
       folga: 160,
@@ -317,7 +328,80 @@ export const COMPOSICOES: Record<'prancha' | 'compacta' | 'dobra' | 'dobraAlta',
       poca: { x: 52, y: 90, w: 760, h: 640 },
     },
   },
+  concha: {
+    largura: 360,
+    altura: 840,
+    cabeca: { left: 16, top: 32 },
+    ajustes: pousar(PLACA, 0.75, 16, 68, '-2deg', { left: 4, top: 56 }),
+    livro: pousar(LIVRO, 328 / LIVRO.largura, 16, 474, '-1deg', { left: 16, top: 222 }),
+    anterior: pousar(CAPA, 0.93, 46, 728, '-4deg'),
+    proximo: pousar(CAPA, 0.93, 204, 734, '3deg'),
+    fitas: 446,
+    jardim: pousar({ largura: 100, altura: 100 }, 1, 34, 160, '0deg', { left: 22, top: 104 }),
+    desempenho: pousar({ largura: 90, altura: 108 }, 1, 220, 150, '2deg', { left: 0, top: 112 }),
+    biblioteca: pousar(LOMBADAS_JUSTAS, 0.75, 42, 294, '-1.5deg', { left: -4, top: 87 }),
+    bandeja: pousar(BANDEJA, 0.72, 208, 304, '2deg', { left: 18, top: 81 }),
+    bandejaVazia: pousar(BANDEJA, 1.6, 55, 500, '-2deg', { left: 12, bottom: -12 }),
+    fileira: true,
+    fechaAoTrocar: true,
+    percurso: 79,
+    descida: 212,
+    luminaria: { dx: -10, dy: -22 },
+    luz: {
+      folga: 200,
+      penumbra: { cx: 180, cy: 520, rx: 290, ry: 480 },
+      feixe: { x: -40, y: -10, w: 400, h: 640 },
+      poca: { x: -40, y: 380, w: 440, h: 400 },
+    },
+  },
 };
+
+/** A maior sobra de altura que a mesa do Flip espalha entre as fileiras. */
+const SOBRA_DA_CONCHA = 90;
+
+/**
+ * A mesa do Flip na altura desta janela (RN-DV.24): o que passa do desenho de referência vira
+ * espaço entre as fileiras, mais embaixo que em cima, e a dobra continua no meio. `topo` é a
+ * altura da barra de status: a data desce o que for preciso para não ficar atrás dela.
+ */
+export function composicaoDaConcha(
+  janela: { largura: number; altura: number },
+  topo: number
+): Composicao {
+  const c = COMPOSICOES.concha;
+  const escala = janela.largura / c.largura;
+  const sobra = Math.min(SOBRA_DA_CONCHA, Math.max(0, janela.altura / escala - c.altura));
+  const descer = (lugar: Lugar, parte: number): Lugar => ({
+    ...lugar,
+    top: lugar.top + sobra * parte,
+  });
+  return {
+    ...c,
+    altura: c.altura + sobra,
+    cabeca: { ...c.cabeca, top: Math.max(c.cabeca.top, topo / escala + 3) },
+    jardim: descer(c.jardim, 0.3),
+    desempenho: descer(c.desempenho, 0.3),
+    biblioteca: descer(c.biblioteca, 0.5),
+    bandeja: descer(c.bandeja, 0.5),
+    fitas: c.fitas + sobra * 1.3,
+    livro: descer(c.livro, 1.4),
+    bandejaVazia: descer(c.bandejaVazia, 1),
+    anterior: descer(c.anterior, 1.8),
+    proximo: descer(c.proximo, 1.8),
+    descida: c.descida + sobra * 0.4,
+  };
+}
+
+/**
+ * A mesa do Flip se encaixa na tela inteira, e não entre as áreas seguras: assim a dobra da
+ * composição cai na do aparelho. As capas vizinhas passam de propósito da borda de baixo.
+ */
+export function encaixarNaDobra(
+  tela: { largura: number; altura: number },
+  composicao: { largura: number; altura: number }
+): { escala: number; x: number; y: number } {
+  return encaixarComposicao(tela, { topo: 0, baixo: 0 }, composicao);
+}
 
 export function encaixarComposicao(
   tela: { largura: number; altura: number },

@@ -9,6 +9,7 @@ import Animated, {
 } from 'react-native-reanimated';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { StyleSheet, useUnistyles } from 'react-native-unistyles';
+import { FAIXA_DA_DOBRA } from '../janela';
 import { useMesaViva } from '../mesaViva';
 import type { Tela } from '../navegacao';
 import { ALVO_MINIMO } from '../tema/geometria';
@@ -32,7 +33,8 @@ type Props = {
   fechavel?: boolean;
   /**
    * Com o aparelho aberto, a folha entra só pela metade direita, e a mesa continua viva na esquerda
-   * (RN-DV.13). É a mesma tela nos dois jeitos: fechar ou abrir o aparelho não perde nada dela.
+   * (RN-DV.13); no Flip, sobe pela metade de baixo, e os objetos ficam à vista em cima (RN-DV.20).
+   * É a mesma tela nos dois jeitos: fechar ou abrir o aparelho não perde nada dela.
    */
   meiaTela?: boolean;
 };
@@ -55,22 +57,26 @@ export function BwFolha({
   meiaTela,
 }: Props) {
   const { theme } = useUnistyles();
-  const { metades, largura } = useMetades();
-  const meia = Boolean(meiaTela) && metades;
+  const { metades, concha, largura, altura } = useMetades();
+  const aoLado = Boolean(meiaTela) && metades;
+  const embaixo = Boolean(meiaTela) && concha;
+  const meia = aoLado || embaixo;
   const pousar = usePousarNaMesa(theme.sup[superficie].fundo, meia ? semArte : undefined);
   const { acesa } = useMesaViva();
   const { chegou } = useTransicaoDaMesa();
   const { top, bottom } = useSafeAreaInsets();
 
-  // A folha entra pela direita só ao chegar com o aparelho aberto, nunca ao abri-lo depois.
+  // A folha entra pela borda só ao chegar com o aparelho aberto, nunca ao abri-lo depois.
   const reduzir = useReducedMotion();
-  const entrada = useSharedValue(meia && !reduzir ? largura / 2 : 0);
+  const entrada = useSharedValue(!meia || reduzir ? 0 : embaixo ? altura / 2 : largura / 2);
   useEffect(() => {
     entrada.value = withTiming(0, ENTRAR);
   }, [entrada]);
-  const entrando = useAnimatedStyle(() => ({ transform: [{ translateX: entrada.value }] }));
-  // Em meia tela a folha fica solta sobre o feltro, longe das bordas e da dobra.
-  const margem = meia && {
+  const entrando = useAnimatedStyle(() => ({
+    transform: [embaixo ? { translateY: entrada.value } : { translateX: entrada.value }],
+  }));
+  // Ao lado da mesa a folha fica solta sobre o feltro, longe das bordas e da dobra.
+  const margem = aoLado && {
     marginTop: top + theme.esp[3],
     marginBottom: bottom + theme.esp[4],
     marginHorizontal: theme.esp[5],
@@ -80,18 +86,23 @@ export function BwFolha({
     <View onLayout={chegou} style={estilos.feltro}>
       {meia && <BwFeltro acesa={acesa} />}
       {meia && (
-        <View style={{ width: largura / 2 }}>
+        <View style={embaixo ? estilos.mesaInteira : { width: largura / 2 }}>
           <BwMesa aoLado={{ fechar: pousar }} />
         </View>
       )}
       <Animated.View
         key="folha"
-        style={[estilos.folha(superficie), margem || { paddingTop: top }, entrando]}
+        style={[
+          estilos.folha(superficie),
+          margem || (embaixo ? estilos.metadeDeBaixo : { paddingTop: top }),
+          entrando,
+        ]}
       >
         <ScrollView
           contentContainerStyle={[
             estilos.miolo,
-            { paddingBottom: meia || navegacao ? 27 : bottom },
+            embaixo && estilos.mioloEmbaixo,
+            { paddingBottom: embaixo ? bottom + 27 : meia || navegacao ? 27 : bottom },
           ]}
         >
           <Text style={estilos.kicker(superficie)}>{kicker}</Text>
@@ -126,6 +137,16 @@ const estilos = StyleSheet.create((theme) => ({
     flexDirection: 'row',
     backgroundColor: theme.sup.mesa.fundo,
   },
+  mesaInteira: { position: 'absolute', left: 0, right: 0, top: 0, bottom: 0 },
+  // Do pé da faixa livre da dobra (FAIXA_DA_DOBRA) até a borda de baixo.
+  metadeDeBaixo: {
+    position: 'absolute',
+    left: 0,
+    right: 0,
+    top: '50%',
+    bottom: 0,
+    marginTop: FAIXA_DA_DOBRA / 2,
+  },
   folha: (superficie: NomeSuperficie) => ({
     flex: 1,
     backgroundColor: theme.sup[superficie].fundo,
@@ -137,6 +158,7 @@ const estilos = StyleSheet.create((theme) => ({
     paddingTop: theme.esp[6],
     gap: theme.esp[3],
   },
+  mioloEmbaixo: { paddingHorizontal: theme.esp[6], paddingTop: theme.esp[5] },
   fechar: {
     position: 'absolute',
     right: theme.esp[4],

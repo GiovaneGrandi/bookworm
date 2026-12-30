@@ -17,21 +17,22 @@ import kotlinx.coroutines.cancel
 import kotlinx.coroutines.launch
 
 /**
- * Diz ao JS se há uma dobra vertical no meio da janela (RN-DV.15). A medida da janela não basta:
- * aberto, o dobrável alto é quase quadrado, como a janela de um tablet dividido ao meio.
+ * Diz ao JS se há uma dobra no meio da janela, em que sentido, e se o aparelho está meio dobrado
+ * (RN-DV.15, RN-DV.21). A medida da janela não basta: aberto, o dobrável alto é quase quadrado,
+ * como a janela de um tablet dividido ao meio, e o Flip tem a forma de um celular comum.
  */
 class JanelaNativaModule : Module() {
   private val escopo = CoroutineScope(SupervisorJob() + Dispatchers.Main)
   private var escuta: Job? = null
   private var escutada = WeakReference<Activity>(null)
 
-  @Volatile private var dobraVertical = false
+  @Volatile private var dobra = NENHUMA
 
   override fun definition() = ModuleDefinition {
     Name("JanelaNativa")
     Events("onDobra")
 
-    Function("dobraVertical") { dobraVertical }
+    Function("dobra") { dobra }
 
     OnCreate { escutar() }
     OnActivityEntersForeground { escutar() }
@@ -47,26 +48,33 @@ class JanelaNativaModule : Module() {
       escutada = WeakReference(atividade)
       escuta = escopo.launch {
         WindowInfoTracker.getOrCreate(atividade).windowLayoutInfo(atividade).collect { info ->
-          val agora = temDobraVerticalNoMeio(atividade, info)
-          if (agora != dobraVertical) {
-            dobraVertical = agora
-            sendEvent("onDobra", mapOf("vertical" to agora))
+          val agora = dobraNoMeio(atividade, info)
+          if (agora != dobra) {
+            dobra = agora
+            sendEvent("onDobra", mapOf("dobra" to agora))
           }
         }
       }
     }
   }
 
-  private fun temDobraVerticalNoMeio(atividade: Activity, info: WindowLayoutInfo): Boolean {
+  private fun dobraNoMeio(atividade: Activity, info: WindowLayoutInfo): String {
     val janela = WindowMetricsCalculator.getOrCreate().computeCurrentWindowMetrics(atividade).bounds
-    return info.displayFeatures.filterIsInstance<FoldingFeature>().any { dobra ->
-      dobra.orientation == FoldingFeature.Orientation.VERTICAL &&
-        abs(dobra.bounds.exactCenterX() - janela.width() / 2f) <= janela.width() * FOLGA_DO_MEIO
+    for (dobra in info.displayFeatures.filterIsInstance<FoldingFeature>()) {
+      val vertical = dobra.orientation == FoldingFeature.Orientation.VERTICAL
+      val centro = if (vertical) dobra.bounds.exactCenterX() else dobra.bounds.exactCenterY()
+      val medida = if (vertical) janela.width() else janela.height()
+      if (abs(centro - medida / 2f) > medida * FOLGA_DO_MEIO) continue
+      val sentido = if (vertical) "vertical" else "horizontal"
+      return if (dobra.state == FoldingFeature.State.HALF_OPENED) "$sentido-meio" else sentido
     }
+    return NENHUMA
   }
 
   companion object {
-    /** Quanto a dobra pode fugir do meio da janela, sobre a largura dela. */
+    const val NENHUMA = "nenhuma"
+
+    /** Quanto a dobra pode fugir do meio da janela, sobre a medida dela nesse sentido. */
     const val FOLGA_DO_MEIO = 0.05f
   }
 }

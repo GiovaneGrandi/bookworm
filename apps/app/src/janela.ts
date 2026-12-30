@@ -9,6 +9,10 @@ export type Janela = {
   altura: number;
   /** O sistema informa uma dobra vertical no meio desta janela. */
   dobraVertical?: boolean;
+  /** O sistema informa uma dobra horizontal no meio desta janela (o Flip). */
+  dobraHorizontal?: boolean;
+  /** O aparelho está meio dobrado. */
+  meioDobrada?: boolean;
 };
 export type Lado = 'esquerda' | 'direita';
 
@@ -35,6 +39,20 @@ export function duasMetades({ largura, altura, dobraVertical }: Janela): boolean
 
 const emPe = ({ largura, altura }: Janela) => altura >= largura;
 
+/** Mais larga que isto, a janela com a dobra deitada é um Fold girado, e não um Flip (a validar). */
+const LARGURA_DA_CONCHA = 600;
+
+/**
+ * O dobrável que fecha como concha (Galaxy Z Flip, Razr), aberto ou meio dobrado: a dobra deitada
+ * no meio de uma janela em pé e estreita. As metades são em cima e embaixo (RN-DV.19).
+ */
+export const ehConcha = (janela: Janela): boolean =>
+  janela.dobraHorizontal === true && emPe(janela) && janela.largura < LARGURA_DA_CONCHA;
+
+/** Meio dobrado, o texto fica na metade em pé e os botões na deitada (RN-DV.21). */
+export const leitorDividido = (janela: Janela): boolean =>
+  ehConcha(janela) && janela.meioDobrada === true;
+
 /** A estante do Ultra: as duas metades em pé, com as tábuas quase até as bordas (RN-DV.18). */
 export const estanteAlta = (janela: Janela): boolean => duasMetades(janela) && emPe(janela);
 
@@ -46,9 +64,12 @@ const PROPORCAO_COMPACTA = 0.6;
 
 /**
  * Qual mesa desenhar: com o livro na dobra (aberto; a alta é a do Ultra em pé), a compacta (o 10:16 do passaporte fechado, a
- * meia tela e o aparelho aberto em pé) ou a do celular.
+ * meia tela e o aparelho aberto em pé), a do Flip (concha) ou a do celular.
  */
-export function composicaoDaJanela(janela: Janela): 'dobra' | 'dobraAlta' | 'compacta' | 'prancha' {
+export function composicaoDaJanela(
+  janela: Janela
+): 'dobra' | 'dobraAlta' | 'compacta' | 'concha' | 'prancha' {
+  if (ehConcha(janela)) return 'concha';
   if (duasMetades(janela)) return emPe(janela) ? 'dobraAlta' : 'dobra';
   return janela.largura / janela.altura >= PROPORCAO_COMPACTA ? 'compacta' : 'prancha';
 }

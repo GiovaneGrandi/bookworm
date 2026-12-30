@@ -5,6 +5,7 @@ import type {
   NomeDeCorDeCapa,
   OrdemDaEstante,
 } from '@bookworm/core';
+import { FAIXA_DA_DOBRA } from './janela';
 import { arte } from './tema/arte';
 
 // Os textos e a cor das capas da estante (v2, tela 6). A capa é desenho de objeto: não há
@@ -171,4 +172,30 @@ export function outrasCapas(o: CapasDaObra): { para: EscolhaDeCapa; rotulo: stri
 /** A cor só aparece na capa desenhada pelo app: com uma imagem à mostra, não há o que pintar. */
 export function podeMudarACor(o: CapasDaObra): boolean {
   return capaParaMostrar(o) === null;
+}
+
+/**
+ * No Flip, nenhuma capa cruza a dobra com a estante em repouso (RN-DV.22): a primeira fileira que
+ * cairia nela desce até ficar abaixo. `dobra` é a altura dela a partir do alto das prateleiras.
+ */
+export function respiroDaDobra({
+  fileiras,
+  altura,
+  vao,
+  dobra,
+}: {
+  fileiras: number;
+  altura: number;
+  vao: number;
+  dobra: number;
+}): { fileira: number; respiro: number } | null {
+  if (altura <= 0) return null;
+  for (let fileira = 0; fileira < fileiras; fileira++) {
+    const alto = fileira * (altura + vao);
+    const abaixo = dobra + FAIXA_DA_DOBRA / 2;
+    if (alto < abaixo && alto + altura > dobra - FAIXA_DA_DOBRA / 2) {
+      return { fileira, respiro: abaixo - alto };
+    }
+  }
+  return null;
 }

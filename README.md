@@ -75,7 +75,7 @@ Os aparelhos virtuais não vão para o git: crie cada um no Device Manager com o
 avdmanager create avd -n BookWorm_Fold43_API36 -k "system-images;android-36;google_apis_playstore;x86_64" -d foldable_4_3
 ```
 
-Troque o nome e o `-d` por `foldable_1_1`, `"6.7in Foldable"` ou `resizable`. Dobrar e abrir: botões da barra lateral do emulador. No Flip, dobrar só apaga a tela, porque o emulador não simula a telinha externa. No Redimensionável, a troca de formato é pelo botão de modo de exibição.
+Troque o nome e o `-d` por `foldable_1_1`, `"6.7in Foldable"` ou `resizable`. Dobrar e abrir: botões da barra lateral do emulador. No Flip, use o `dobraveis/postura-do-flip.bat`: dois cliques trocam entre aberto e meio dobrado. Os botões do emulador não servem nele, porque o Android 16 informa a dobra errada nesse aparelho virtual; o atalho do Flip já o abre corrigido. A telinha externa não é simulada. No Redimensionável, a troca de formato é pelo botão de modo de exibição.
 
 ### Testes e qualidade
 

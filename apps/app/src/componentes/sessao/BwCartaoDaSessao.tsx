@@ -4,6 +4,7 @@ import { Keyboard, Pressable, ScrollView, Text, TextInput, View } from 'react-na
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { StyleSheet, useUnistyles } from 'react-native-unistyles';
 import { horaCurta } from '../../formatar';
+import { FAIXA_DA_DOBRA } from '../../janela';
 import { minutosLidos, trechoLido } from '../../sessao';
 import { ALVO_MINIMO, giro } from '../../tema/geometria';
 import { tipo } from '../../tema/tipografia';
@@ -19,6 +20,7 @@ const ESPACO_DO_PE = 12;
  * O cartão ao encerrar (RN-03.33): como foi a leitura, em cinco carimbos de palavra, e um campo
  * a lápis. Os dois são opcionais, e Pular nunca custa nada (RN-03.33c). Com o aparelho aberto são
  * duas folhas da altura da tela: os números da sessão à esquerda e a pergunta à direita (RN-DV.14).
+ * No Flip, os números ficam em cima da dobra e a pergunta embaixo (RN-DV.22).
  */
 export function BwCartaoDaSessao({
   cartao,
@@ -33,7 +35,7 @@ export function BwCartaoDaSessao({
   onResponder: (resposta: { humor: Humor | null; texto: string } | null) => void;
 }) {
   const { theme } = useUnistyles();
-  const { metades } = useMetades();
+  const { concha, meiaTela, altura } = useMetades();
   const { bottom } = useSafeAreaInsets();
   const teclado = useAlturaDoTeclado();
   const [humor, setHumor] = useState<Humor | null>(null);
@@ -99,7 +101,7 @@ export function BwCartaoDaSessao({
         placeholder="o que ficou desta leitura…"
         placeholderTextColor={theme.sup.papel.tintaFraca}
         accessibilityLabel="Comentário da sessão, opcional"
-        style={[estilos.campo, metades && estilos.campoAlto]}
+        style={[estilos.campo, meiaTela && estilos.campoAlto]}
       />
       <View style={estilos.acoes}>
         <BwBotao rotulo="Pular" onPress={() => responder(null)} />
@@ -113,19 +115,37 @@ export function BwCartaoDaSessao({
     </>
   );
 
-  if (metades) {
+  if (meiaTela) {
     // O teclado encolhe as folhas, e a da pergunta rola: os botões nunca ficam atrás dele.
     const pe = teclado > 0 ? teclado + bottom : bottom;
     return (
       <View
-        style={[estilos.veu, estilos.mesa, { paddingTop: topo, paddingBottom: pe + ESPACO_DO_PE }]}
+        style={[
+          estilos.veu,
+          estilos.mesa,
+          concha && estilos.empilhadas,
+          { paddingTop: topo, paddingBottom: pe + ESPACO_DO_PE },
+        ]}
       >
-        <ScrollView style={estilos.folha} contentContainerStyle={estilos.miolo}>
+        {/* No Flip, a folha de cima termina antes da dobra; com o teclado aberto ela sai, para a
+            pergunta caber no que sobra da tela. */}
+        <ScrollView
+          style={[
+            estilos.folha,
+            concha && estilos.deCima(altura / 2 - topo - FAIXA_DA_DOBRA / 2),
+            concha && teclado > 0 && estilos.guardada,
+          ]}
+          contentContainerStyle={[estilos.miolo, concha && estilos.mioloJunto]}
+        >
           <Text style={estilos.kicker}>Sessão encerrada · {hora}</Text>
           <Text style={estilos.livro} numberOfLines={3}>
             {titulo.replace(/\s+/g, ' ').trim()}
           </Text>
-          <Text style={estilos.tempo} numberOfLines={1} adjustsFontSizeToFit>
+          <Text
+            style={[estilos.tempo, concha && estilos.tempoJunto]}
+            numberOfLines={1}
+            adjustsFontSizeToFit
+          >
             {minutosLidos(cartao.sessao.tempoAtivoMs)}
           </Text>
           {linhas.map((l) => (
@@ -137,7 +157,7 @@ export function BwCartaoDaSessao({
         </ScrollView>
         <ScrollView
           style={estilos.folha}
-          contentContainerStyle={estilos.miolo}
+          contentContainerStyle={[estilos.miolo, concha && estilos.mioloJunto]}
           keyboardShouldPersistTaps="handled"
         >
           {pergunta}
@@ -192,6 +212,11 @@ const estilos = StyleSheet.create((theme) => ({
     paddingHorizontal: theme.esp[4],
     backgroundColor: theme.sup.mesa.fundo,
   },
+  empilhadas: { flexDirection: 'column', gap: FAIXA_DA_DOBRA },
+  deCima: (altura: number) => ({ flex: 0, flexGrow: 0, flexBasis: 'auto', height: altura }),
+  guardada: { display: 'none' },
+  mioloJunto: { gap: theme.esp[3], padding: theme.esp[5] },
+  tempoJunto: { marginVertical: theme.esp[3] },
   folha: {
     flex: 1,
     backgroundColor: theme.sup.papel.fundo,

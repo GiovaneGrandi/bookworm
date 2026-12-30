@@ -27,6 +27,7 @@ import { useFicha, useFichaDoArquivo } from '../../src/dados/ficha';
 import { marcarAberta, useObra } from '../../src/dados/obras';
 import type { Obra } from '../../src/dados/schema';
 import { type AbaDaFicha, botaoDeLer } from '../../src/ficha';
+import { FAIXA_DA_DOBRA } from '../../src/janela';
 import { textosDoLivro } from '../../src/mesa';
 import { ALVO_MINIMO } from '../../src/tema/geometria';
 import type { NomeSuperficie } from '../../src/tema/superficies';
@@ -36,7 +37,7 @@ import { tipo } from '../../src/tema/tipografia';
 const AVISO_MS = 7000;
 const MEIA_VIRADA_MS = 150;
 
-/** Com o aparelho aberto, duas abas em cada folha: o livro à esquerda, o que se leu à direita. */
+/** Com o aparelho aberto, duas abas em cada folha: o livro à esquerda (no Flip, em cima), o que se leu na outra. */
 const ABAS_DAS_METADES = [
   ['ficha', 'impressoes'],
   ['leituras', 'grifos'],
@@ -61,7 +62,7 @@ function FichaDaObra({ obra }: { obra: Obra }) {
   const { top, bottom } = useSafeAreaInsets();
   const [ficha, mudar] = useFicha(obra.id);
   const arquivo = useFichaDoArquivo(obra);
-  const { metades } = useMetades();
+  const { concha, meiaTela, altura } = useMetades();
   // A última aba tocada; aberta em duas folhas, a outra folha guarda a dela.
   const [aba, setAba] = useState<AbaDaFicha>('ficha');
   const [naEsquerda, setNaEsquerda] = useState<AbaDaFicha>('ficha');
@@ -69,6 +70,7 @@ function FichaDaObra({ obra }: { obra: Obra }) {
   const [verso, setVerso] = useState(false);
   const [aviso, setAviso] = useState<Aviso | null>(null);
   const teclado = useAlturaDoTeclado();
+  const [alturaDoTopo, setAlturaDoTopo] = useState(0);
   const { pagina } = textosDoLivro(obra, obra.totalCaracteres);
 
   useEffect(() => {
@@ -109,7 +111,7 @@ function FichaDaObra({ obra }: { obra: Obra }) {
     setVerso(false);
   }
 
-  const folhas = metades
+  const folhas = meiaTela
     ? [
         { aba: naEsquerda, abas: ABAS_DAS_METADES[0] },
         { aba: naDireita, abas: ABAS_DAS_METADES[1] },
@@ -188,8 +190,12 @@ function FichaDaObra({ obra }: { obra: Obra }) {
   }
 
   return (
-    <View style={[estilos.mesa, teclado > 0 && { paddingBottom: teclado + bottom }]}>
-      <View style={[estilos.topo, { paddingTop: top }]}>
+    // No Flip, o que se escreve fica na folha de cima, e o teclado cobre só a de baixo.
+    <View style={[estilos.mesa, teclado > 0 && !concha && { paddingBottom: teclado + bottom }]}>
+      <View
+        style={[estilos.topo, { paddingTop: top }]}
+        onLayout={(e) => setAlturaDoTopo(e.nativeEvent.layout.height)}
+      >
         <Pressable
           onPress={() => router.back()}
           accessibilityRole="button"
@@ -202,11 +208,20 @@ function FichaDaObra({ obra }: { obra: Obra }) {
         <Text style={estilos.segredo}>só você lê isto</Text>
       </View>
 
-      <View style={estilos.folhas}>
+      <View style={[estilos.folhas, concha && estilos.empilhadas]}>
         {folhas.map((f, i) => (
-          // biome-ignore lint/suspicious/noArrayIndexKey: a folha é o lugar, esquerda ou direita
-          <View key={i} style={estilos.vao}>
+          <View
+            // biome-ignore lint/suspicious/noArrayIndexKey: a folha é o lugar, a primeira ou a segunda
+            key={i}
+            style={[
+              estilos.vao,
+              concha && i === 0 && estilos.deCima(altura / 2 - alturaDoTopo - FAIXA_DA_DOBRA / 2),
+            ]}
+          >
             {folha(f.aba, f.abas)}
+            {concha && i === 0 && teclado === 0 && (
+              <View style={[estilos.pe, estilos.peDeCima]}>{botaoDeContinuar}</View>
+            )}
           </View>
         ))}
       </View>
@@ -231,11 +246,11 @@ function FichaDaObra({ obra }: { obra: Obra }) {
         </Animated.View>
       )}
 
-      {teclado === 0 && (
+      {teclado === 0 && !concha && (
         <View
-          style={[estilos.pe, { paddingBottom: metades ? theme.esp[4] : bottom + theme.esp[4] }]}
+          style={[estilos.pe, { paddingBottom: meiaTela ? theme.esp[4] : bottom + theme.esp[4] }]}
         >
-          {metades ? (
+          {meiaTela ? (
             <View style={estilos.peDaEsquerda}>{botaoDeContinuar}</View>
           ) : (
             botaoDeContinuar
@@ -243,7 +258,7 @@ function FichaDaObra({ obra }: { obra: Obra }) {
         </View>
       )}
       {/* RN-DV.14: aberta, a ficha do livro leva a barra de navegação no rodapé. */}
-      {metades && teclado === 0 && (
+      {meiaTela && teclado === 0 && (
         <BwBarraDeNavegacao atual="info" onMesa={() => router.dismissAll()} />
       )}
     </View>
@@ -270,6 +285,10 @@ const estilos = StyleSheet.create((theme) => ({
   segredo: { ...tipo.marginalia, color: theme.sup.mesa.tinta },
   folhas: { flex: 1, flexDirection: 'row' },
   vao: { flex: 1 },
+  // No Flip, uma folha em cima da dobra e outra embaixo, com o botão de ler na de cima (RN-DV.22).
+  empilhadas: { flexDirection: 'column', gap: FAIXA_DA_DOBRA },
+  deCima: (altura: number) => ({ flex: 0, flexGrow: 0, flexBasis: 'auto', height: altura }),
+  peDeCima: { paddingTop: theme.esp[3], paddingBottom: theme.esp[3] },
   // O botão cabe na metade esquerda, sem atravessar a dobra.
   peDaEsquerda: { width: '50%', paddingRight: theme.esp[8] },
   trilho: { paddingHorizontal: theme.esp[5], paddingBottom: theme.esp[7] },

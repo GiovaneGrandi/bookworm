@@ -96,7 +96,9 @@ export default function Gaveta() {
   const [segurada, setSegurada] = useState<Segurada | null>(null);
   const estiloDaParede = useParedeDaCamera('estante');
   const janela = useMetades();
-  const { metades } = janela;
+  const { metades, concha } = janela;
+  // Onde as prateleiras começam na tela, para nenhuma capa cair na dobra do Flip (RN-DV.22).
+  const [altoDoVao, setAltoDoVao] = useState<number | null>(null);
   const alta = estanteAlta(janela);
 
   // Aberta pela mesa, a estante é a parede da esquerda e volta com a câmera girando de volta.
@@ -312,13 +314,14 @@ export default function Gaveta() {
         )}
       </View>
 
-      <View style={estilos.vao}>
+      <View style={estilos.vao} onLayout={({ nativeEvent: { layout } }) => setAltoDoVao(layout.y)}>
         <ScrollView
           accessibilityLabel="Prateleiras da estante"
           contentContainerStyle={[
             estilos.trilho,
             metades && estilos.trilhoAberto,
             alta && estilos.trilhoAlto,
+            concha && estilos.trilhoDaConcha,
           ]}
         >
           {vazia ? (
@@ -334,6 +337,11 @@ export default function Gaveta() {
             <>
               <BwPrateleiras
                 obras={naEstante}
+                dobra={
+                  concha && altoDoVao !== null
+                    ? janela.altura / 2 - altoDoVao - theme.esp[4]
+                    : undefined
+                }
                 capa={(o, queda) => (
                   <BwChegada hora={chegada.current?.get(o.id)} queda={queda}>
                     <BwCapaNaParede obra={o} onAbrir={() => abrir(o)} onSegurar={segurar(o)} />
@@ -496,6 +504,8 @@ const estilos = StyleSheet.create((theme) => ({
   // A margem da jiboia dos dois lados: o vão entre as tábuas cai sobre a dobra.
   trilhoAberto: { paddingLeft: LARGURA_DA_JIBOIA },
   trilhoAlto: { paddingLeft: theme.esp[5], paddingRight: theme.esp[5] },
+  // O recuo do alto entra na conta da dobra (a prop `dobra` das prateleiras).
+  trilhoDaConcha: { paddingTop: theme.esp[4] },
   topo: { ...tipo.etiquetaManuscrita, color: theme.sup.mesa.tinta },
   pe: {
     position: 'absolute',

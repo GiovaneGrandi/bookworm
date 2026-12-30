@@ -27,12 +27,14 @@ const RECUSA = {
 const ROTULO_DE_CHECAR = 'Checar: abrir só para conferir a importação, sem contar como leitura';
 /** O desenho da bandeja no convite do aparelho aberto, sobre o tamanho dele na mesa. */
 const BANDEJA_NO_CONVITE = 1.7;
+/** No Flip, a folha é metade da tela de um celular. */
+const BANDEJA_NO_FLIP = 1.1;
 
 /** A bandeja de entrada: pôr na mesa um arquivo da leitora, EPUB ou PDF (RN-02.1a, Q5). */
 export default function Bandeja() {
   const router = useRouter();
   const { escolher } = useLocalSearchParams<{ escolher?: string }>();
-  const { metades } = useMetades();
+  const { concha, meiaTela } = useMetades();
   const [carregando, setCarregando] = useState<string | null>(null);
   const [resultado, setResultado] = useState<Resultado | null>(null);
   const [falha, setFalha] = useState<string | null>(null);
@@ -87,20 +89,20 @@ export default function Bandeja() {
   }
 
   return (
-    <BwFolha {...cabecaDaBandeja(resultado, metades)} navegacao="importar" meiaTela>
+    <BwFolha {...cabecaDaBandeja(resultado, meiaTela)} navegacao="importar" meiaTela>
       {/* Com o aparelho aberto, o convite dá lugar ao que chegou (RN-DV.13). */}
-      {!(metades && resultado) && (
-        <View style={metades ? estilos.convite : estilos.soltar}>
-          {metades && (
+      {!(meiaTela && resultado) && (
+        <View style={meiaTela ? estilos.convite : estilos.soltar}>
+          {meiaTela && (
             <View
-              style={estilos.bandeja}
+              style={[estilos.bandeja, concha && estilos.bandejaNoFlip]}
               accessibilityElementsHidden
               importantForAccessibility="no-hide-descendants"
             >
-              <BwBandejaDeArame escala={BANDEJA_NO_CONVITE} />
+              <BwBandejaDeArame escala={concha ? BANDEJA_NO_FLIP : BANDEJA_NO_CONVITE} />
             </View>
           )}
-          <Text style={[estilos.micro, metades && estilos.microNoConvite]}>
+          <Text style={[estilos.micro, meiaTela && estilos.microNoConvite]}>
             Um arquivo seu, EPUB ou PDF, sem DRM.
           </Text>
           <BwBotao
@@ -120,7 +122,7 @@ export default function Bandeja() {
           Importação de {cancelada} cancelada. O arquivo saiu do app.
         </Text>
       )}
-      {resultado?.tipo === 'importada' && metades && (
+      {resultado?.tipo === 'importada' && meiaTela && (
         <Chegada
           resultado={resultado}
           autor={chegada?.autor ?? null}
@@ -129,9 +131,9 @@ export default function Bandeja() {
           onAdicionar={adicionarABiblioteca}
         />
       )}
-      {resultado && !(resultado.tipo === 'importada' && metades) && (
+      {resultado && !(resultado.tipo === 'importada' && meiaTela) && (
         <Envelope
-          sozinho={metades}
+          sozinho={meiaTela}
           resultado={resultado}
           onAbrir={abrirAgora}
           onChecar={checar}
@@ -424,6 +426,7 @@ const estilos = StyleSheet.create((theme) => ({
   },
   convite: { gap: theme.esp[5] },
   bandeja: { alignItems: 'center', marginTop: theme.esp[8], marginBottom: theme.esp[7] },
+  bandejaNoFlip: { marginTop: theme.esp[5], marginBottom: theme.esp[2] },
   microNoConvite: { textAlign: 'left', color: theme.sup.papel.tinta },
   quem: { ...tipo.corpo, color: theme.sup.papel.tintaFraca },
   decisoes: { gap: theme.esp[3], marginTop: 'auto', paddingTop: theme.esp[5] },

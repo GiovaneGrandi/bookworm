@@ -43,6 +43,7 @@ import {
 import { useBuscaNoLivro } from '../../src/buscaNoLivro';
 import { BwAncora } from '../../src/componentes/BwAncora';
 import { BwBarraDeNavegacao } from '../../src/componentes/BwBarraDeNavegacao';
+import { BwBotoesDaLeitura } from '../../src/componentes/BwBotoesDaLeitura';
 import { BwDobraDaPagina } from '../../src/componentes/BwDobraDaPagina';
 import {
   BwIconeDeAjustes,
@@ -66,6 +67,7 @@ import { BwFaixaDaSessao } from '../../src/componentes/sessao/BwFaixaDaSessao';
 import { BwFichaDeInicio } from '../../src/componentes/sessao/BwFichaDeInicio';
 import { BwRodapeDoChecar } from '../../src/componentes/sessao/BwRodapeDoChecar';
 import { useSessao } from '../../src/componentes/sessao/useSessao';
+import { useAlturaDoTeclado } from '../../src/componentes/useAlturaDoTeclado';
 import { useAparelhoDoLeitor } from '../../src/componentes/useAparelhoDoLeitor';
 import { useBordaDaRolagem } from '../../src/componentes/useBordaDaRolagem';
 import { useMetades } from '../../src/componentes/useMetades';
@@ -82,8 +84,15 @@ import {
 import { tirarDaGaveta, useObra } from '../../src/dados/obras';
 import type { Destaque, Obra } from '../../src/dados/schema';
 import { type AbaDoIndice, hrefsComAncora, locatorDoLugar } from '../../src/indiceDoLivro';
-import { arranjoDoLeitor, COLUNA_DE_UMA_PAGINA, ladoOposto } from '../../src/janela';
+import {
+  arranjoDoLeitor,
+  COLUNA_DE_UMA_PAGINA,
+  FAIXA_DA_DOBRA,
+  ladoOposto,
+  leitorDividido,
+} from '../../src/janela';
 import { abrirAjustes, ondeReabrir, ondeVoltar } from '../../src/leitor';
+import { ALVO_MINIMO } from '../../src/tema/geometria';
 import { corDaCamadaDeBrilho, corDaCamadaDeLuz, tintaDoTrecho } from '../../src/tema/leitura';
 import { tipo } from '../../src/tema/tipografia';
 
@@ -154,7 +163,10 @@ function LeitorDaObra({ obra, checar }: PropsDoLeitor) {
   const { theme } = useUnistyles();
   const { top, bottom } = useSafeAreaInsets();
   const janela = useMetades();
-  const { largura: width, altura: height } = janela;
+  const { largura: width, altura: height, concha } = janela;
+  // RN-DV.21: o Flip meio dobrado, com o texto na metade em pé e os botões na deitada.
+  const dividido = leitorDividido(janela);
+  const teclado = useAlturaDoTeclado();
   const { p, mudarPreferencias, temaAgora, temperaturaAgora } = usePreferenciasDoLeitor();
   const router = useRouter();
   // A sessão de leitura (RN-03.5). O início manual vale como estava ao abrir: mudar a chave na
@@ -254,7 +266,17 @@ function LeitorDaObra({ obra, checar }: PropsDoLeitor) {
   const duasPaginas = arranjo === 'duas_paginas';
   const umaPagina = arranjo === 'uma_pagina';
   const aberto = arranjo !== 'folha';
-  const lugarDoPainel: LugarNoLeitor = !aberto ? 'tela' : umaPagina ? 'baixo' : 'direita';
+  // RN-DV.20: no Flip, o que se abre do menu também fica embaixo, com o texto à vista em cima. Com o
+  // teclado aberto não sobra metade de baixo: a folha vai para a tela toda até ele fechar.
+  const lugarDoPainel: LugarNoLeitor = concha
+    ? teclado > 0
+      ? 'tela'
+      : 'baixo'
+    : !aberto
+      ? 'tela'
+      : umaPagina
+        ? 'baixo'
+        : 'direita';
   const lugarDaPeca: LugarNoLeitor = !aberto ? 'tela' : umaPagina ? 'coluna' : 'direita';
   const lugarDoEstojo: LugarNoLeitor = duasPaginas
     ? ladoOposto(estojo.aberto?.x, width)
@@ -579,7 +601,7 @@ function LeitorDaObra({ obra, checar }: PropsDoLeitor) {
   // camadas por cima da página: reaplicar as preferências e repaginar a cada passo do
   // deslizante era trabalho jogado fora, dezenas de vezes por segundo.
   const texto = assinaturaDoTexto(p, temaAgora, duasPaginas);
-  const paginacao = `${texto}|${width}`;
+  const paginacao = `${texto}|${width}${dividido ? '|dividido' : ''}`;
   const paginacaoAgora = useRef(paginacao);
   paginacaoAgora.current = paginacao;
 
@@ -656,7 +678,7 @@ function LeitorDaObra({ obra, checar }: PropsDoLeitor) {
       tinta: papelDoTutor.tintaFraca,
       sombra: papelDoTutor.sombra.pousado,
     },
-    gatilho: `${locator?.href}|${locator?.locations?.progression}|${texto}|${temaAgora}|${width}`,
+    gatilho: `${locator?.href}|${locator?.locations?.progression}|${texto}|${temaAgora}|${width}|${dividido}`,
   });
   // biome-ignore lint/correctness/useExhaustiveDependencies: `texto` resume de `p`, `temaAgora` e `duasPaginas` só o que o navegador EPUB lê.
   const preferenciasReadium = useMemo(
@@ -768,19 +790,44 @@ function LeitorDaObra({ obra, checar }: PropsDoLeitor) {
 
       {sessao.travado && !controles && !painel && !estojo.aberto && (
         <GestureDetector gesture={trava}>
-          <View style={estilos.camada} collapsable={false} />
+          <View style={[estilos.camada, dividido && estilos.sobreOTexto]} collapsable={false} />
         </GestureDetector>
       )}
 
-      <View style={{ paddingBottom: bottom }}>
-        <BwAncora
-          nivel={p.ancora}
-          tema={temaAgora}
-          fracao={progresso}
-          rotulo={rotuloDaAncora}
-          duasPaginas={duasPaginas}
+      {dividido ? (
+        <BwBotoesDaLeitura
+          altura={height / 2}
+          base={bottom}
+          titulo={obra.titulo}
+          posicao={rotuloDaAncora}
+          minutos={sessao.emCurso ? sessao.minutos : null}
+          onVoltar={() => {
+            if (podeVirar()) readium.current?.goBackward();
+          }}
+          onVirar={() => {
+            if (podeVirar()) readium.current?.goForward();
+          }}
+          onAjustes={() => verFicha(abrirAjustes(ultimaFicha.current))}
+          onEncerrar={
+            sessao.emCurso && !checar
+              ? () => {
+                  fecharControles();
+                  sessao.encerrarAgora(pousar);
+                }
+              : undefined
+          }
         />
-      </View>
+      ) : (
+        <View style={{ paddingBottom: bottom }}>
+          <BwAncora
+            nivel={p.ancora}
+            tema={temaAgora}
+            fracao={progresso}
+            rotulo={rotuloDaAncora}
+            duasPaginas={duasPaginas}
+          />
+        </View>
+      )}
 
       {duasPaginas && <BwDobraDaPagina />}
 
@@ -790,7 +837,7 @@ function LeitorDaObra({ obra, checar }: PropsDoLeitor) {
           pointerEvents="none"
           accessibilityElementsHidden
           importantForAccessibility="no-hide-descendants"
-          style={estilos.camada}
+          style={[estilos.camada, dividido && estilos.sobreOTexto]}
         >
           {/* No Android, repetir exige tamanho explícito: esticada por `absolute`, não desenha. */}
           <Image source={GRAO} resizeMode="repeat" style={{ width, height }} />
@@ -819,7 +866,7 @@ function LeitorDaObra({ obra, checar }: PropsDoLeitor) {
 
       {/* Toque fora dos controles volta ao texto. A camada cobre a tela inteira, então o alvo
           é sempre maior que ALVO_MINIMO. */}
-      {(controles || painel || (aberto && fichaDoLivro)) && (
+      {(controles || painel || (lugarDoPainel !== 'tela' && fichaDoLivro)) && (
         <Pressable
           style={estilos.camada}
           onPress={fecharControles}
@@ -849,7 +896,13 @@ function LeitorDaObra({ obra, checar }: PropsDoLeitor) {
             </View>
             {fichaEstudo && (
               <View style={lugarDaPeca === 'direita' && estilos.naDireita}>
-                <BwFichaEstudo modo={estudo} idiomaDoLivro={idioma} alturaMaxima={height * 0.7} />
+                <BwFichaEstudo
+                  modo={estudo}
+                  idiomaDoLivro={idioma}
+                  alturaMaxima={
+                    concha ? height / 2 - top - 2 * FAIXA_DA_DOBRA - ALVO_MINIMO : height * 0.7
+                  }
+                />
               </View>
             )}
           </View>
@@ -914,7 +967,7 @@ function LeitorDaObra({ obra, checar }: PropsDoLeitor) {
           cor={estojo.balao.grifo.cor}
           toque={estojo.balao.toque}
           topo={top + theme.esp[5]}
-          base={height - bottom - theme.esp[5]}
+          base={dividido ? height / 2 : height - bottom - theme.esp[5]}
           duasPaginas={duasPaginas}
           onEditar={estojo.editarDoBalao}
           onFechar={estojo.fecharBalao}
@@ -1045,6 +1098,8 @@ const estilos = StyleSheet.create((theme) => ({
     top: 0,
     bottom: 0,
   },
+  // Só a metade em pé do Flip meio dobrado; a de baixo tem os botões.
+  sobreOTexto: { bottom: '50%', overflow: 'hidden' },
   alto: {
     position: 'absolute',
     left: 0,

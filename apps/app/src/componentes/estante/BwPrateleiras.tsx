@@ -1,8 +1,14 @@
 import { type ReactNode, useState } from 'react';
 import { type GestureResponderEvent, Image, Pressable, Text, View } from 'react-native';
-import { StyleSheet } from 'react-native-unistyles';
+import { StyleSheet, useUnistyles } from 'react-native-unistyles';
 import type { Obra } from '../../dados/schema';
-import { capaParaMostrar, corDaCapa, marcaDaCapa, rotuloDaCapa } from '../../estante';
+import {
+  capaParaMostrar,
+  corDaCapa,
+  marcaDaCapa,
+  respiroDaDobra,
+  rotuloDaCapa,
+} from '../../estante';
 import { capasPorMetade, estanteAlta } from '../../janela';
 import { ALVO_MINIMO, espelhar, giro } from '../../tema/geometria';
 import { tipo, tipoMiniatura } from '../../tema/tipografia';
@@ -23,12 +29,16 @@ const FOLGA_DA_QUEDA = 54;
  */
 export function BwPrateleiras({
   obras,
+  dobra,
   capa,
 }: {
   obras: readonly Obra[];
+  /** No Flip, a altura da dobra a partir do alto das prateleiras: nenhuma capa a cruza (RN-DV.22). */
+  dobra?: number;
   /** `queda`: de quanto a capa sobe para ficar acima do alto da estante (ver BwChegada). */
   capa: (obra: Obra, queda: number) => ReactNode;
 }) {
+  const { theme } = useUnistyles();
   const [fundos, setFundos] = useState<Record<string, number>>({});
   const fileiras: Obra[][] = [];
   const janela = useMetades();
@@ -39,15 +49,27 @@ export function BwPrateleiras({
   for (let i = 0; i < obras.length; i += porFileira) {
     fileiras.push(obras.slice(i, i + porFileira));
   }
+  const [alturaDaFileira, setAlturaDaFileira] = useState(0);
+  const naDobra =
+    dobra === undefined
+      ? null
+      : respiroDaDobra({
+          fileiras: fileiras.length,
+          altura: alturaDaFileira,
+          vao: theme.esp[5],
+          dobra,
+        });
   return (
-    <View style={estilos.prateleiras}>
-      {fileiras.map((livros) => {
+    <View style={[estilos.prateleiras, dobra !== undefined && estilos.prateleirasJuntas]}>
+      {fileiras.map((livros, i) => {
         const chave = livros.map((o) => o.id).join();
         const queda = fundos[chave] ?? QUEDA_SEM_MEDIDA;
         return (
           <View
             key={chave}
+            style={i === naDobra?.fileira && { marginTop: naDobra.respiro }}
             onLayout={({ nativeEvent: { layout } }) => {
+              if (i === 0) setAlturaDaFileira(layout.height);
               const fundo = layout.y + layout.height + FOLGA_DA_QUEDA;
               setFundos((f) => (f[chave] === fundo ? f : { ...f, [chave]: fundo }));
             }}
@@ -200,6 +222,8 @@ const estilos = StyleSheet.create((theme) => ({
   prateleiras: {
     gap: theme.esp[7],
   },
+  // No Flip, duas fileiras cabem acima da dobra.
+  prateleirasJuntas: { gap: theme.esp[5] },
   // O vão entre as duas tábuas passa da faixa livre da dobra (FAIXA_DA_DOBRA).
   tabuas: { flexDirection: 'row', alignItems: 'flex-end', gap: theme.esp[6] },
   prateleira: { flex: 1 },

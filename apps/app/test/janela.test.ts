@@ -199,7 +199,7 @@ describe('o que faltava para as telas do Ultra seguirem o protótipo', () => {
     });
     expect(cabecaDaBandeja(recebida, false)).toEqual(convite);
     expect(cabecaDaBandeja({ tipo: 'recusada' }, true)).toEqual(convite);
-    expect(ler('app/bandeja.tsx')).toMatch(/\{!\(metades && resultado\) && /);
+    expect(ler('app/bandeja.tsx')).toMatch(/\{!\(meiaTela && resultado\) && /);
   });
 
   it('o fim da sessão diz o trecho lido, com as páginas em que ela começou e parou', () => {
