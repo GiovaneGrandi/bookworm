@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
-import { ordemDeIntegracao } from "./integrar.mjs";
+import { avisoDaBranch, ordemDeIntegracao } from "./integrar.mjs";
 
 const pr = (numero, extra = {}) => ({
   number: numero,
@@ -32,4 +32,15 @@ test("deixa de fora PRs vindos de fora do repositório", () => {
     ordemDeIntegracao([pr(15), defora]).map((p) => p.number),
     [15],
   );
+});
+
+test("avisa quando a branch da pasta de trabalho não está na versão aberta", () => {
+  const aviso = avisoDaBranch({ branch: "dobravel/fold8-ultra", incluida: false });
+  assert.match(aviso, /dobravel\/fold8-ultra/);
+  assert.match(aviso, /aqui/);
+});
+
+test("não avisa quando a branch entrou, ou sem branch nenhuma", () => {
+  assert.equal(avisoDaBranch({ branch: "main", incluida: true }), null);
+  assert.equal(avisoDaBranch({ branch: "", incluida: false }), null);
 });
