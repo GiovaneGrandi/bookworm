@@ -34,7 +34,13 @@ const EVIDENCIA_MS = 0;
 const mono = () => performance.now();
 const relogios = () => ({ mono: mono(), parede: Date.now() });
 
-export type CartaoDaSessao = { sessao: SessaoEncerrada; paginas: number | null };
+export type CartaoDaSessao = {
+  sessao: SessaoEncerrada;
+  paginas: number | null;
+  /** As páginas canônicas em que a sessão começou e parou (null no PDF sem índice). */
+  inicio: number | null;
+  fim: number | null;
+};
 
 /**
  * A sessão de leitura no leitor (RN-03.5, RN-TEL.1): a máquina do núcleo, os relógios, o sinal
@@ -118,7 +124,13 @@ export function useSessao({
       return;
     }
     depoisDoCartao.current = depois;
-    setCartao({ sessao: s, paginas: paginasLidas(inicio.current, pagina.current()) });
+    const fim = pagina.current();
+    setCartao({
+      sessao: s,
+      paginas: paginasLidas(inicio.current, fim),
+      inicio: inicio.current,
+      fim,
+    });
   }, []);
 
   /** Encerrar sessão, no menu: o cartão, se couber, e de volta à mesa (RN-03.5b). */

@@ -1,10 +1,14 @@
 import { readFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { describe, expect, it } from 'vitest';
+import { cabecaDaBandeja } from '../src/bandeja';
+import { topoDaEstante } from '../src/estante';
 import {
   arranjoDoLeitor,
+  capasPorMetade,
   composicaoDaJanela,
   duasMetades,
+  estanteAlta,
   FAIXA_DA_DOBRA,
   ladoOposto,
 } from '../src/janela';
@@ -133,6 +137,16 @@ describe('RN-DV.13 · Importar e Ajustes em meia tela', () => {
 describe('defeitos que só apareceram no aparelho aberto', () => {
   const fonte = (c: string) => readFileSync(join(__dirname, '..', 'src', 'componentes', c), 'utf8');
 
+  // A Skia não refaz o desenho quando a escala muda com o Canvas montado: o livro ficava cortado.
+  it.each([
+    'mesa/BwLivroAberto.tsx',
+    'mesa/BwBandejaDeArame.tsx',
+    'mesa/BwTresLombadas.tsx',
+    'estante/BwJiboia.tsx',
+  ])('%s remonta o desenho ao trocar de escala', (c) => {
+    expect(fonte(c)).toMatch(/<Canvas\s+key=\{escala\}/);
+  });
+
   it('a sombra da dobra deixa passar o toque no meio do livro', () => {
     expect(fonte('BwDobraDaPagina.tsx')).toMatch(/<View\s+pointerEvents="none"/);
   });
@@ -146,7 +160,7 @@ describe('RN-DV.14 · estante, ficha e fim da sessão nas duas metades', () => {
   const ler = (c: string) => readFileSync(join(__dirname, '..', c), 'utf8');
 
   it('cada metade da estante tem quatro capas, e o fichário abre na direita', () => {
-    expect(ler('src/componentes/estante/BwPrateleiras.tsx')).toContain('POR_METADE = 4');
+    expect(capasPorMetade(ABERTO)).toBe(4);
     expect(ler('src/componentes/estante/BwFichario.tsx')).toMatch(/naDireita: \{ left: '50%' \}/);
   });
 
@@ -154,5 +168,116 @@ describe('RN-DV.14 · estante, ficha e fim da sessão nas duas metades', () => {
     const bloco = ler('app/info/[id].tsx').match(/ABAS_DAS_METADES = \[([\s\S]*?)\] as const/)?.[1];
     const abas = [...(bloco ?? '').matchAll(/'(\w+)'/g)].map((m) => m[1]);
     expect(abas.sort()).toEqual(['ficha', 'grifos', 'impressoes', 'leituras']);
+  });
+});
+
+describe('o que faltava para as telas do Ultra seguirem o protótipo', () => {
+  const ler = (c: string) => readFileSync(join(__dirname, '..', c), 'utf8');
+  const ULTRA = { largura: 864, altura: 960, dobraVertical: true };
+
+  it('a estante alta é a das duas metades em pé; o passaporte e o celular ficam como estão', () => {
+    expect(estanteAlta(ULTRA)).toBe(true);
+    expect(estanteAlta({ ...ULTRA, altura: 864 })).toBe(true);
+    expect(estanteAlta(ABERTO)).toBe(false);
+    expect(estanteAlta(CELULAR)).toBe(false);
+  });
+
+  it('o alto da estante conta os livros só quando ela está inteira', () => {
+    expect(topoDaEstante(11, true)).toBe('toda a estante · 11 livros');
+    expect(topoDaEstante(1, true)).toBe('toda a estante · 1 livro');
+    expect(topoDaEstante(3, false)).toBeNull();
+    expect(topoDaEstante(0, true)).toBeNull();
+  });
+
+  it('aberta, a bandeja troca o convite pelo livro que chegou', () => {
+    const recebida = { tipo: 'importada', titulo: 'Iracema', formato: 'epub' } as const;
+    const convite = { kicker: 'Bandeja de entrada', titulo: 'Pôr um livro na mesa' };
+    expect(cabecaDaBandeja(null, true)).toEqual(convite);
+    expect(cabecaDaBandeja(recebida, true)).toEqual({
+      kicker: 'Chegou agora · EPUB',
+      titulo: 'Iracema',
+    });
+    expect(cabecaDaBandeja(recebida, false)).toEqual(convite);
+    expect(cabecaDaBandeja({ tipo: 'recusada' }, true)).toEqual(convite);
+    expect(ler('app/bandeja.tsx')).toMatch(/\{!\(metades && resultado\) && /);
+  });
+
+  it('o fim da sessão diz o trecho lido, com as páginas em que ela começou e parou', () => {
+    expect(ler('src/componentes/sessao/BwCartaoDaSessao.tsx')).toMatch(
+      /trechoLido\(cartao\.inicio, cartao\.fim\)/
+    );
+  });
+});
+
+describe('RN-DV.17 e RN-DV.18 · o Fold 8 Ultra, quase quadrado e em pé', () => {
+  const ULTRA = { largura: 864, altura: 960, dobraVertical: true };
+  const EMULADOR = { largura: 864, altura: 864, dobraVertical: true };
+  const GIRADO = { largura: 960, altura: 864, dobraVertical: false };
+  const p = { paginasAbertas: 'duas', rolagem: false } as const;
+
+  it('a dobra vertical no meio abre as duas metades; sem ela, uma folha só', () => {
+    expect(duasMetades(ULTRA)).toBe(true);
+    expect(duasMetades(EMULADOR)).toBe(true);
+    expect(duasMetades({ ...ULTRA, dobraVertical: false })).toBe(false);
+  });
+
+  it('a dobra não basta numa janela estreita ou comprida', () => {
+    expect(duasMetades({ largura: 432, altura: 480, dobraVertical: true })).toBe(false);
+    expect(duasMetades({ largura: 864, altura: 1300, dobraVertical: true })).toBe(false);
+  });
+
+  it('a mesa alta em pé, a do passaporte girado, e a do celular fechado e em meia tela', () => {
+    expect(composicaoDaJanela(ULTRA)).toBe('dobraAlta');
+    expect(composicaoDaJanela(EMULADOR)).toBe('dobraAlta');
+    expect(composicaoDaJanela(GIRADO)).toBe('dobra');
+    expect(composicaoDaJanela({ largura: 432, altura: 1008 })).toBe('prancha');
+    expect(composicaoDaJanela({ largura: 432, altura: 960 })).toBe('prancha');
+  });
+
+  it('o leitor em duas páginas, e três capas por metade na estante', () => {
+    expect(arranjoDoLeitor(ULTRA, p, true)).toBe('duas_paginas');
+    expect(capasPorMetade(ULTRA)).toBe(3);
+    expect(capasPorMetade(GIRADO)).toBe(4);
+  });
+
+  it('o Readium aceita duas colunas desde a mesma largura em que o app as pede', () => {
+    const gradle = readFileSync(
+      join(__dirname, '../modules/leitor-nativo/android/build.gradle'),
+      'utf8'
+    );
+    const em = Number(gradle.match(/, '\(min-width:(\d+)em\)'\)/)?.[1]);
+    const noLimite = { largura: em * 16, altura: em * 16, dobraVertical: true };
+    expect(duasMetades(noLimite)).toBe(true);
+    expect(duasMetades({ ...noLimite, largura: em * 16 - 1 })).toBe(false);
+  });
+
+  it('a lombada cai na dobra, e a mesa usa quase toda a largura', () => {
+    const { dobraAlta } = COMPOSICOES;
+    const { escala, x } = encaixarComposicao(ULTRA, { topo: 24, baixo: 24 }, dobraAlta);
+    expect(x + (dobraAlta.livro.left + dobraAlta.livro.largura / 2) * escala).toBeCloseTo(432, 1);
+    expect(escala).toBeGreaterThan(0.97);
+  });
+
+  it('os objetos ficam abaixo do livro, dois em cada metade, fora da faixa da dobra', () => {
+    const { livro, jardim, desempenho, biblioteca, bandeja, largura } = COMPOSICOES.dobraAlta;
+    for (const o of [jardim, desempenho, biblioteca, bandeja]) {
+      expect(o.top).toBeGreaterThan(livro.top + livro.altura);
+      expect(o.left).toBeGreaterThanOrEqual(0);
+      expect(o.left + o.largura).toBeLessThanOrEqual(largura);
+    }
+    for (const o of [jardim, desempenho]) {
+      expect(o.left + o.largura).toBeLessThanOrEqual((largura - FAIXA_DA_DOBRA) / 2);
+    }
+    for (const o of [biblioteca, bandeja]) {
+      expect(o.left).toBeGreaterThanOrEqual((largura + FAIXA_DA_DOBRA) / 2);
+    }
+  });
+
+  it('as capas vizinhas aparecem cortadas nas bordas laterais', () => {
+    const { anterior, proximo, largura } = COMPOSICOES.dobraAlta;
+    expect(anterior.left).toBeLessThan(0);
+    expect(anterior.left + anterior.largura).toBeGreaterThan(48);
+    expect(proximo.left + proximo.largura).toBeGreaterThan(largura);
+    expect(largura - proximo.left).toBeGreaterThan(48);
   });
 });

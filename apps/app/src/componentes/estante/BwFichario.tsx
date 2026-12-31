@@ -10,6 +10,7 @@ import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { StyleSheet } from 'react-native-unistyles';
 import type { ParedePropria } from '../../dados/paredes';
 import { ROTULO_DA_ORDEM, ROTULO_DO_ESTADO } from '../../estante';
+import { FAIXA_DA_DOBRA } from '../../janela';
 import { ALVO_MINIMO, espelhar, giro, raio } from '../../tema/geometria';
 import { tipo, tipoMiniatura } from '../../tema/tipografia';
 import { BwBotao } from '../BwBotao';
@@ -67,8 +68,8 @@ type Gaveta = {
 /** A gaveta puxada: três fichas, uma atrás da outra, cada uma com a sua aba. */
 export function BwGavetaDoFichario(g: Gaveta) {
   const { bottom } = useSafeAreaInsets();
-  // RN-DV.14: com o aparelho aberto, o fichário abre só na metade direita.
-  const { metades } = useMetades();
+  // RN-DV.14: com o aparelho aberto, o fichário abre só na metade direita; no Flip, na de baixo.
+  const { metades, concha, altura } = useMetades();
   // A parede segurada mostra as suas ações; "tirando" pede a confirmação antes de tirar.
   const [segurada, setSegurada] = useState<{ id: string; tirando: boolean } | null>(null);
 
@@ -94,7 +95,12 @@ export function BwGavetaDoFichario(g: Gaveta) {
       />
       <View
         accessibilityViewIsModal
-        style={[estilos.gaveta, metades && estilos.naDireita, { paddingBottom: bottom }]}
+        style={[
+          estilos.gaveta,
+          metades && estilos.naDireita,
+          concha && { maxHeight: altura / 2 - FAIXA_DA_DOBRA / 2 },
+          { paddingBottom: bottom },
+        ]}
       >
         <View style={estilos.alca} />
         <ScrollView style={estilos.miolo} contentContainerStyle={estilos.fichas}>

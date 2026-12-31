@@ -238,7 +238,8 @@ describe('Importação · a cor da capa do BookWorm se escolhe já ao importar',
 
   it('a escolha da capa aparece em EPUB e PDF, com ou sem capa no arquivo', () => {
     expect(bandeja()).not.toMatch(/resultado\.capa && <EscolhaDaCapa/);
-    expect(bandeja().match(/<EscolhaDaCapa/g)).toHaveLength(1);
+    // No envelope do aparelho fechado e na folha do aberto (RN-DV.13).
+    expect(bandeja().match(/<EscolhaDaCapa/g)).toHaveLength(2);
     expect(bandeja()).toMatch(/\n {6}<EscolhaDaCapa obraId=\{resultado\.obraId\} \/>/);
   });
 

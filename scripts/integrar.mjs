@@ -27,6 +27,15 @@ export function ordemDeIntegracao(prs) {
     .sort((a, b) => b.number - a.number);
 }
 
+/**
+ * Sem este aviso, quem abre o emulador para ver a própria branch, ainda sem PR, vê a versão antiga
+ * e conclui que a mudança não funciona.
+ */
+export function avisoDaBranch({ branch, incluida }) {
+  if (!branch || incluida) return null;
+  return `[!] A branch ${branch} NÃO está nesta versão: ela não tem PR aberto, ou tem commits que ainda não subiram.\n    Para vê-la no emulador, rode o mesmo atalho com "aqui" no fim.`;
+}
+
 const avisar = (texto) => console.error(texto);
 
 function rodar(programa, args, cwd = RAIZ) {
@@ -109,6 +118,11 @@ function principal() {
     avisar("    Ficaram de fora:");
     for (const linha of fora) avisar(linha);
   }
+  const branch = rodar("git", ["branch", "--show-current"]).stdout.trim();
+  const ponta = rodar("git", ["rev-parse", "HEAD"]).stdout.trim();
+  const incluida = naPasta("merge-base", "--is-ancestor", ponta, "HEAD").status === 0;
+  const aviso = avisoDaBranch({ branch, incluida });
+  if (aviso) avisar(aviso);
   console.log(`PASTA=${PASTA}`);
 }
 

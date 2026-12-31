@@ -33,12 +33,17 @@ const INCLINACAO = 5;
  *
  * `percurso`: quanto o livro anda ao sair e ao entrar, na escala da composição da mesa. `fecha`:
  * com as capas vizinhas inteiras (RN-DV.12), o livro se fecha no caminho até ficar do tamanho da
- * capa, e o novo vem da capa e se abre na dobra.
+ * capa, e o novo vem da capa e se abre na dobra. `descida`: quanto ele desce até a capa vizinha,
+ * quando ela fica abaixo do livro (RN-DV.19).
  */
 export function useDeslizarOLivro(
   pode: { anterior: boolean; proximo: boolean },
   onPassar: (direcao: Direcao) => void,
-  { percurso, fecha }: { percurso: number; fecha: { x: number; y: number } | null }
+  {
+    percurso,
+    descida,
+    fecha,
+  }: { percurso: number; descida: number; fecha: { x: number; y: number } | null }
 ) {
   const reduzir = useReducedMotion();
   const dx = useSharedValue(0);
@@ -87,7 +92,8 @@ export function useDeslizarOLivro(
       opacity: opacidade.value,
       transform: [
         { translateX: dx.value },
-        { rotate: `${(dx.value / percurso) * INCLINACAO}deg` },
+        { translateY: caminho * descida },
+        { rotate: `${Math.sign(dx.value) * caminho * INCLINACAO}deg` },
         { scaleX: fecha ? 1 - caminho * (1 - fecha.x) : 1 },
         { scaleY: fecha ? 1 - caminho * (1 - fecha.y) : 1 },
       ],

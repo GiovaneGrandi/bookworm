@@ -50,8 +50,10 @@ import {
   outrasCapas,
   podeMudarACor,
   rodapeDaEstante,
+  topoDaEstante,
 } from '../src/estante';
 import { IMAGEM_RECUSADA, subirCapa } from '../src/importacao/capaPropria';
+import { estanteAlta } from '../src/janela';
 import { espelhar, giro } from '../src/tema/geometria';
 import { tipo } from '../src/tema/tipografia';
 
@@ -93,7 +95,11 @@ export default function Gaveta() {
   const [criando, setCriando] = useState(false);
   const [segurada, setSegurada] = useState<Segurada | null>(null);
   const estiloDaParede = useParedeDaCamera('estante');
-  const { metades } = useMetades();
+  const janela = useMetades();
+  const { metades, concha } = janela;
+  // Onde as prateleiras começam na tela, para nenhuma capa cair na dobra do Flip (RN-DV.22).
+  const [altoDoVao, setAltoDoVao] = useState<number | null>(null);
+  const alta = estanteAlta(janela);
 
   // Aberta pela mesa, a estante é a parede da esquerda e volta com a câmera girando de volta.
   const pousar = usePousarNaMesa(theme.sup.papel.fundo, virada ? desvirar : undefined);
@@ -104,6 +110,9 @@ export default function Gaveta() {
   const naParede = parede?.obras ?? null;
   const naEstante = obrasNaEstante(obras, ordem, termo, { estado, naParede });
   const contagem = contarPorEstado(parede ? obras.filter((o) => naParede?.includes(o.id)) : obras);
+  const topo = alta
+    ? topoDaEstante(naEstante.length, !parede && estado === 'todos' && termo.trim() === '')
+    : null;
   const vazia = obras.every((o) => o.estado === 'abandonado');
 
   // Ao abrir, os livros chegam caindo, uma vez só: quando a primeira leva aparece. Trocar
@@ -296,14 +305,24 @@ export default function Gaveta() {
                 {parede.nome}
               </Text>
             )}
+            {topo && (
+              <Text numberOfLines={1} style={estilos.topo}>
+                {topo}
+              </Text>
+            )}
           </View>
         )}
       </View>
 
-      <View style={estilos.vao}>
+      <View style={estilos.vao} onLayout={({ nativeEvent: { layout } }) => setAltoDoVao(layout.y)}>
         <ScrollView
           accessibilityLabel="Prateleiras da estante"
-          contentContainerStyle={[estilos.trilho, metades && estilos.trilhoAberto]}
+          contentContainerStyle={[
+            estilos.trilho,
+            metades && estilos.trilhoAberto,
+            alta && estilos.trilhoAlto,
+            concha && estilos.trilhoDaConcha,
+          ]}
         >
           {vazia ? (
             <View style={estilos.convite}>
@@ -318,15 +337,22 @@ export default function Gaveta() {
             <>
               <BwPrateleiras
                 obras={naEstante}
+                dobra={
+                  concha && altoDoVao !== null
+                    ? janela.altura / 2 - altoDoVao - theme.esp[4]
+                    : undefined
+                }
                 capa={(o, queda) => (
                   <BwChegada hora={chegada.current?.get(o.id)} queda={queda}>
                     <BwCapaNaParede obra={o} onAbrir={() => abrir(o)} onSegurar={segurar(o)} />
                   </BwChegada>
                 )}
               />
-              <Text style={estilos.contagem}>
-                {rodapeDaEstante(naEstante.length, parede !== null)}
-              </Text>
+              {!topo && (
+                <Text style={estilos.contagem}>
+                  {rodapeDaEstante(naEstante.length, parede !== null)}
+                </Text>
+              )}
             </>
           )}
         </ScrollView>
@@ -334,7 +360,7 @@ export default function Gaveta() {
         <View pointerEvents="box-none" style={estilos.pe}>
           <View style={estilos.chao} />
           <View style={estilos.lugarDaJiboia}>
-            <BwJiboia />
+            <BwJiboia escala={alta ? JIBOIA_NO_PE : 1} />
           </View>
           <View style={estilos.lugarDoFichario}>
             <BwFichario
@@ -413,6 +439,8 @@ function Lupa() {
 
 /** Quanto do pé da parede o fichário ocupa: a última prateleira rola até acima dele. */
 const ALTURA_DO_PE = 162;
+/** Na estante alta não há margem para a jiboia: menor, ela cabe no pé, ao lado do fichário. */
+const JIBOIA_NO_PE = ALTURA_DO_PE / ALTURA_DA_JIBOIA;
 
 const estilos = StyleSheet.create((theme) => ({
   parede: (cor: CorDeParede) => ({
@@ -475,6 +503,10 @@ const estilos = StyleSheet.create((theme) => ({
   },
   // A margem da jiboia dos dois lados: o vão entre as tábuas cai sobre a dobra.
   trilhoAberto: { paddingLeft: LARGURA_DA_JIBOIA },
+  trilhoAlto: { paddingLeft: theme.esp[5], paddingRight: theme.esp[5] },
+  // O recuo do alto entra na conta da dobra (a prop `dobra` das prateleiras).
+  trilhoDaConcha: { paddingTop: theme.esp[4] },
+  topo: { ...tipo.etiquetaManuscrita, color: theme.sup.mesa.tinta },
   pe: {
     position: 'absolute',
     left: 0,

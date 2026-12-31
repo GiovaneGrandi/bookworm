@@ -2,11 +2,14 @@ import { useLocalSearchParams, useRouter } from 'expo-router';
 import { useEffect, useRef, useState } from 'react';
 import { Pressable, Text, View } from 'react-native';
 import { StyleSheet } from 'react-native-unistyles';
+import { cabecaDaBandeja } from '../src/bandeja';
 import { BwBotao } from '../src/componentes/BwBotao';
 import { BwEnvelope } from '../src/componentes/BwEnvelope';
 import { BwFolha } from '../src/componentes/BwFolha';
 import { BwCoresDaCapa } from '../src/componentes/estante/BwCoresDaCapa';
 import { BwMiniaturaDeCapa } from '../src/componentes/estante/BwPrateleiras';
+import { BwBandejaDeArame } from '../src/componentes/mesa/BwBandejaDeArame';
+import { useMetades } from '../src/componentes/useMetades';
 import { escolherCapa, marcarAberta, pintarCapa, useObra } from '../src/dados/obras';
 import { type EscolhaDeCapa, podeMudarACor } from '../src/estante';
 import { formatarTamanho } from '../src/formatar';
@@ -21,10 +24,15 @@ const RECUSA = {
   ilegivel: 'O EPUB está corrompido ou incompleto, e não deu para ler o texto dele.',
 } as const;
 
+const ROTULO_DE_CHECAR = 'Checar: abrir só para conferir a importação, sem contar como leitura';
+/** O desenho da bandeja no convite do aparelho aberto, sobre o tamanho dele na mesa. */
+const BANDEJA_NO_CONVITE = 1.7;
+
 /** A bandeja de entrada: pôr na mesa um arquivo da leitora, EPUB ou PDF (RN-02.1a, Q5). */
 export default function Bandeja() {
   const router = useRouter();
   const { escolher } = useLocalSearchParams<{ escolher?: string }>();
+  const { metades } = useMetades();
   const [carregando, setCarregando] = useState<string | null>(null);
   const [resultado, setResultado] = useState<Resultado | null>(null);
   const [falha, setFalha] = useState<string | null>(null);
@@ -79,23 +87,32 @@ export default function Bandeja() {
   }
 
   return (
-    <BwFolha
-      kicker="Bandeja de entrada"
-      titulo="Pôr um livro na mesa"
-      navegacao="importar"
-      meiaTela
-    >
-      <View style={estilos.soltar}>
-        <Text style={estilos.micro}>Um arquivo seu, EPUB ou PDF, sem DRM.</Text>
-        <BwBotao
-          variante="primario"
-          estado={
-            carregando === 'aparelho' ? 'carregando' : carregando ? 'desabilitado' : 'repouso'
-          }
-          onPress={() => receber('aparelho', importarDoAparelho)}
-          rotulo="Escolher arquivo"
-        />
-      </View>
+    <BwFolha {...cabecaDaBandeja(resultado, metades)} navegacao="importar" meiaTela>
+      {/* Com o aparelho aberto, o convite dá lugar ao que chegou (RN-DV.13). */}
+      {!(metades && resultado) && (
+        <View style={metades ? estilos.convite : estilos.soltar}>
+          {metades && (
+            <View
+              style={estilos.bandeja}
+              accessibilityElementsHidden
+              importantForAccessibility="no-hide-descendants"
+            >
+              <BwBandejaDeArame escala={BANDEJA_NO_CONVITE} />
+            </View>
+          )}
+          <Text style={[estilos.micro, metades && estilos.microNoConvite]}>
+            Um arquivo seu, EPUB ou PDF, sem DRM.
+          </Text>
+          <BwBotao
+            variante="primario"
+            estado={
+              carregando === 'aparelho' ? 'carregando' : carregando ? 'desabilitado' : 'repouso'
+            }
+            onPress={() => receber('aparelho', importarDoAparelho)}
+            rotulo="Escolher arquivo"
+          />
+        </View>
+      )}
 
       {falha && <Text style={estilos.lapis}>Algo deu errado ao receber o arquivo: {falha}</Text>}
       {cancelada && (
@@ -103,8 +120,18 @@ export default function Bandeja() {
           Importação de {cancelada} cancelada. O arquivo saiu do app.
         </Text>
       )}
-      {resultado && (
+      {resultado?.tipo === 'importada' && metades && (
+        <Chegada
+          resultado={resultado}
+          autor={chegada?.autor ?? null}
+          onAbrir={abrirAgora}
+          onChecar={checar}
+          onAdicionar={adicionarABiblioteca}
+        />
+      )}
+      {resultado && !(resultado.tipo === 'importada' && metades) && (
         <Envelope
+          sozinho={metades}
           resultado={resultado}
           onAbrir={abrirAgora}
           onChecar={checar}
@@ -116,17 +143,83 @@ export default function Bandeja() {
   );
 }
 
+type Importada = Extract<Resultado, { tipo: 'importada' }>;
+
+type Decisoes = {
+  onAbrir: (id: string) => void;
+  onChecar: (id: string) => void;
+  onAdicionar: () => void;
+};
+
+/** O livro que chegou, na folha inteira do aparelho aberto; o título dele é o da folha. */
+function Chegada({
+  resultado,
+  autor,
+  onAbrir,
+  onChecar,
+  onAdicionar,
+}: Decisoes & { resultado: Importada; autor: string | null }) {
+  return (
+    <>
+      <Text style={estilos.quem}>
+        {[autor, formatarTamanho(resultado.tamanho)].filter(Boolean).join(' · ')}
+      </Text>
+      <ComoChega pdf={resultado.formato === 'pdf'} />
+      <EscolhaDaCapa obraId={resultado.obraId} />
+      <View style={estilos.decisoes}>
+        <BwBotao
+          variante="primario"
+          onPress={() => onAbrir(resultado.obraId)}
+          rotulo="Abrir agora"
+        />
+        <BwBotao onPress={onAdicionar} rotulo="Adicionar à biblioteca" />
+        <BwBotao
+          onPress={() => onChecar(resultado.obraId)}
+          rotulo="Checar"
+          rotuloAcessivel={ROTULO_DE_CHECAR}
+        />
+      </View>
+    </>
+  );
+}
+
+/** O que muda na leitura conforme o arquivo: o EPUB se reorganiza; o PDF é fotocópia. */
+function ComoChega({ pdf }: { pdf: boolean }) {
+  return pdf ? (
+    <>
+      <Text style={estilos.texto}>
+        <Text style={estilos.negrito}>Chega como fotocópia.</Text> Cada página é uma imagem fixa.
+      </Text>
+      <View style={estilos.honesto}>
+        <Text style={estilos.texto}>Dá para ler e marcar onde parou.</Text>
+        <Text style={estilos.texto}>
+          Não dá para trocar a letra, a entrelinha nem a margem, porque o PDF não se reorganiza.
+        </Text>
+        <Text style={estilos.texto}>
+          Grifo, lápis e dicionário dependem de extrair o texto do arquivo, e essa parte ainda não
+          está decidida.
+        </Text>
+      </View>
+    </>
+  ) : (
+    <Text style={estilos.texto}>
+      <Text style={estilos.negrito}>Chega como livro.</Text> O texto se reorganiza na sua letra e
+      conta páginas canônicas.
+    </Text>
+  );
+}
+
 function Envelope({
+  sozinho,
   resultado,
   onAbrir,
   onChecar,
   onAdicionar,
   onOutro,
-}: {
+}: Decisoes & {
+  /** Sem o convite acima, o envelope precisa levar de volta a ele. */
+  sozinho: boolean;
   resultado: Resultado;
-  onAbrir: (id: string) => void;
-  onChecar: (id: string) => void;
-  onAdicionar: () => void;
   onOutro: () => void;
 }) {
   if (resultado.tipo === 'recusada') {
@@ -158,6 +251,7 @@ function Envelope({
           onPress={() => onAbrir(resultado.obraId)}
           rotulo="Abrir agora"
         />
+        {sozinho && <BwBotao onPress={onOutro} rotulo="Tentar outro" />}
       </BwEnvelope>
     );
   }
@@ -171,29 +265,7 @@ function Envelope({
       superficie={pdf ? 'papelFundo' : 'papel'}
       espelhado={pdf}
     >
-      {pdf ? (
-        <>
-          <Text style={estilos.texto}>
-            <Text style={estilos.negrito}>Chega como fotocópia.</Text> Cada página é uma imagem
-            fixa.
-          </Text>
-          <View style={estilos.honesto}>
-            <Text style={estilos.texto}>Dá para ler e marcar onde parou.</Text>
-            <Text style={estilos.texto}>
-              Não dá para trocar a letra, a entrelinha nem a margem, porque o PDF não se reorganiza.
-            </Text>
-            <Text style={estilos.texto}>
-              Grifo, lápis e dicionário dependem de extrair o texto do arquivo, e essa parte ainda
-              não está decidida.
-            </Text>
-          </View>
-        </>
-      ) : (
-        <Text style={estilos.texto}>
-          <Text style={estilos.negrito}>Chega como livro.</Text> O texto se reorganiza na sua letra
-          e conta páginas canônicas.
-        </Text>
-      )}
+      <ComoChega pdf={pdf} />
       <EscolhaDaCapa obraId={resultado.obraId} />
       <BwBotao
         variante="primario"
@@ -205,7 +277,7 @@ function Envelope({
         superficie={pdf ? 'papelFundo' : 'papel'}
         onPress={() => onChecar(resultado.obraId)}
         rotulo="Checar"
-        rotuloAcessivel="Checar: abrir só para conferir a importação, sem contar como leitura"
+        rotuloAcessivel={ROTULO_DE_CHECAR}
       />
       <BwBotao
         superficie={pdf ? 'papelFundo' : 'papel'}
@@ -350,6 +422,11 @@ const estilos = StyleSheet.create((theme) => ({
   capaRotuloEscolhido: {
     color: theme.sup.papel.acento,
   },
+  convite: { gap: theme.esp[5] },
+  bandeja: { alignItems: 'center', marginTop: theme.esp[8], marginBottom: theme.esp[7] },
+  microNoConvite: { textAlign: 'left', color: theme.sup.papel.tinta },
+  quem: { ...tipo.corpo, color: theme.sup.papel.tintaFraca },
+  decisoes: { gap: theme.esp[3], marginTop: 'auto', paddingTop: theme.esp[5] },
   soltar: {
     marginTop: theme.esp[4],
     padding: theme.esp[5],

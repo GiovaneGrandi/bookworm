@@ -2,7 +2,7 @@ import { readFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { ABAS_DO_PAINEL } from '@bookworm/core';
 import { describe, expect, it } from 'vitest';
-import { AJUSTES_DO_LEITOR, abrirAjustes, ondeReabrir, restaurar } from '../src/leitor';
+import { AJUSTES_DO_LEITOR, abrirAjustes, ondeReabrir, ondeVoltar, restaurar } from '../src/leitor';
 
 describe('Leitor · um só ícone de ajustes, em tela cheia', () => {
   it('as três fichas, na ordem: luz, letra, página, cobrindo todos os controles', () => {
@@ -77,5 +77,16 @@ describe('Leitor · reabrir onde a leitora parou (RN-02.9)', () => {
   });
   it('sem posição guardada, abre do começo', () => {
     expect(ondeReabrir(undefined)).toBeUndefined();
+  });
+  it('dobrar e abrir: na mesma paginação, a página exata; noutra, o parágrafo', () => {
+    const posicao = {
+      href: 'cap.xhtml',
+      type: 'application/xhtml+xml',
+      locations: { progression: 0.4 },
+      text: { highlight: 'Vivo só, com um creado.' },
+    };
+    expect(ondeVoltar(posicao, true)).toEqual(ondeReabrir(posicao));
+    expect(ondeVoltar(posicao, false)).toBe(posicao);
+    expect(ondeVoltar(undefined, true)).toBeUndefined();
   });
 });

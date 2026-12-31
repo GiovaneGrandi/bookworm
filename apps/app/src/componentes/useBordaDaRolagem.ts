@@ -3,10 +3,10 @@ import { type RefObject, useEffect, useRef } from 'react';
 import { Gesture } from 'react-native-gesture-handler';
 import type { ReadiumViewRef } from 'react-native-readium';
 import {
+  ajustarArrasto,
   irAoFimDaFolha,
   toqueNovo,
   toquesAnotados,
-  travarDeslizeLateral,
   vigiarToques,
 } from '../../modules/leitor-nativo/src';
 
@@ -40,9 +40,9 @@ export function useBordaDaRolagem({
   pode.current = podeVirar;
 
   useEffect(() => {
-    travarDeslizeLateral(rolagem);
+    ajustarArrasto(rolagem ? 'travar' : 'virar');
     return () => {
-      travarDeslizeLateral(false);
+      ajustarArrasto('soltar');
     };
   }, [rolagem]);
 

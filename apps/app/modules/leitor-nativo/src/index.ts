@@ -1,5 +1,6 @@
 import { requireOptionalNativeModule } from 'expo';
 import { Platform } from 'react-native';
+import { esquecer, marcar, segurar, voltar } from './lugar';
 import {
   type CoresDoTutor,
   MODO_DO_TUTOR,
@@ -12,6 +13,8 @@ import {
 export type { CoresDoTutor } from './tutor';
 
 export type DirecaoDoVolume = 'avancar' | 'voltar';
+
+export type ModoDoArrasto = 'travar' | 'virar' | 'soltar';
 
 type Assinatura = { remove(): void };
 
@@ -26,7 +29,7 @@ type LeitorNativo = {
   baixarIdioma(idioma: string): Promise<void>;
   traduzir(texto: string, de: string, para: string): Promise<string>;
   rodarNasPaginas(js: string): Promise<string[]>;
-  travarDeslizeLateral?(ligado: boolean): Promise<void>;
+  ajustarArrasto?(modo: ModoDoArrasto): Promise<void>;
   addListener<K extends keyof Eventos>(evento: K, ouvinte: Eventos[K]): Assinatura;
 };
 
@@ -173,11 +176,12 @@ const VIGIA = `
   }`;
 
 /**
- * Rolando, o deslize lateral não troca de capítulo: só se passa o texto de cima para baixo
- * (RN-02.16h). Vale para as folhas montadas agora; repetir é inofensivo.
+ * O que o dedo andando de lado faz na página. `travar`: rolando, não troca de capítulo, só se
+ * passa o texto de cima para baixo (RN-02.16h). `virar`: um arrasto longo o bastante vira a página
+ * mesmo parando antes de soltar. `soltar` devolve o gesto ao Readium. Repetir é inofensivo.
  */
-export async function travarDeslizeLateral(ligado: boolean): Promise<void> {
-  await nativo?.travarDeslizeLateral?.(ligado).catch(() => {});
+export async function ajustarArrasto(modo: ModoDoArrasto): Promise<void> {
+  await nativo?.ajustarArrasto?.(modo).catch(() => {});
 }
 
 /** Põe o vigia dos toques nas folhas montadas; repetir é inofensivo. */
@@ -223,6 +227,33 @@ export async function irAoFimDaFolha(href: string): Promise<void> {
   await rodar(`if (!decodeURIComponent(location.pathname).endsWith(${alvo})) return '';
   scrollTo(0, document.scrollingElement.scrollHeight - innerHeight);
   return '1';`);
+}
+
+/** Guarda, na folha do capítulo `href`, a primeira letra que a leitora vê (ver `lugar.ts`). */
+export async function marcarLugar(href: string): Promise<void> {
+  const vez = ++vezDoLugar;
+  // Ao abrir o livro, o aviso de posição chega antes de a folha existir: insiste até ela responder.
+  for (let i = 0; i < 12 && vez === vezDoLugar; i++) {
+    if ((await rodar(marcar(href))).includes('1')) return;
+    await new Promise((r) => setTimeout(r, 400));
+  }
+}
+let vezDoLugar = 0;
+
+/** Um ajuste do texto está para repaginar: as folhas guardam a letra que já tinham. */
+export async function segurarLugar(): Promise<void> {
+  await rodar(segurar());
+}
+
+/** Esquece a letra guardada em todas as folhas, até o próximo `marcarLugar`. */
+export async function esquecerLugar(): Promise<void> {
+  vezDoLugar++;
+  await rodar(esquecer());
+}
+
+/** Volta à página dessa letra depois de repaginar. Falso se não há lugar guardado ali. */
+export async function voltarAoLugar(href: string): Promise<boolean> {
+  return (await rodar(voltar(href))).includes('1');
 }
 
 /** O modo estudo depende do módulo compilado com `rodarNasPaginas` e da tradução no aparelho. */

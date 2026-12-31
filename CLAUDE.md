@@ -72,6 +72,8 @@ O essencial, para não precisar abrir o arquivo a cada tarefa:
 
 **TDD por padrão.** Quando o projeto passar a ter código de produto, o desenvolvimento segue TDD: escrever o teste que expressa o comportamento esperado antes da implementação, ver falhar, então implementar até passar. Isso vale como prática padrão deste repositório, não apenas quando pedido explicitamente.
 
+**Dobráveis em toda novidade grande.** Sempre que entrar no app uma tela nova ou algo grande (função nova, mudança de layout ou de navegação), considerar como aquilo fica nos dobráveis. A adaptação não precisa ser feita na hora: basta perguntar ao usuário se seguimos com um artefato para testar diferentes formas de exibição nos dobráveis (aberto, fechado, meio dobrado) antes de levar ao código. Se a resposta for não, seguir sem a adaptação. Ajuste pequeno não dispara a pergunta.
+
 ## Retomada barata
 
 Sessão longa termina em reset de contexto ou de tokens, e este repositório tem arquivos grandes: reler `mockups/comparativo.html` custa ~45.000 tokens, `widgets-story.html` ~28.000, uma spec típica ~7.000. Uma sonda que lê o arquivo num subprocesso e imprime só o veredito custa ~40–300 tokens **para qualquer tamanho de arquivo**. Toda a doutrina abaixo sai dessa razão: numa retomada o gasto quase inteiro é releitura, não raciocínio.

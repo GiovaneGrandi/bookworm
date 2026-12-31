@@ -57,3 +57,15 @@ export function ondeReabrir(locator: Locator | undefined): Locator | undefined {
   const { text: _paragrafo, ...semTexto } = locator;
   return semTexto;
 }
+
+/**
+ * Para onde voltar depois de repaginar (RN-02.16e, RN-DV.15). Com outra paginação, a fração do
+ * capítulo já não cai na mesma linha, e o começo do parágrafo é o lugar seguro. De volta à
+ * paginação em que a posição foi guardada (dobrar e abrir de novo), a fração é exata.
+ */
+export function ondeVoltar(
+  posicao: Locator | undefined,
+  mesmaPaginacao: boolean
+): Locator | undefined {
+  return mesmaPaginacao ? ondeReabrir(posicao) : posicao;
+}

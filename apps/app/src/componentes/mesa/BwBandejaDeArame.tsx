@@ -25,7 +25,10 @@ export function BwBandejaDeArame({ escala = 1 }: { escala?: number }) {
   const lapis = useFont(arquivosDeFonte.Caveat_400Regular, 15);
 
   return (
-    <Canvas style={{ width: BANDEJA.largura * escala, height: BANDEJA.altura * escala }}>
+    <Canvas
+      key={escala}
+      style={{ width: BANDEJA.largura * escala, height: BANDEJA.altura * escala }}
+    >
       <Group transform={[{ scale: escala }]}>
         <RoundedRect
           x={3}

@@ -1,15 +1,20 @@
 import { type ReactNode, useState } from 'react';
 import { type GestureResponderEvent, Image, Pressable, Text, View } from 'react-native';
-import { StyleSheet } from 'react-native-unistyles';
+import { StyleSheet, useUnistyles } from 'react-native-unistyles';
 import type { Obra } from '../../dados/schema';
-import { capaParaMostrar, corDaCapa, marcaDaCapa, rotuloDaCapa } from '../../estante';
+import {
+  capaParaMostrar,
+  corDaCapa,
+  marcaDaCapa,
+  respiroDaDobra,
+  rotuloDaCapa,
+} from '../../estante';
+import { capasPorMetade, estanteAlta } from '../../janela';
 import { ALVO_MINIMO, espelhar, giro } from '../../tema/geometria';
 import { tipo, tipoMiniatura } from '../../tema/tipografia';
 import { useMetades } from '../useMetades';
 
 const POR_PRATELEIRA = 3;
-/** Com o aparelho aberto, uma prateleira de quatro capas em cada metade (RN-DV.14). */
-const POR_METADE = 4;
 /** Os lugares vazios da última prateleira, para as capas não esticarem. */
 const VAOS = ['vao-1', 'vao-2', 'vao-3', 'vao-4'] as const;
 /** Antes de medir a fileira, quem cai começa bem acima, fora de vista. */
@@ -19,44 +24,62 @@ const FOLGA_DA_QUEDA = 54;
 
 /**
  * As prateleiras presas na parede (direção B): três capas de frente por prateleira, cada fileira
- * apoiada numa tábua de madeira. Com o aparelho aberto são duas prateleiras de quatro por fileira, uma
- * de cada lado da dobra. Quem desenha a capa é quem chama.
+ * apoiada numa tábua de madeira. Com o aparelho aberto são duas prateleiras por fileira, uma de cada
+ * lado da dobra, com quatro capas ou, na tela alta, três. Quem desenha a capa é quem chama.
  */
 export function BwPrateleiras({
   obras,
+  dobra,
   capa,
 }: {
   obras: readonly Obra[];
+  /** No Flip, a altura da dobra a partir do alto das prateleiras: nenhuma capa a cruza (RN-DV.22). */
+  dobra?: number;
   /** `queda`: de quanto a capa sobe para ficar acima do alto da estante (ver BwChegada). */
   capa: (obra: Obra, queda: number) => ReactNode;
 }) {
+  const { theme } = useUnistyles();
   const [fundos, setFundos] = useState<Record<string, number>>({});
   const fileiras: Obra[][] = [];
-  const { metades } = useMetades();
-  const porTabua = metades ? POR_METADE : POR_PRATELEIRA;
-  const porFileira = metades ? 2 * POR_METADE : POR_PRATELEIRA;
+  const janela = useMetades();
+  const { metades } = janela;
+  const porTabua = metades ? capasPorMetade(janela) : POR_PRATELEIRA;
+  const alta = estanteAlta(janela);
+  const porFileira = metades ? 2 * porTabua : POR_PRATELEIRA;
   for (let i = 0; i < obras.length; i += porFileira) {
     fileiras.push(obras.slice(i, i + porFileira));
   }
+  const [alturaDaFileira, setAlturaDaFileira] = useState(0);
+  const naDobra =
+    dobra === undefined
+      ? null
+      : respiroDaDobra({
+          fileiras: fileiras.length,
+          altura: alturaDaFileira,
+          vao: theme.esp[5],
+          dobra,
+        });
   return (
-    <View style={estilos.prateleiras}>
-      {fileiras.map((livros) => {
+    <View style={[estilos.prateleiras, dobra !== undefined && estilos.prateleirasJuntas]}>
+      {fileiras.map((livros, i) => {
         const chave = livros.map((o) => o.id).join();
         const queda = fundos[chave] ?? QUEDA_SEM_MEDIDA;
         return (
           <View
             key={chave}
+            style={i === naDobra?.fileira && { marginTop: naDobra.respiro }}
             onLayout={({ nativeEvent: { layout } }) => {
+              if (i === 0) setAlturaDaFileira(layout.height);
               const fundo = layout.y + layout.height + FOLGA_DA_QUEDA;
               setFundos((f) => (f[chave] === fundo ? f : { ...f, [chave]: fundo }));
             }}
           >
             <View style={estilos.tabuas}>
-              {(metades ? [0, POR_METADE] : [0]).map((de) => {
+              {(metades ? [0, porTabua] : [0]).map((de) => {
                 const naTabua = livros.slice(de, de + porTabua);
                 return (
                   <View key={de} style={estilos.prateleira}>
-                    <View style={estilos.fileira}>
+                    <View style={[estilos.fileira, alta && estilos.fileiraAlta]}>
                       {naTabua.map((o) => (
                         <View key={o.id} style={estilos.lugar}>
                           {capa(o, queda)}
@@ -199,6 +222,8 @@ const estilos = StyleSheet.create((theme) => ({
   prateleiras: {
     gap: theme.esp[7],
   },
+  // No Flip, duas fileiras cabem acima da dobra.
+  prateleirasJuntas: { gap: theme.esp[5] },
   // O vão entre as duas tábuas passa da faixa livre da dobra (FAIXA_DA_DOBRA).
   tabuas: { flexDirection: 'row', alignItems: 'flex-end', gap: theme.esp[6] },
   prateleira: { flex: 1 },
@@ -209,6 +234,8 @@ const estilos = StyleSheet.create((theme) => ({
     gap: theme.esp[4],
     paddingHorizontal: theme.esp[2],
   },
+  // Na estante alta as tábuas vão quase até as bordas, e as capas ficam folgadas sobre elas.
+  fileiraAlta: { gap: theme.esp[5], paddingHorizontal: theme.esp[5] },
   lugar: { flex: 1 },
   tabua: {
     height: 12,

@@ -18,3 +18,24 @@ dependencies {
   // O tradutor do Google que roda no próprio aparelho: o trecho do livro não sai dele.
   implementation 'com.google.mlkit:translate:17.0.3'
 }
+
+// O CSS do Readium só aceita duas colunas a partir de 60em (960 dp), e o Fold 8 Ultra aberto tem
+// uns 860 dp (RN-DV.17). Aqui o limite desce para 50em (800 dp), a LARGURA_COM_DOBRA de
+// src/janela.ts. Fica na compilação do módulo porque apps/app/android é gerado, fora do git.
+gradle.projectsEvaluated {
+  rootProject.project(':app').tasks.matching { it.name ==~ /merge(Debug|Release)Assets/ }.configureEach {
+    doLast {
+      def folhas = outputs.files.asFileTree.matching { include '**/readium-css/**/ReadiumCSS-after.css' }
+      def trocadas = 0
+      folhas.each { folha ->
+        def css = folha.getText('UTF-8')
+        def novo = css.replace('(min-width:60em)', '(min-width:50em)')
+        if (novo != css) folha.write(novo, 'UTF-8')
+        if (novo.contains('(min-width:50em)')) trocadas++
+      }
+      if (trocadas == 0) {
+        throw new GradleException('O CSS do Readium mudou: o limite das duas colunas não foi achado.')
+      }
+    }
+  }
+}

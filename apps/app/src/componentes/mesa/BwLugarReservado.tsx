@@ -18,6 +18,9 @@ type Props = {
   onTocar?: () => void;
 };
 
+/** A etiqueta pode ser mais larga que o objeto, e fica numa linha só. */
+const LARGURA_DA_ETIQUETA = 240;
+
 /**
  * O lugar de um objeto da v2 cuja tela ainda não existe: o contorno dele riscado no feltro, com
  * a etiqueta. Não inventa estado (nada de "23 dias" de um jardim que não há) nem abre nada.
@@ -54,7 +57,13 @@ export function BwLugarReservado({
         <View style={[estilos.contorno, forma === 'circulo' && estilos.circulo]}>
           <Text style={estilos.lapis}>{onTocar ? 'abrir' : 'em breve'}</Text>
         </View>
-        <View style={[estilos.etiqueta, lugar.etiquetaEm]}>
+        <View
+          style={[
+            estilos.etiqueta,
+            { width: Math.max(lugar.largura, LARGURA_DA_ETIQUETA) },
+            lugar.etiquetaEm,
+          ]}
+        >
           <BwEtiqueta rotacao={rotacaoEtiqueta}>{etiqueta}</BwEtiqueta>
         </View>
       </View>
