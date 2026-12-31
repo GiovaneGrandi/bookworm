@@ -34,6 +34,7 @@ Leitor.
 | `SES-10` | Como leitor que estuda um idioma, quero ver meu progresso em cada língua, separando o que li com e sem tutor, para saber se já estou largando o apoio. |
 | `SES-10` | Como leitor, quero dizer quando começo a ler, para que abrir um livro só para consultar um trecho não vire uma sessão nas minhas métricas. |
 | `SES-11` | Como leitor, quero deixar um comentário e dizer como foi a leitura ao fim da sessão, quando eu quiser, e poder desligar esse pedido. |
+| `SES-13` | Como leitor que tem livros em papel ou presos em outro aplicativo, quero registrar no BookWorm o tempo que passo lendo neles, para meu hábito não ficar pela metade. *(proposta, `Q-03.6`)* |
 
 ---
 
@@ -151,6 +152,18 @@ Métricas geram moeda com valor real (`07`), então precisam de barreira. Todas 
 - `RN-03.33a` O pedido é **ligável e desligável** nos Ajustes da mesa, e vem ligado por padrão *(a validar)*. Desligado, nenhuma sessão abre o cartão; o comentário continua possível depois, pela aba Leituras da ficha do livro.
 - `RN-03.33b` Sessão `curta` (`RN-03.7`) não abre o cartão: um comentário pedido depois de um minuto é atrito sem conteúdo.
 - `RN-03.33c` A aba **Leituras** da ficha do livro lista **todas** as sessões encerradas daquela obra, da mais nova à mais antiga, cada uma com o dia, o tempo ativo e o trecho lido (página de início e de fim); o humor e o comentário aparecem quando houver. Sessão sem resposta no cartão também entra (decisão de 13/12/2026). O comentário e o humor pertencem à sessão. São dados da leitora: **não** entram em Leitura Consciente, antifraude, moeda nem ofensiva, e pular nunca custa nada.
+
+### 5.9 Leitura acompanhada (proposta, fora do MVP)
+
+> **Proposta registrada em 31/12/2026, ainda não decidida** (`Q-03.6`). Nada aqui está no app. Atende quem tem livros com DRM (`RN-02.1j`) ou em papel.
+
+- `RN-03.42` **Um cronômetro para ler em outro lugar.** A pessoa escolhe o livro, inicia a sessão, lê no papel ou em outro aplicativo e volta para encerrar. O livro é uma obra **sem arquivo**, cadastrada com título e, se ela quiser, autor, capa e total de páginas.
+- `RN-03.43` **O app não precisa ficar rodando.** Guarda a hora de início e calcula a diferença na volta (`RN-TEL.9`). Uma notificação fixa lembra que a sessão está aberta. O app não observa o que a pessoa faz nos outros aplicativos.
+- `RN-03.44` **É um tipo de sessão próprio, `acompanhada`, com tempo declarado.** `RN-03.11` e `RN-03.12` continuam valendo para o leitor: o tempo declarado é guardado e rotulado à parte e nunca se passa por tempo ativo.
+- `RN-03.45` **O que rende.** Entra no histórico e na estante, marcada como declarada. **Não** gera páginas canônicas, Leitura Consciente, moedas nem dado para o Ghost Reader. Recomendação ainda **não decidida**: contar para a ofensiva e o jardim, só pela meta em minutos (`Q-03.10`).
+- `RN-03.46` **Cronômetro esquecido.** Depois de 60 min *(a validar)*, a notificação pergunta se a pessoa ainda está lendo. Sem resposta, a sessão fica aguardando, e ela confirma ou corrige a duração na volta, antes de valer.
+- `RN-03.47` **Página em que parou, opcional.** Ao encerrar, ela pode informar a página ou a porcentagem. O início é onde parou na sessão anterior, e pode ser corrigido. Sem essa informação, a sessão registra só o tempo.
+- `RN-03.48` **Ritmo e previsão.** Com início e fim, o app calcula o tempo por página, que vale **só dentro do mesmo livro**, porque a página depende da edição: não se mistura com a página canônica nem compara obras. Com porcentagem e total de páginas, a página é estimada; sem o total, o ritmo é por 1% do livro. Usa a mediana das últimas sessões, aparece a partir da terceira *(a validar)* e sempre como "cerca de". Serve para prever quanto falta e para estranhar uma duração fora do normal (`RN-03.46`). Ler mais rápido nunca é comemorado nem recompensado (P3).
 
 ---
 
@@ -351,4 +364,5 @@ E em nenhum momento sou acusado de fraude
 | `Q-03.7` | Quando a métrica de páginas viradas (`RN-03.37`) existir, como mostrar quem alterna entre virar páginas e rolar dentro da mesma obra, sem que o número pareça menor do que a leitura foi? |
 | `Q-03.7` | ✅ **Resolvida (13/12/2026).** Cinco palavras de estado em carimbos, uma no máximo (`RN-03.33`). Palavras dizem mais que uma nota e não viram escala. |
 | `Q-03.8` | Qual o piso de tempo para uma sessão contar como iniciada de fato (`RN-03.7`, hoje suspenso) e para uma página contar como lida? E quanto tempo de texto na tela basta como evidência no início automático (`RN-03.5d`, 10 s, hoje suspenso)? Hoje a página lida é só a diferença entre onde a sessão começou e onde parou, sem tempo mínimo por página. Definir com dados dos testes. |
-| `Q-03.6` | O usuário poderá registrar leitura de livro físico manualmente? Isso ampliaria muito o público-alvo, mas abre um vetor de fraude que nenhuma regra deste módulo consegue fechar. |
+| `Q-03.6` | O usuário poderá registrar leitura de livro físico manualmente? Isso ampliaria muito o público-alvo, mas abre um vetor de fraude que nenhuma regra deste módulo consegue fechar. **Caminho proposto em 31/12/2026:** a leitura acompanhada (§5.9), que cobre também livros com DRM em outros aplicativos. Por não render moedas, o incentivo à fraude quase some. Falta decidir se entra e quando. |
+| `Q-03.10` | A leitura acompanhada (`RN-03.45`) conta para a ofensiva e o jardim? Recomendação: sim, só pela meta em minutos, porque o hábito é real e, sem moedas nem ranking, quem trapaceia só engana a si mesmo. |

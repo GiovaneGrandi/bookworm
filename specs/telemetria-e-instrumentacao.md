@@ -641,5 +641,5 @@ regra de produto e só muda por decisão explícita.
 | `Q-TEL.10` | Preditor de abandono nos primeiros 10%: útil ou perfilamento indevido? |
 | `Q-TEL.11` | Retenção do traço bruto de eventos **no servidor** — `modelo-de-dados.md` §5 define a retenção da sessão, não a do traço que a produziu. Proposta a decidir: 90 dias, depois só o agregado |
 | `Q-TEL.12` | Em viagem, o dia pertence ao fuso do início da sessão (`RN-TEL.47`). Confirmar contra o job diário por fuso de `04` §9, que precisa concordar |
-| `Q-TEL.13` | Registro manual de livro físico (herda `Q-03.6`): sem instrumentação possível, entra como dado declarado e segregado, ou não entra? |
+| `Q-TEL.13` | Registro manual de livro físico (herda `Q-03.6`): sem instrumentação possível, entra como dado declarado e segregado, ou não entra? Proposta em `03` §5.9: entra declarado e segregado |
 | `Q-TEL.14` | Se o app mantiver a tela acesa durante a leitura, o sinal "tela bloqueada" deixa de existir na prática. Isso muda a taxonomia de pausa e a calibragem do idle |
