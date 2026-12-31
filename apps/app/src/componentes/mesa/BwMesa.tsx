@@ -83,8 +83,8 @@ export function BwMesa({ aoLado }: Props) {
   const mesa = objetosNaMesa(useObras());
   const { escolhido, acesa } = useMesaViva();
   // A metade não tem dobra no meio: ao lado de uma folha, vale a mesa do aparelho fechado.
-  const { largura, altura, concha } = janela;
-  const area = aoLado && !concha ? { largura: largura / 2, altura } : janela;
+  const { largura, altura } = janela;
+  const area = aoLado ? { largura: largura / 2, altura } : janela;
   const qual = composicaoDaJanela(area);
   const c = useMemo(
     () => (qual === 'concha' ? composicaoDaConcha({ largura, altura }, top) : COMPOSICOES[qual]),
@@ -94,8 +94,6 @@ export function BwMesa({ aoLado }: Props) {
     qual === 'concha'
       ? encaixarNaDobra(area, c)
       : encaixarComposicao(area, { topo: top, baixo: bottom }, c);
-  // No Flip, a folha aberta cobre o livro e as capas vizinhas.
-  const livroCoberto = concha && aoLado !== undefined;
   // Nas mesas do dobrável, a luminária fica no canto da tela, e não no da composição.
   const sobra = qual === 'prancha' ? 0 : prancha.x / prancha.escala;
   const carrossel = carrosselDaMesa(mesa.livros, escolhido);
@@ -120,7 +118,7 @@ export function BwMesa({ aoLado }: Props) {
   const [menu, setMenu] = useState<MenuRapido | null>(null);
   const corDaLeitura = theme.leitura[preferencias.tema].fundo;
   const papel = theme.sup.papel.fundo;
-  const meiaTela = aoLado !== undefined || janela.meiaTela;
+  const meiaTela = aoLado !== undefined || janela.metades;
 
   // Ao lado de uma folha, ir a outra tela troca a folha em vez de empilhar sobre ela.
   const ir = (destino: Href) => (aoLado ? router.replace(destino) : router.push(destino));
@@ -346,14 +344,12 @@ export function BwMesa({ aoLado }: Props) {
               rotulo={v.textos.rotulo}
               onTrazer={() => deslizar.passar(v.direcao)}
               lugar={c[v.lado]}
-              coberto={livroCoberto}
             />
           ))}
 
           {carrossel.total > 1 && (
             <View
               accessible
-              importantForAccessibility={livroCoberto ? 'no-hide-descendants' : 'auto'}
               accessibilityLabel={textosDaPosicao(carrossel.indice, carrossel.total)}
               style={[
                 estilos.marcadores,
@@ -369,7 +365,6 @@ export function BwMesa({ aoLado }: Props) {
           {principal && livro && (
             <GestureDetector gesture={deslizar.gesto}>
               <Animated.View
-                importantForAccessibility={livroCoberto ? 'no-hide-descendants' : 'auto'}
                 style={[
                   estilos.lugarDoLivro,
                   {

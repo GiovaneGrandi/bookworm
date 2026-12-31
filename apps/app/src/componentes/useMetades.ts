@@ -5,8 +5,8 @@ import { duasMetades, ehConcha } from '../janela';
 
 /**
  * A janela de agora e o que ela pede (RN-DV.15): `metades`, lado a lado; `concha`, em cima e
- * embaixo (o Flip). `meiaTela`: num dos dois, o que se abre da mesa ocupa só uma metade. Abrir ou
- * dobrar o aparelho redesenha.
+ * embaixo (o Flip). `meiaTela`: num dos dois, a ficha do livro e o fim da sessão usam duas folhas. Abrir
+ * ou dobrar o aparelho redesenha.
  */
 export function useMetades() {
   const { width: largura, height: altura } = useWindowDimensions();

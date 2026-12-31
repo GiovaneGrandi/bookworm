@@ -13,20 +13,16 @@ export function BwVizinhoNaBorda({
   titulo,
   rotulo,
   lugar,
-  coberto = false,
   onTrazer,
 }: {
   titulo: string;
   rotulo: string;
   lugar: Lugar;
-  /** Debaixo de uma folha: o leitor de tela não passa por ele. */
-  coberto?: boolean;
   onTrazer: () => void;
 }) {
   return (
     <Pressable
       onPress={onTrazer}
-      importantForAccessibility={coberto ? 'no-hide-descendants' : 'auto'}
       accessibilityRole="button"
       accessibilityLabel={rotulo}
       hitSlop={ALVO_MINIMO / 4}

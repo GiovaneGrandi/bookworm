@@ -125,3 +125,20 @@ describe('RN-DV.22 · nenhuma capa cruza a dobra na estante', () => {
     expect(respiroDaDobra({ ...base, altura: 0, dobra: 300 })).toBeNull();
   });
 });
+
+describe('RN-DV.20 · Importar e Ajustes abrem na tela toda, como no celular', () => {
+  const ler = (a: string) => readFileSync(join(__dirname, '..', a), 'utf-8');
+
+  it('a folha e a bandeja só olham para as metades lado a lado, não para o Flip', () => {
+    for (const a of ['src/componentes/BwFolha.tsx', 'app/bandeja.tsx']) {
+      expect(ler(a)).toMatch(/\bmetades\b[^;]*\} = useMetades\(\)/);
+      expect(ler(a)).not.toMatch(/\bconcha\b/);
+    }
+  });
+
+  it('a mesa ergue a folha do objeto, sem ficar viva atrás dela', () => {
+    expect(ler('src/componentes/mesa/BwMesa.tsx')).toMatch(
+      /const meiaTela = aoLado !== undefined \|\| janela\.metades;/
+    );
+  });
+});
