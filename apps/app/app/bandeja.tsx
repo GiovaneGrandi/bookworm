@@ -6,6 +6,7 @@ import { cabecaDaBandeja } from '../src/bandeja';
 import { BwBotao } from '../src/componentes/BwBotao';
 import { BwEnvelope } from '../src/componentes/BwEnvelope';
 import { BwFolha } from '../src/componentes/BwFolha';
+import { BwGuiaDeOrigem } from '../src/componentes/BwGuiaDeOrigem';
 import { BwCoresDaCapa } from '../src/componentes/estante/BwCoresDaCapa';
 import { BwMiniaturaDeCapa } from '../src/componentes/estante/BwPrateleiras';
 import { BwBandejaDeArame } from '../src/componentes/mesa/BwBandejaDeArame';
@@ -13,13 +14,14 @@ import { useMetades } from '../src/componentes/useMetades';
 import { escolherCapa, marcarAberta, pintarCapa, useObra } from '../src/dados/obras';
 import { type EscolhaDeCapa, podeMudarACor } from '../src/estante';
 import { formatarTamanho } from '../src/formatar';
+import { mostraOGuia } from '../src/guiaDeOrigem';
 import { IMAGEM_RECUSADA, subirCapa } from '../src/importacao/capaPropria';
 import { importarDoAparelho, type Resultado } from '../src/importacao/importar';
 import { ALVO_MINIMO, espelhar, giro, raio } from '../src/tema/geometria';
 import { tipo } from '../src/tema/tipografia';
 
 const RECUSA = {
-  drm: 'Este arquivo tem DRM, uma trava do vendedor. O BookWorm só abre livros sem DRM.',
+  drm: 'Este arquivo tem DRM, uma trava do vendedor. O BookWorm só abre livros sem DRM. Veja abaixo de onde dá para trazer o seu.',
   formato: 'Não parece um EPUB nem um PDF. Confira a extensão ou tente outro arquivo.',
   ilegivel: 'O EPUB está corrompido ou incompleto, e não deu para ler o texto dele.',
 } as const;
@@ -139,6 +141,7 @@ export default function Bandeja() {
           onOutro={() => setResultado(null)}
         />
       )}
+      {mostraOGuia(resultado) && <BwGuiaDeOrigem />}
     </BwFolha>
   );
 }
